@@ -360,6 +360,9 @@ BANNED = ["SRT", "결절점", "총정리", "진짜 이유", "앞으로의 전망
 AI_PHRASES = ["셈입니다", "라는 점입니다", "주목할 ", "눈여겨볼", "살펴보겠습니다", "짚어봤습니다", "짚어보겠습니다",
               "알아보겠습니다", "의미합니다", "다시 말해", "한마디로", "무엇보다", "이처럼", "그렇다면",
               "열쇠", "신호탄", "숨은 승자", "판도", "의 무게", "그림이 달라", "시계가", "답은 ", "핵심은 "]
+# 독자 행동 지시(2026-12-02 민국: "주민은 이걸 확인해야 한다, 이 노선을 봐야 한다, 지켜봐야 한다 절대 쓰지 마. 그건 내가 찾아서 독자에게 줘야지").
+# 1곳이라도 알림. 확인·관찰을 독자에게 넘기지 말고 직접 찾아 분석한 결론을 씀(rules/write.md 3-6 ④).
+READER_ORDER = re.compile(r"확인해야|확인할 것|확인하면|지켜봐야|지켜볼|봐야 할|봐야 합니다|첫 신호|첫 확정 신호|매물 광고|근거가 없는 문구|살펴봐야|따져봐야|챙겨야")
 READER_TOWNS = "동탄|화성|병점|봉담|향남|수원|영통|광교|매교|용인|기흥|수지|처인|남사|성남|분당|판교|야탑|위례|평택|지제|고덕|오산"
 
 
@@ -477,6 +480,9 @@ def review(ms, paras_all, wide=False):
     hits = [(w, text_only.count(w)) for w in AI_PHRASES if text_only.count(w)]
     if sum(n for _, n in hits) >= 2:
         warns.append("AI 티 표현 %d곳 (%s) — 사실 문장으로 바꿈" % (sum(n for _, n in hits), ", ".join("%s×%d" % h for h in hits)))
+    ro = READER_ORDER.findall(text_only)
+    if ro:   # 2026-12-02 민국: 독자에게 확인·관찰을 지시하는 문장 금지
+        warns.append("독자 행동 지시 %d곳 (%s) — 독자에게 확인·관찰을 넘기지 말고 직접 분석한 결론으로(write.md 3-6 ④)" % (len(ro), ", ".join(sorted(set(ro)))))
     # ---- 빈 문장(2026-11-27 민국: "없으면 굳이 말을 안 해도 되는 거야") — 1곳이라도 알림 ----
     empty = []
     for s in SENT_SPLIT.split(" ".join(x for x in paras_all if not x.startswith(TABLE_MARK))):
