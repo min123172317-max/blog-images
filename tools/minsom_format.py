@@ -456,17 +456,11 @@ def review(ms, paras_all, wide=False):
                      [x.replace(TABLE_MARK, "") for x in paras_all] +
                      ([ms["notice"]] if ms["seoul"] else []))   # 2026-11-19: 민솜 분량에서 투자 유의사항 제외
     text_only = "\n".join([ms["title"]] + ms["summary"] + [x for x in paras_all if not x.startswith(TABLE_MARK)])
-    # ---- 제목 ----
-    if len(ms["title"]) > 40:
-        warns.append("제목 %d자 (40자 이내여야 함)" % len(ms["title"]))
-    if len(re.findall(r"\d[\d,.]*", ms["title"])) > 2 or "→" in ms["title"]:
-        warns.append("제목에 숫자가 많거나 '→'가 있음 (숫자는 1개, 나열 금지)")
+    # ---- 제목 ---- (2026-12-02 민국: 제목 규칙 폐지·자율, write.md 3-1. 길이·숫자·동네 이름 점검 없음)
     if wide:
         # 2026-11-26 민국: 넓히기·특집 글은 새 독자 유입용이라 동탄을 끌어오지 않는다(write.md 0-2)
-        if re.search("동탄", "\n".join([ms["title"]] + ms["summary"] + paras_all)):
+        if re.search("동탄", "\n".join(ms["summary"] + paras_all)):
             warns.append("--wide(넓히기) 글에 '동탄'이 있음 — 그 지역 자체 인사이트로만 씀(write.md 0-2)")
-    elif not ms["seoul"] and not re.search(READER_TOWNS, ms["title"]):
-        warns.append("제목에 독자 동네 이름(동탄·수원·용인·화성 등)이 없음 — 경기남부 밖 주제는 '동탄' 필수(넓히기 글은 --wide)")
     # ---- 금지 표기 ----
     for w in BANNED:
         n = body.count(w)
