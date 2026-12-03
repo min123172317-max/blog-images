@@ -67,7 +67,7 @@ NUM_LINE = re.compile(r'^(\d+)\.\s+(.+)$')
 TABLE_MARK = "\x00TABLE\x00"
 # 2026-12-03 특집 허브글(rules/format.md 5-10): '■ ' 줄 = 굵은 묶음 제목, '포인트 N.' 줄 = 포인트 제목, 주소 줄 = 링크
 HUB_HEAD = re.compile(r"^■\s*(.+)$")
-HUB_POINT = re.compile(r"^(\S*\s*)?포인트\s*(\d+)\s*[.:|]\s*(.+)$")
+HUB_POINT = re.compile(r"^(\S*\s*)?(포인트|발견|관점|분석|시선)\s*(\d+)\s*[.:|]\s*(.+)$")   # 머리말 낱말은 민국이 고른 것 1개만 씀
 URL_LINE = re.compile(r"^https?://\S+$")
 POINT_BG = "#ffd8a8"
 
@@ -295,9 +295,11 @@ def build(ms, spec):
                 continue
             if ms["hub"] and HUB_POINT.match(text):
                 mm = HUB_POINT.match(text)
-                label = ((mm.group(1) or "").strip() + " 포인트 " + mm.group(2)).strip()
-                out.append('<p style="margin:0;font-size:19px;font-weight:700;"><mark style="background:%s;'
-                           'font-weight:700;">%s</mark> %s</p>' % (POINT_BG, esc(label), esc(mm.group(3))))
+                # 2026-12-03 민국: 형광펜은 'ㅇㅇ N' 글자에만(이모지는 형광펜 밖)
+                emo = (mm.group(1) or "").strip()
+                out.append('<p style="margin:0;font-size:19px;font-weight:700;">%s<mark style="background:%s;'
+                           'font-weight:700;">%s %s</mark> %s</p>' % (esc(emo) + " " if emo else "", POINT_BG,
+                                                                     esc(mm.group(2)), mm.group(3), esc(mm.group(4))))
                 continue
             if ms["hub"] and URL_LINE.match(text):
                 out.append('<p style="margin:0;"><a href="%s">%s</a></p>' % (html.escape(text), esc(text)))
