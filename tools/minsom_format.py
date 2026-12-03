@@ -366,6 +366,11 @@ READER_ORDER = re.compile(r"확인해야|확인할 것|확인하면|지켜봐야
 READER_TOWNS = "동탄|화성|병점|봉담|향남|수원|영통|광교|매교|용인|기흥|수지|처인|남사|성남|분당|판교|야탑|위례|평택|지제|고덕|오산"
 
 
+def insight_nums(n_sections):
+    """2026-12-03: 5차 국가철도망 시리즈처럼 소제목 6개 글(1·2·3 정보, 4·5·6 인사이트)은 관문 번호를 4·5·6으로 본다."""
+    return ("4", "5", "6") if n_sections >= 6 else ("3", "4", "5")
+
+
 def gate_check(manuscript_path, ms):
     """2026-11-26 민국 확정 최상위 규칙(rules/write.md 0-1): 3·4·5번 소제목 인사이트 관문.
     원고와 같은 폴더의 '인사이트관문.txt'를 읽어 3·4·5번이 모두 채워졌는지 기계 점검한다.
@@ -375,12 +380,13 @@ def gate_check(manuscript_path, ms):
     gp = os.path.join(os.path.dirname(os.path.abspath(manuscript_path)), "인사이트관문.txt")
     if not os.path.exists(gp):
         return ["인사이트관문.txt 없음 — 3·4·5번 인사이트 관문을 통과하기 전에는 원고를 보여주지 않음(write.md 0-1)"]
+    nums = insight_nums(len(ms["sections"]))
     rows = {}
     for line in open(gp, encoding="utf-8"):
         f = [x.strip() for x in line.strip().split("|")]
-        if len(f) >= 6 and f[0] in ("3", "4", "5"):
+        if len(f) >= 6 and f[0] in nums:
             rows[f[0]] = f
-    for n in ("3", "4", "5"):
+    for n in nums:
         f = rows.get(n)
         if not f:
             warns.append("인사이트 관문 %s번 줄 없음 (write.md 0-1)" % n)
@@ -407,7 +413,7 @@ def gate_check(manuscript_path, ms):
     if len(ms["sections"]) >= 5:
         # 2026-11-28 민국(write.md 0-0): 인사이트 소제목의 교과서 표현 점검
         tb = r"(자연스럽게 흡수|흡수할 여력|흡수된다|흡수됩니다|공급이 충분|여유가 생깁|이주하면 됩니다|받아줄 그릇|정부 계산상)"
-        for n in (3, 4, 5):
+        for n in [int(x) for x in nums]:
             body = " ".join(ms["sections"][n - 1].get("paras", [])) if isinstance(ms["sections"][n - 1].get("paras"), list) else str(ms["sections"][n - 1])
             hits = sorted(set(re.findall(tb, body)))
             if hits:
@@ -425,13 +431,18 @@ def gate_summary(manuscript_path):
     gp = os.path.join(os.path.dirname(os.path.abspath(manuscript_path)), "인사이트관문.txt")
     if not os.path.exists(gp):
         return "인사이트 판정: 3·4·5번 모두 없음(인사이트관문.txt 없음)"
+    try:
+        n_sec = len(parse_manuscript(open(manuscript_path, encoding="utf-8").read())["sections"])
+    except Exception:   # 파싱 실패 시 기본 5개 글로 봄
+        n_sec = 5
+    nums = insight_nums(n_sec)
     rows = {}
     for line in open(gp, encoding="utf-8"):
         f = [x.strip() for x in line.strip().split("|")]
-        if len(f) >= 6 and f[0] in ("3", "4", "5"):
+        if len(f) >= 6 and f[0] in nums:
             rows[f[0]] = f
     out = []
-    for n in ("3", "4", "5"):
+    for n in nums:
         f = rows.get(n)
         if not f:
             out.append("%s번 없음(관문 줄 없음)" % n)
