@@ -65,6 +65,11 @@ SCRIPT = ('<script>function selectArticle(){var el=document.getElementById("arti
 SENT_SPLIT = re.compile(r'(?<=[가-힣\)\]"”’\'][.?!])\s+')
 NUM_LINE = re.compile(r'^(\d+)\.\s+(.+)$')
 TABLE_MARK = "\x00TABLE\x00"
+# 2026-12-03 특집 허브글(rules/format.md 5-10): '■ ' 줄 = 굵은 묶음 제목, '포인트 N.' 줄 = 포인트 제목, 주소 줄 = 링크
+HUB_HEAD = re.compile(r"^■\s*(.+)$")
+HUB_POINT = re.compile(r"^(\S*\s*)?포인트\s*(\d+)\s*[.:|]\s*(.+)$")
+URL_LINE = re.compile(r"^https?://\S+$")
+POINT_BG = "#ffd8a8"
 
 
 def die(msg):
@@ -75,7 +80,8 @@ def esc(text):
     out = html.escape(text, quote=False)
     for w in ENTITY_WORDS:
         out = out.replace(w, "".join("&#%d;" % ord(c) for c in w))
-    return out
+    # 2026-12-03 특집 허브: 이모지(📍 등)는 단축어 변환 오류를 피하려고 코드 표기
+    return "".join("&#%d;" % ord(c) if ord(c) > 0xFFFF or 0x2600 <= ord(c) <= 0x27BF else c for c in out)
 
 
 def clean(line):
@@ -93,6 +99,7 @@ def parse_manuscript(text):
     lines = [l for l in lines if l and not re.fullmatch(r'[-=*_]{3,}', l)]
 
     seoul = any(l.replace(" ", "").startswith("한눈에보기") for l in lines)
+    hub = any(HUB_HEAD.match(l) for l in lines)
     head, notice_label = ("한눈에 보기", "확인 기준·유의사항") if seoul else ("본문 3줄 요약", "투자 유의사항")
     try:
         si = next(k for k, l in enumerate(lines) if l.replace(" ", "").startswith(head.replace(" ", "")))
@@ -162,6 +169,10 @@ def parse_manuscript(text):
             else:
                 cur.append(TABLE_MARK + l)
             continue
+        if hub and HUB_HEAD.match(l):              # 특집 허브: 묶음 제목은 번호 없는 소제목으로
+            sections.append({"title": HUB_HEAD.match(l).group(1).strip(), "paras": [], "hub": True})
+            cur = sections[-1]["paras"]
+            continue
         m = NUM_LINE.match(l)
         if m and (norm(l) in toc_set or
                   (int(m.group(1)) == len(sections) + 1 and len(l) < 70 and not l.endswith("."))):
@@ -174,7 +185,7 @@ def parse_manuscript(text):
         die("소제목('1. …')을 찾지 못했습니다.")
     if not notice:
         die("'%s'을 찾지 못했습니다." % notice_label)
-    return {"seoul": seoul, "notice_label": notice_label, "title": title, "summary": summary, "intro": intro,
+    return {"seoul": seoul, "hub": hub, "notice_label": notice_label, "title": title, "summary": summary, "intro": intro,
             "sections": sections, "notice": " ".join(notice), "tags": " ".join(tags)}
 
 
@@ -282,6 +293,15 @@ def build(ms, spec):
                     out.append('<p style="margin:0;text-align:center;"><img src="%s" alt="" '
                                'style="max-width:100%%;height:auto;"></p>' % url)
                 continue
+            if ms["hub"] and HUB_POINT.match(text):
+                mm = HUB_POINT.match(text)
+                label = ((mm.group(1) or "").strip() + " 포인트 " + mm.group(2)).strip()
+                out.append('<p style="margin:0;font-size:19px;font-weight:700;"><mark style="background:%s;'
+                           'font-weight:700;">%s</mark> %s</p>' % (POINT_BG, esc(label), esc(mm.group(3))))
+                continue
+            if ms["hub"] and URL_LINE.match(text):
+                out.append('<p style="margin:0;"><a href="%s">%s</a></p>' % (html.escape(text), esc(text)))
+                continue
             sents = SENT_SPLIT.split(text)
             colored = dict(marks.get((b, p), []))
             parts = [('<mark style="background:%s;font-weight:700;">%s</mark>' % (colored[k], esc(s)))
@@ -299,14 +319,14 @@ def build(ms, spec):
         red = cols.count("#ffcdc0")
         sub = cols.count("#c2f4db") + cols.count("#b0f1ff")
         nphoto = sum(len(v) for (bb, p), v in photos.items() if bb == b)
-        if spec["marks"]:
+        if spec["marks"] and not (b > 0 and ms["sections"][b - 1].get("hub")):   # 허브 묶음은 포인트마다 빨강 허용
             if b == 0 and red != 1:
                 warns.append("%s: 빨강 %d개 (1개여야 함)" % (name, red))
             if b > 0 and not 1 <= red <= 2:
                 warns.append("%s: 빨강 %d개 (1~2개여야 함)" % (name, red))
             if sub > 2:
                 warns.append("%s: 초록+파랑 %d개 (최대 2개, 나열 문장 초록은 예외)" % (name, sub))
-        if spec["photos"] and b > 0 and not 1 <= nphoto <= 2:
+        if spec["photos"] and b > 0 and not ms["sections"][b - 1].get("hub") and not 1 <= nphoto <= 2:
             warns.append("%s: 사진 %d장 (1~2장이어야 함)" % (name, nphoto))
         for p in range(len(blocks[b])):
             pc = [c for _, c in marks.get((b, p), [])]
@@ -345,7 +365,8 @@ def build(ms, spec):
     for k, sec in enumerate(ms["sections"], 1):
         h += [HR, '<p style="font-size:24px;font-weight:700;margin:0;">%s</p>' % esc(sec["title"]),
               BL, render_block(k)]
-    h += [BL, '<p style="margin:0;"><b><u>%s</u></b></p>' % esc(READ_MORE)]
+    if not ms["hub"]:   # 특집 허브글은 링크가 많아 '함께 읽으면 좋은 글' 줄을 넣지 않음(2026-12-03 민국)
+        h += [BL, '<p style="margin:0;"><b><u>%s</u></b></p>' % esc(READ_MORE)]
     h += [HR, '<p style="font-size:11px;font-weight:700;margin:0;">%s</p>' % esc(ms["notice_label"]),
           '<p style="font-size:11px;margin:0;">%s</p>' % esc(ms["notice"])]
     if ms["tags"]:
@@ -633,11 +654,16 @@ def main():
             f.write(page)
     more, nbody = review(ms, paras_all, a.wide)
     warns += more
-    if a.check:   # 민솜·서울 모두 적용(2026-11-26 민국 "앞으로도")
+    if ms["hub"]:   # 특집 허브글: 구조·분량·관문 점검은 빼고 표기·문장 점검만(rules/format.md 5-10)
+        warns = [w for w in warns if not re.search(r"소제목|분량|문단|인사이트|관문|요약", w)]
+    elif a.check:   # 민솜·서울 모두 적용(2026-11-26 민국 "앞으로도")
         warns += gate_check(a.manuscript, ms)
     if a.check:
         print("점검: 소제목 %d개 / 원고 분량 약 %d자(태그·유의사항 제외)" % (len(ms["sections"]), nbody))
-        print(gate_summary(a.manuscript, len(ms["sections"])))   # 2026-11-26 민국: 인사이트 유무를 항상 표시
+        if ms["hub"]:
+            print("특집 허브글 모드: 묶음 제목·포인트·링크 서식 적용(구조·관문 점검 생략)")
+        else:
+            print(gate_summary(a.manuscript, len(ms["sections"])))   # 2026-11-26 민국: 인사이트 유무를 항상 표시
         if not warns:
             print("통과 - 확인 필요 없음")
     else:
