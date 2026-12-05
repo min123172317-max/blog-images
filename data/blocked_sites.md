@@ -61,3 +61,5 @@
 | www.bucheon.go.kr (부천시 누리집 철도 안내) | Playwright 'upstream request failed', curl 끊김. WebFetch로 글자만 읽힘 | 2026-11-26 | 제2경인선 추진현황 목록 캡처 → 인천시 공약 PDF 일정으로 대체 |
 - lh.or.kr galleryDownload.es?bid=0003&list_no=…&seq=N: 2026-11-26 PDF 정상 받음(list_no=11537). 미리보기(attachApiPreviewGallery)만 막힘.
 | seosan.go.kr (서산시) DATA 첨부 PDF | 응답 없음(000, 0바이트) 2회 | 2026-12-05 | 서산시 2026 주요업무계획(중부권 동서횡단철도·철도 현황) |
+| gb.go.kr (경상북도) | 연결 끊김 3회(ws_closed, 휴대폰 UA 포함) | 2026-12-05 | 도지사 공약 실천계획 PDF(min07_plan_08b.pdf) |
+| council.chungnam.go.kr (충남도의회) | 첨부 download.do 연결 끊김 2회 | 2026-12-05 | 건설교통국 업무보고 |
