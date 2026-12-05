@@ -60,3 +60,4 @@
 | info.korail.com (한국철도공사 광역열차 운영노선·통계자료) | 프록시 403(CONNECT tunnel failed) | 2026-11-25 | 수인분당선 노선도·역별 수송통계 → 수원시정연구원 보고서 그림으로 대체 |
 | www.bucheon.go.kr (부천시 누리집 철도 안내) | Playwright 'upstream request failed', curl 끊김. WebFetch로 글자만 읽힘 | 2026-11-26 | 제2경인선 추진현황 목록 캡처 → 인천시 공약 PDF 일정으로 대체 |
 - lh.or.kr galleryDownload.es?bid=0003&list_no=…&seq=N: 2026-11-26 PDF 정상 받음(list_no=11537). 미리보기(attachApiPreviewGallery)만 막힘.
+| seosan.go.kr (서산시) DATA 첨부 PDF | 응답 없음(000, 0바이트) 2회 | 2026-12-05 | 서산시 2026 주요업무계획(중부권 동서횡단철도·철도 현황) |
