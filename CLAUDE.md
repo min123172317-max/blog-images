@@ -8,13 +8,13 @@
 - 인수인계·정리 요청은 파일이 아니라 코드 블록으로 줍니다(새 채팅에 바로 붙여 쓰기 위함). 단 글감→글 쓰기, 최종 원고→이미지 찾기는 코드 블록 대신 새 채팅방을 직접 만들어 넘깁니다(rules/handoff.md, 2026-11-19).
 - 규칙·도구·데이터 변경은 작업 브랜치에 push한 뒤 같은 작업에서 기본 브랜치(main)까지 직접 합칩니다. 민국이 "규칙 적용해줘"·"합쳐줘"라고 하면 PR·확인 질문 없이 main에 반영까지 끝냅니다(민국은 매번 새 채팅에서 일하므로 main에 없으면 적용되지 않음, 2026-11-18 확정). 충돌은 양쪽 내용을 모두 살려 합칩니다.
 - 작업 완료 알림(2026-11-25 확정): 민국이 자리를 비울 수 있으므로, 모든 작업(글감·글·이미지·서식·규칙 적용 등)이 끝나는 마지막 단계에서 PushNotification 도구로 휴대폰 알림을 보냅니다(ToolSearch로 "select:PushNotification"을 먼저 불러옴). 메시지는 한 줄, 200자 이내, 마크다운 없이 "무엇이 끝났는지"로 시작합니다(예: "글감 5개 정리 완료, 1위 ○○"). 확인이 필요해 멈출 때도 같은 방식으로 알립니다.
-- 추천할 때는 항상 순위를 매기고 후킹성(%), 키워드 강도, 추천 이유를 함께 줍니다.
+- 추천할 때는 항상 순위를 매기고 후킹성(%), 키워드 강도, 추천 이유를 함께 줍니다. 단 글감 B안(rules/topic.md 2-26, 2026-12-07)은 후킹성% 대신 과거 실측 '질문 적중률 %'와 예상 등급을 씁니다(AI가 짐작한 후킹%가 조회수를 맞히지 못함).
 - 글감·결과 보고에 출처(Sources) 목록은 붙이지 않습니다.
 - 블로그 글에는 글쓴이의 개인 정보(직업 배경, 사는 곳, 직접 본 현장, 집 매수 시점 등)를 쓰지 않습니다. 철도·부동산 통찰은 일반 설계·운영 관점으로만 씁니다.
 - 말투는 한국어 존댓말, 자연스럽고 결단력 있게. 불필요한 면책 문구는 쓰지 않습니다.
 - ★피드백은 작업마다 data/feedback/에 파일로만 남기고, 규칙 수정은 매주 수요일 00:00 주간 최적화에서 한 번에 합니다(2026-11-19 확정). 바로 고치는 예외: 도구 오류·사실 오류 원인·같은 날 같은 실수 2회.
 - 2026-11-16 이후에는 낮은 모델·무료 버전이 쓸 예정입니다. 그래서 규칙을 글자 그대로 지키고, 사용량 예산(웹검색 횟수 등)을 지킵니다.
-- 도구는 blog-images 저장소(min123172317-max/blog-images)에 있습니다: tools/topic_scan.py, tools/topic_memory.py(터진 주제 기억), tools/blog_stats.py·views_compare.py(통계), tools/minsom_format.py, tools/overlap_check.py(민솜판 원본 겹침 검사), tools/law_cap.js(법령 조문 캡처), tools/law_fetch.py(법령 조문 텍스트 추출), tools/cleanup_table.js(정보몽땅 추진현황 표 캡처), tools/hub_posts.py·data/hub_routes.tsv(허브글 재료), addressbook.tsv, data/topic_keywords.tsv(메인 키워드), data/special_bank.tsv(특집 자료 창고)·data/series.tsv(시리즈·추천 예약, rules/topic.md 2-22), data/rail_angles.tsv(철도 '다른 시각' 창고, rules/topic.md 2-23), data/rail_interest.tsv(노선 관심도 상·중·하, rules/topic.md 2-25-3). 서울 블로그는 같은 도구에 --seoul(topic_scan.py·source_scan.py·mate_score.py)을 붙이고, data/sources_seoul.tsv·data/mate_benchmark_seoul.tsv를 씁니다.
+- 도구는 blog-images 저장소(min123172317-max/blog-images)에 있습니다: tools/topic_scan.py, tools/topic_memory.py(터진 주제 기억), tools/blog_stats.py·views_compare.py(통계), tools/minsom_format.py, tools/overlap_check.py(민솜판 원본 겹침 검사), tools/law_cap.js(법령 조문 캡처), tools/law_fetch.py(법령 조문 텍스트 추출), tools/cleanup_table.js(정보몽땅 추진현황 표 캡처), tools/hub_posts.py·data/hub_routes.tsv(허브글 재료), addressbook.tsv, data/topic_keywords.tsv(메인 키워드), data/special_bank.tsv(특집 자료 창고)·data/series.tsv(시리즈·추천 예약, rules/topic.md 2-22), data/rail_angles.tsv(철도 '다른 시각' 창고, rules/topic.md 2-23), data/rail_interest.tsv(노선 관심도 상·중·하, rules/topic.md 2-25-3), tools/question_bank.py·data/question_bank.tsv(독자 질문 적중률, 2-26), tools/ab_compare.py(글감 A/B 비교), data/my_questions.tsv(민국 질문 칸). 서울 블로그는 같은 도구에 --seoul(topic_scan.py·source_scan.py·mate_score.py)을 붙이고, data/sources_seoul.tsv·data/mate_benchmark_seoul.tsv를 씁니다.
 
 ## 1. 블로그 개요
 - 민솜(네이버 블로그 '민소아세상', https://m.blog.naver.com/minsoaa): 경기 남부(동탄·화성, 수원, 용인, 성남, 평택) 부동산·철도·도로·반도체·재건축 분석.
@@ -29,7 +29,7 @@
 
 | 명령 | 먼저 읽을 파일 |
 |---|---|
-| 글감 찾아줘 | rules/topic.md + rules/angle.md 3(각도 렌즈) |
+| 글감 찾아줘 | rules/topic.md(맨 위 v12 A/B: A 3 + B 3 + 서울 2, B안은 2-26) + rules/angle.md 3(각도 렌즈) |
 | 글 써줘 / 최종 원고로 발행해줘 | rules/write.md + rules/angle.md(독창 각도, 원고 전에) + rules/human.md(AI 느낌 막기) (2026-12-07) |
 | 글감 방에서 "N번 글 써줘"·"N번 서울 글 써줘" / 글 방에서 "최종 원고로 발행해줘" | rules/handoff.md (새 채팅방 자동 넘기기, 2026-11-19) + 해당 명령 파일 |
 | 서울 아티팩트 방에서 "민솜 버전으로 만들어줘" (서울교통 글 → 민솜판) | rules/handoff.md 7-C (새 방에서 write·image·format까지 한 번에, 2026-11-25) |
