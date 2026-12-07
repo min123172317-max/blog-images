@@ -544,6 +544,22 @@ def gate_summary(manuscript_path, nsec=5):
     return "인사이트 판정: " + " / ".join(out)
 
 
+# 2026-12-07 민국: "3줄 요약이 읽으나 마나, 뻔한 얘기 하지 마라" → rules/write.md 3-5-1
+SUMMARY_VAGUE = re.compile(r"달려 있|관건|중요합니다|필요합니다|현실적입니다|지켜봐|지켜볼|주목|기대|전망|가능성|여부는|변수|과제|숙제|아직 .{0,20}전입니다")
+SUMMARY_NEWS = re.compile(r"(했|됐|빠졌|내놨|놨|냈|요청했|밝혔|들어갔|발표했|반영됐|착공했)습니다\.?$")
+
+
+def summary_check(ms):
+    out = []
+    for n, l in enumerate(ms["summary"], 1):
+        m = SUMMARY_VAGUE.search(l)
+        if m:
+            out.append("요약 %d번 뻔한 맺음말 '%s' — 이 글에서만 나오는 주장으로(write.md 3-5-1)" % (n, m.group(0)))
+        if SUMMARY_NEWS.search(l):
+            out.append("요약 %d번이 기사 사실 문장('…%s') — 관문 '현실 주장'에서 가져온 주장으로(write.md 3-5-1)" % (n, l[-8:]))
+    return out
+
+
 def review(ms, paras_all, wide=False):
     """원고 점검. (경고 목록, 분량) 반환. 원고는 고치지 않는다."""
     warns = []
@@ -780,6 +796,8 @@ def main():
             f.write(page)
     more, nbody = review(ms, paras_all, a.wide)
     warns += more
+    if not ms["hub"]:
+        warns += summary_check(ms)
     if ms["hub"]:   # 특집 허브글: 구조·분량·관문 점검은 빼고 표기·문장 점검만(rules/format.md 5-10)
         warns = [w for w in warns if not re.search(r"소제목|분량|문단|인사이트|관문|요약", w)]
     elif a.check:   # 민솜·서울 모두 적용(2026-11-26 민국 "앞으로도")
