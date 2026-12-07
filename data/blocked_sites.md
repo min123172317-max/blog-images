@@ -63,3 +63,7 @@
 | seosan.go.kr (서산시) DATA 첨부 PDF | 응답 없음(000, 0바이트) 2회 | 2026-12-05 | 서산시 2026 주요업무계획(중부권 동서횡단철도·철도 현황) |
 | gb.go.kr (경상북도) | 연결 끊김 3회(ws_closed, 휴대폰 UA 포함) | 2026-12-05 | 도지사 공약 실천계획 PDF(min07_plan_08b.pdf) |
 | council.chungnam.go.kr (충남도의회) | 첨부 download.do 연결 끊김 2회 | 2026-12-05 | 건설교통국 업무보고 |
+| shinbundang.co.kr (신분당선 운영사) | 프록시 403 | 2026-12-03 | 운임표 → 수원시 사업현황 PDF로 대체 |
+| ui4u.go.kr (의정부시) | 접속 불가(000) | 2026-12-04 | 의정부 보도자료 → gits.gg.go.kr 3386.do 시군 재게시본 |
+| gangseo.seoul.kr (강서구·강서구의회) | 프록시 403 | 2026-12-03 | 가양·등촌 회의록 |
+- 열리지만 첫 요청이 자주 끊기는 곳(막힘 아님, `curl --retry 4 --retry-all-errors`): korea.kr, mediahub.seoul.go.kr, news.seoul.go.kr/citybuild, incheon.go.kr(WebFetch 저장본도 됨), ifez.go.kr(--http1.1+Referer), yongin.go.kr, hanam.go.kr, ansan.go.kr, snvision. bucheon.go.kr는 2~4회째 받아짐(2026-12-07 주간 정리).

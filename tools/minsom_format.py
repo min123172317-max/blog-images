@@ -389,6 +389,19 @@ READER_ORDER = re.compile(r"확인해야|확인할 것|확인하면|지켜봐야
 READER_TOWNS = "동탄|화성|병점|봉담|향남|수원|영통|광교|매교|용인|기흥|수지|처인|남사|성남|분당|판교|야탑|위례|평택|지제|고덕|오산"
 
 
+def _all_text(ms):
+    return "\n".join("\n".join(x for x in sec["paras"] if not x.startswith(TABLE_MARK)) for sec in ms["sections"])
+
+
+def series_six(ms):
+    """2026-12-07 주간: 관문 파일에 6번 줄이 있으면 민국이 지시한 소제목 6개 특집(정보 1·2·3 + 인사이트 4·5·6)으로 본다."""
+    import os
+    gp = os.path.join(os.path.dirname(os.path.abspath(ms.get("path", ""))), "인사이트관문.txt")
+    if not os.path.exists(gp):
+        return False
+    return any(l.split("|")[0].strip() == "6" for l in open(gp, encoding="utf-8"))
+
+
 def gate_check(manuscript_path, ms):
     """2026-11-26 민국 확정 최상위 규칙(rules/write.md 0-1): 3·4·5번 소제목 인사이트 관문.
     원고와 같은 폴더의 '인사이트관문.txt'를 읽어 3·4·5번이 모두 채워졌는지 기계 점검한다.
@@ -437,7 +450,7 @@ def gate_check(manuscript_path, ms):
             hits = sorted(set(re.findall(tb, body)))
             if hits:
                 warns.append("%d번 인사이트 소제목에 교과서 표현 %s — 정부 계산을 현실 지표(전세 매물·전월세 가격·통근·학군)로 검증한 주장인지 확인(write.md 0-0)" % (n, ",".join(hits)))
-        for n in (3, 4, 5):
+        for n in ((3,) if len(ms["sections"]) == 5 else ()):   # 2026-12-07: 6개 특집은 3번이 정보 소제목이라 점검하지 않음
             if n == 3 and re.search(r"(시점|일정|노선도|정거장|위치|개통|완공 순서|출근 경로)$", ms["sections"][2]["title"]):
                 warns.append("3번 소제목 이름이 정보형(시점·일정·노선도 등) — 인사이트 소제목인지 다시 확인")
     return warns
@@ -541,10 +554,12 @@ def review(ms, paras_all, wide=False):
         if not 3500 <= len(body) <= 5500:
             warns.append("분량 약 %d자 (서울 글은 3,500~5,500자)" % len(body))
     else:
-        if len(ms["sections"]) != 5:   # 2026-11-25 민국 긴급: 소제목은 무조건 5개(소개 2 + 인사이트 3), 예외 없음
-            warns.append("소제목 %d개 (무조건 5개: 소개 2 + 인사이트 3)" % len(ms["sections"]))
-        if len(body) > 5000 or len(body) < 4000:   # 2026-11-24 민국: 기본 4,000~4,500자, "깊게"면 5,000자
-            warns.append("분량 약 %d자 (기본 4,000~4,500자, '깊게'면 5,000자까지, 4,000자 미만 금지)" % len(body))
+        six = len(ms["sections"]) == 6 and series_six(ms)   # 2026-12-07 주간: 민국이 지시한 소제목 6개 특집(관문 4·5·6번)
+        if len(ms["sections"]) != 5 and not six:   # 2026-11-25 민국 긴급: 소제목은 5개(소개 2 + 인사이트 3), 예외는 민국 지시 6개뿐
+            warns.append("소제목 %d개 (5개: 소개 2 + 인사이트 3, 민국이 지시한 6개 특집이면 관문 파일 4·5·6번 줄)" % len(ms["sections"]))
+        lo, hi = (5000, 6000) if six else (4000, 5000)
+        if len(body) > hi or len(body) < lo:   # 2026-11-24 민국: 기본 4,000~4,500자, "깊게"면 5,000자 / 6개 특집 5,000~6,000자
+            warns.append("분량 약 %d자 (기본 4,000~4,500자, '깊게'면 5,000자까지, 6개 특집은 5,000~6,000자)" % len(body))
     # 2026-11-25 민국 긴급 수정: 소제목은 명사형·'~한 이유'로 끝냄. '~나요'·'~까요' 같은 '~요' 질문 어미 금지.
     yo = [s["title"] for s in ms["sections"] if re.sub(r"[?？\s]+$", "", s["title"]).endswith("요")]
     if yo:
@@ -594,6 +609,15 @@ def review(ms, paras_all, wide=False):
         longp += sum(1 for x in ps if nsent(x) > 4)
         if not 3 <= len(ps) <= 5:
             badsec.append("%s %d문단" % (sec["title"][:10], len(ps)))
+    # 2026-12-07 주간(write.md 3-4): 문단 200자 이내
+    longc = [x for sec in ms["sections"] for x in sec["paras"]
+             if not x.startswith(TABLE_MARK) and len(x) > 200]
+    if longc:
+        warns.append("200자 넘는 문단 %d개 — 둘로 나누거나 줄임(write.md 3-4) 예: %s…" % (len(longc), longc[0][:20]))
+    # 2026-12-07 주간(write.md 3-6): 회의록 발언은 기관 이름이 주어, 직함 줄임말 금지
+    tt = re.findall(r"(?:^|[\s(])((?:같은 )?(?:과장|국장|위원장|팀장|실장)(?:은|이) )", _all_text(ms))
+    if tt:
+        warns.append("직함 줄임말 %d곳(%s) — 발언 주체는 '화성시는'처럼 기관 이름으로(write.md 3-6)" % (len(tt), tt[0].strip()))
     if shortp:
         warns.append("소제목 안 1~2문장 문단 %d개 (문단은 3~4문장, 짧은 꼬리 문단은 앞 문단에 합침)" % shortp)
     # 2026-11-25 민국: "영향이 작다"로 끝내지 말고 영향이 큰 곳을 소개(write.md 3-8 독자 영향 시험)
@@ -644,6 +668,7 @@ def main():
 
     try:
         ms = parse_manuscript(open(a.manuscript, encoding="utf-8").read())
+        ms["path"] = a.manuscript   # 2026-12-07: series_six가 관문 파일 위치를 찾음
         spec = parse_spec(open(a.spec, encoding="utf-8").read() if a.spec and not a.check else "")
     except OSError as e:
         die("파일을 열 수 없습니다: %s" % e)
