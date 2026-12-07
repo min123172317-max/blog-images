@@ -549,6 +549,9 @@ SUMMARY_VAGUE = re.compile(r"달려 있|관건|중요합니다|필요합니다|�
 SUMMARY_NEWS = re.compile(r"(했|됐|빠졌|내놨|놨|냈|요청했|밝혔|들어갔|발표했|반영됐|착공했)습니다\.?$")
 
 
+SUB_TAG = re.compile(r"(경과|과정|일정|현황|개요|배경|정리|소개|의미|전망|단계|살펴보기|알아보기|무엇인가|무엇이 .{0,10}나|어떤 .{0,10}인가)$")
+
+
 def summary_check(ms):
     out = []
     for n, l in enumerate(ms["summary"], 1):
@@ -636,6 +639,17 @@ def review(ms, paras_all, wide=False):
     yo = [s["title"] for s in ms["sections"] if re.sub(r"[?？\s]+$", "", s["title"]).endswith("요")]
     if yo:
         warns.append("소제목 '~요' 어미 %d개 (명사형이나 '~한 이유'로 끝냄) 예: %s" % (len(yo), yo[0][:25]))
+    # 2026-12-07 민국: "소제목이 성의 없다, 목차만 보고 읽을지 정하게 키워드·후킹이 보여야" → rules/write.md 3-4 '소제목 이름 = 작은 제목'
+    if not ms["hub"]:
+        for sec in ms["sections"]:
+            t = re.sub(r"^\d+\.\s*", "", sec["title"]).rstrip(" ?？")
+            m = SUB_TAG.search(t)
+            if m:
+                warns.append("소제목 꼬리표 '%s' — 이 소제목에서 찾은 것을 이름에(write.md 3-4): %s" % (m.group(0).strip(), t[:25]))
+            if not 18 <= len(t) <= 38:
+                warns.append("소제목 %d자 (18~38자): %s" % (len(t), t[:25]))
+        if sum(1 for sec in ms["sections"] if re.search(r"\d", re.sub(r"^\d+\.\s*", "", sec["title"]))) < 2:
+            warns.append("숫자가 들어간 소제목 2개 미만 — 목차에서 발견이 보이게(write.md 3-4)")
     sizes = []
     for sec in ms["sections"]:
         n = len(sec["title"]) + sum(len(x.replace(TABLE_MARK, "")) for x in sec["paras"])
