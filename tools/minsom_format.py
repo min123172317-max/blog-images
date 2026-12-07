@@ -5,9 +5,10 @@
 원고(순수 텍스트) + 지시 파일(형광펜·사진 위치)을 받아
 민솜 모바일 자동서식 틀(v2, 2026-11-15)로 한 줄짜리 HTML을 만든다.
 
-v2 원고 순서: 제목 → 서문 → '본문 3줄 요약'(1. 2. 3.) → 소제목('1. …') → 투자 유의사항 → 태그
- - 목차는 쓰지 않는다(옛 원고에 있으면 자동으로 버림). 옛 순서(요약이 서문 앞)도 그대로 읽는다.
- - 화면 순서는 항상 서문 → 3줄 요약 상자 → 소제목.
+v3 원고 순서(2026-12-07 민국, 옛 형식 복귀): 제목 → '바쁜 분은 이 3줄만'(1. 2. 3.) → 서문 → 소제목 5~7개('1. …') → 투자 유의사항 → 태그
+ - 요약 줄 이름은 SUMMARY_LABELS 중 하나. 서문 뒤에 요약이 있는 옛 원고도 읽는다.
+ - 화면 순서: 요약 상자(제목은 상자 안 첫 줄, 왼쪽 정렬 — 가운데 정렬 작업 없음) → 목차(소제목으로 자동 생성) → hr → 서문 → 소제목.
+ - 원고에 쓴 목차는 읽고 버린다(도구가 다시 만듦).
  - 본문 16px(2026-11-15 19px→16px 되돌림), 소제목 24px.
  - 표: 원고에서 '|'로 시작하는 줄을 연달아 쓰면 표 1개가 된다(첫 줄이 머리줄, 연두 #e5f8cd).
        열 3개 이하·칸당 8자 이내(4열이면 5자) — 넘으면 '확인 필요' 알림. '| --- |' 구분줄은 버린다.
@@ -58,6 +59,11 @@ ENTITY_WORDS = ["AMAT"]
 BL = '<p style="margin:0;"><br></p>'
 HR = '<hr style="border:0;border-top:1px solid #aaa;margin:30px 0;">'
 CENTER_TITLE = '<p style="text-align:center;font-size:19px;font-weight:700;margin:0;">%s</p>'
+# 2026-12-07 민국: 가운데 정렬이 네이버에 붙여넣으면 풀려 손으로 맞추느라 시간이 듦 → 요약 제목을 초록 상자 안 첫 줄(왼쪽)로 옮김.
+# 원고의 요약 줄은 아래 이름 중 하나면 됨. 기본 이름은 rules/write.md 3-5.
+SUMMARY_LABELS = ["바쁜 분은 이 3줄만", "먼저 결론부터", "핵심만 먼저", "본문 3줄 요약"]
+BOX_OPEN = '<div style="background:#e5f8cd;border:3px solid #000;padding:18px 20px;">'
+BOX_LABEL = '<p style="margin:0 0 8px 0;font-size:18px;font-weight:700;">%s</p>'
 SCRIPT = ('<script>function selectArticle(){var el=document.getElementById("article");'
           'var r=document.createRange();r.selectNodeContents(el);var s=window.getSelection();'
           's.removeAllRanges();s.addRange(r);}</script>')
@@ -101,10 +107,13 @@ def parse_manuscript(text):
     seoul = any(l.replace(" ", "").startswith("한눈에보기") for l in lines)
     hub = any(HUB_HEAD.match(l) for l in lines)
     head, notice_label = ("한눈에 보기", "확인 기준·유의사항") if seoul else ("본문 3줄 요약", "투자 유의사항")
+    heads = [head] if seoul else SUMMARY_LABELS   # 2026-12-07 민국: 요약 제목을 다른 말로 바꿔도 읽음
     try:
-        si = next(k for k, l in enumerate(lines) if l.replace(" ", "").startswith(head.replace(" ", "")))
+        si = next(k for k, l in enumerate(lines)
+                  if any(l.replace(" ", "").startswith(h.replace(" ", "")) for h in heads) and len(l) < 25)
     except StopIteration:
-        die("'%s' 줄을 찾지 못했습니다." % head)
+        die("'%s' 줄을 찾지 못했습니다." % " / ".join(heads))
+    label = head if seoul else lines[si].rstrip(" :：")
     title = lines[0] if si > 0 else ""
     intro = list(lines[1:si])            # v2: 제목과 요약(카드) 사이가 서문
     i = si + 1
@@ -186,6 +195,7 @@ def parse_manuscript(text):
     if not notice:
         die("'%s'을 찾지 못했습니다." % notice_label)
     return {"seoul": seoul, "hub": hub, "notice_label": notice_label, "title": title, "summary": summary, "intro": intro,
+            "label": label,
             "sections": sections, "notice": " ".join(notice), "tags": " ".join(tags)}
 
 
@@ -351,19 +361,21 @@ def build(ms, spec):
          '<button onclick="selectArticle()" style="font-size:18px;padding:10px 18px;'
          'margin-bottom:18px;">원고 전체 선택</button>',
          '<div id="article">']
-    if ms["intro"]:
-        h += [render_block(0), HR]
-    if ms["seoul"]:   # 서울(2026-11-17 민국 확정): 민솜과 같은 초록 상자, 번호 없이 '항목: 내용' 5줄을 원고 그대로 굵게
-        h += [CENTER_TITLE % "한눈에 보기", BL,
-              '<div style="background:#e5f8cd;border:3px solid #000;padding:18px 20px;">']
-        h += ['<p style="margin:0;font-weight:700;text-align:justify;">%s</p>' % esc(s_) for s_ in ms["summary"]]
+    if ms["seoul"]:   # 서울(2026-11-17 민국 확정): 서문 → 초록 상자, 번호 없이 '항목: 내용' 5줄. 제목은 상자 안(2026-12-07)
+        if ms["intro"]:
+            h += [render_block(0), HR]
+        h += [BOX_OPEN, BOX_LABEL % "한눈에 보기"]
+        h += ['<p style="margin:0;font-weight:700;">%s</p>' % esc(s_) for s_ in ms["summary"]]
         h += ['</div>']
-    else:
-        h += [CENTER_TITLE % "본문 3줄 요약", BL,
-              '<div style="background:#e5f8cd;border:3px solid #000;padding:18px 20px;">'
-              '<ol style="margin:0;padding-left:22px;">']
-        h += ['<li style="font-weight:700;text-align:justify;">%s</li>' % esc(s) for s in ms["summary"]]
-        h += ['</ol></div>']
+    else:   # 2026-12-07 민국: 옛 형식(7~11월 터진 글) 복귀 — 요약 상자 맨 위 → 목차 → 서문. 모두 왼쪽 정렬
+        h += [BOX_OPEN, BOX_LABEL % esc(ms["label"]), '<ol style="margin:0;padding-left:22px;">']
+        h += ['<li style="font-weight:700;">%s</li>' % esc(s) for s in ms["summary"]]
+        h += ['</ol></div>', BL]
+        if not ms["hub"]:
+            h += ['<p style="margin:0;font-weight:700;">목차</p>']
+            h += ['<p style="margin:0;">%s</p>' % esc(sec["title"]) for sec in ms["sections"]]
+        if ms["intro"]:
+            h += [HR, render_block(0)]
     for k, sec in enumerate(ms["sections"], 1):
         h += [HR, '<p style="font-size:24px;font-weight:700;margin:0;">%s</p>' % esc(sec["title"]),
               BL, render_block(k)]
@@ -386,6 +398,19 @@ AI_PHRASES = ["셈입니다", "라는 점입니다", "주목할 ", "눈여겨볼
 # 독자 행동 지시(2026-12-02 민국: "주민은 이걸 확인해야 한다, 이 노선을 봐야 한다, 지켜봐야 한다 절대 쓰지 마. 그건 내가 찾아서 독자에게 줘야지").
 # 1곳이라도 알림. 확인·관찰을 독자에게 넘기지 말고 직접 찾아 분석한 결론을 씀(rules/write.md 3-6 ④).
 READER_ORDER = re.compile(r"확인해야|확인할 것|확인하면|지켜봐야|지켜볼|봐야 할|봐야 합니다|첫 신호|첫 확정 신호|매물 광고|근거가 없는 문구|살펴봐야|따져봐야|챙겨야")
+# 2026-12-07 민국 "AI 느낌이 안 나야 한다"(rules/human.md 2). 한 번만 나와도 알림.
+AI_WORDS3 = ["다양한", "중요한 역할", "기대를 모으", "관심이 쏠리", "귀추가", "본격화", "가속화", "청사진", "탄력을 받",
+             "날개를 달", "시너지", "윈윈", "결론적으로", "종합하면", "요약하면", "새로운 국면", "변곡점", "게임 체인저",
+             "청신호", "빨간불", "기대감이 커", "눈길을 끈", "이목이 집중", "향후 귀추", "더욱 주목", "한층 더", "획기적",
+             "패러다임", "랜드마크로 거듭", "미래 가치", "가치가 재조명", "핵심 축", "중심축", "허브로 도약", "도약할 전망"]
+# (정규식, 글당 한도, 설명)
+AI_COUNTS = [(r"뿐만 아니라", 1, "'~뿐만 아니라'"),
+             (r"에 있어(서)? ", 0, "'~에 있어(서)' 번역투"),
+             (r"[을를] 통해", 3, "'~를 통해'"),
+             (r"할 수 있습니다", 3, "'~할 수 있습니다'"),
+             (r"(?:^|[.!]\s)(또한|아울러|한편|특히|이는|이에) ", 3, "'또한·아울러·한편·특히·이는'으로 여는 문장"),
+             (r"(전망입니다|보입니다|관건입니다|중요합니다|것입니다)\.", 3, "'~전망·보입니다·관건·중요합니다'로 닫는 문장"),
+             (r"[가-힣A-Za-z0-9]+, [가-힣A-Za-z0-9]+, [가-힣A-Za-z0-9]+(?:까지| 등|[와과이가을를은는의에])", 3, "셋 나열('A, B, C')")]
 READER_TOWNS = "동탄|화성|병점|봉담|향남|수원|영통|광교|매교|용인|기흥|수지|처인|남사|성남|분당|판교|야탑|위례|평택|지제|고덕|오산"
 
 
@@ -402,6 +427,21 @@ def series_six(ms):
     return any(l.split("|")[0].strip() == "6" for l in open(gp, encoding="utf-8"))
 
 
+def insight_nums(gp, nsec):
+    """2026-12-07 민국: 소제목 5~7개. 인사이트 = 마지막 3개(필수) + 관문 파일에 줄을 쓴 3번 이후 번호.
+    5개 → 3·4·5, 6개 → 4·5·6(+3), 7개 → 5·6·7(+3·4)."""
+    import os
+    nsec = max(5, min(7, nsec))
+    must = [str(n) for n in range(nsec - 2, nsec + 1)]
+    extra = []
+    if os.path.exists(gp):
+        for l in open(gp, encoding="utf-8"):
+            k = l.split("|")[0].strip()
+            if k.isdigit() and 3 <= int(k) < nsec - 2 and k not in extra:
+                extra.append(k)
+    return tuple(sorted(extra + must, key=int))
+
+
 def gate_check(manuscript_path, ms):
     """2026-11-26 민국 확정 최상위 규칙(rules/write.md 0-1): 3·4·5번 소제목 인사이트 관문.
     원고와 같은 폴더의 '인사이트관문.txt'를 읽어 3·4·5번이 모두 채워졌는지 기계 점검한다.
@@ -411,8 +451,20 @@ def gate_check(manuscript_path, ms):
     gp = os.path.join(os.path.dirname(os.path.abspath(manuscript_path)), "인사이트관문.txt")
     if not os.path.exists(gp):
         return ["인사이트관문.txt 없음 — 3·4·5번 인사이트 관문을 통과하기 전에는 원고를 보여주지 않음(write.md 0-1)"]
-    # 2026-12-03: 소제목 6개 특집 시리즈(5차 국가철도망, 민국 지시 1·2·3 정보 / 4·5·6 인사이트)는 4·5·6번 줄을 점검
-    NS = ("4", "5", "6") if len(ms["sections"]) == 6 else ("3", "4", "5")
+    # 2026-12-07 민국: 독창 각도 절차(rules/angle.md 2 ⑤)·소재 시험(rules/human.md 3)
+    ap_ = os.path.join(os.path.dirname(os.path.abspath(manuscript_path)), "각도후보.txt")
+    if not os.path.exists(ap_):
+        warns.append("각도후보.txt 없음 — 흔한 각도 목록·렌즈 L1~L9 후보 9개·시험표를 먼저(angle.md 2)")
+    else:
+        al = [l.strip() for l in open(ap_, encoding="utf-8") if l.strip()]
+        cand = [l for l in al if re.match(r"^L\d", l)]
+        if not any(l.startswith("흔한 각도") for l in al):
+            warns.append("각도후보.txt에 '흔한 각도:' 줄 없음(angle.md 2 ①)")
+        if len(cand) < 9:
+            warns.append("각도후보.txt 후보 %d개 (렌즈 L1~L9로 9개 이상, angle.md 2 ②)" % len(cand))
+        if not any(l.startswith("결정") for l in al):
+            warns.append("각도후보.txt에 '결정: …' 줄 없음 — 독자가 이번 주에 내릴 결정 1가지(human.md 3)")
+    NS = insight_nums(gp, len(ms["sections"]))   # 2026-12-07: 마지막 3개 필수 + 관문 파일에 적은 3번 이후
     rows = {}
     for line in open(gp, encoding="utf-8"):
         f = [x.strip() for x in line.strip().split("|")]
@@ -450,7 +502,7 @@ def gate_check(manuscript_path, ms):
             hits = sorted(set(re.findall(tb, body)))
             if hits:
                 warns.append("%d번 인사이트 소제목에 교과서 표현 %s — 정부 계산을 현실 지표(전세 매물·전월세 가격·통근·학군)로 검증한 주장인지 확인(write.md 0-0)" % (n, ",".join(hits)))
-        for n in ((3,) if len(ms["sections"]) == 5 else ()):   # 2026-12-07: 6개 특집은 3번이 정보 소제목이라 점검하지 않음
+        for n in ((3,) if "3" in NS else ()):   # 3번을 인사이트로 쓸 때만 정보형 이름 점검
             if n == 3 and re.search(r"(시점|일정|노선도|정거장|위치|개통|완공 순서|출근 경로)$", ms["sections"][2]["title"]):
                 warns.append("3번 소제목 이름이 정보형(시점·일정·노선도 등) — 인사이트 소제목인지 다시 확인")
     return warns
@@ -463,7 +515,7 @@ def gate_summary(manuscript_path, nsec=5):
     gp = os.path.join(os.path.dirname(os.path.abspath(manuscript_path)), "인사이트관문.txt")
     if not os.path.exists(gp):
         return "인사이트 판정: 3·4·5번 모두 없음(인사이트관문.txt 없음)"
-    NS = ("4", "5", "6") if nsec == 6 else ("3", "4", "5")   # 2026-12-03 소제목 6개 특집
+    NS = insight_nums(gp, nsec)
     rows = {}
     for line in open(gp, encoding="utf-8"):
         f = [x.strip() for x in line.strip().split("|")]
@@ -554,12 +606,12 @@ def review(ms, paras_all, wide=False):
         if not 3500 <= len(body) <= 5500:
             warns.append("분량 약 %d자 (서울 글은 3,500~5,500자)" % len(body))
     else:
-        six = len(ms["sections"]) == 6 and series_six(ms)   # 2026-12-07 주간: 민국이 지시한 소제목 6개 특집(관문 4·5·6번)
-        if len(ms["sections"]) != 5 and not six:   # 2026-11-25 민국 긴급: 소제목은 5개(소개 2 + 인사이트 3), 예외는 민국 지시 6개뿐
-            warns.append("소제목 %d개 (5개: 소개 2 + 인사이트 3, 민국이 지시한 6개 특집이면 관문 파일 4·5·6번 줄)" % len(ms["sections"]))
-        lo, hi = (5000, 6000) if six else (4000, 5000)
-        if len(body) > hi or len(body) < lo:   # 2026-11-24 민국: 기본 4,000~4,500자, "깊게"면 5,000자 / 6개 특집 5,000~6,000자
-            warns.append("분량 약 %d자 (기본 4,000~4,500자, '깊게'면 5,000자까지, 6개 특집은 5,000~6,000자)" % len(body))
+        nsec = len(ms["sections"])   # 2026-12-07 민국: 소제목 5~7개(옛 형식), 앞 2~4개 정보 + 마지막 3개 이상 인사이트
+        if not 5 <= nsec <= 7:
+            warns.append("소제목 %d개 (5~7개: 앞 정보 2~4개 + 마지막 인사이트 3개 이상)" % nsec)
+        lo, hi = (4000, 5000) if nsec <= 5 else (5000, 6500)
+        if len(body) > hi or len(body) < lo:
+            warns.append("분량 약 %d자 (소제목 5개 4,000~5,000자, 6~7개 5,000~6,500자)" % len(body))
     # 2026-11-25 민국 긴급 수정: 소제목은 명사형·'~한 이유'로 끝냄. '~나요'·'~까요' 같은 '~요' 질문 어미 금지.
     yo = [s["title"] for s in ms["sections"] if re.sub(r"[?？\s]+$", "", s["title"]).endswith("요")]
     if yo:
@@ -652,6 +704,31 @@ def review(ms, paras_all, wide=False):
     rep = sorted({(n, nums.count(n)) for n in nums if nums.count(n) >= 4}, key=lambda z: -z[1])
     if rep:
         warns.append("같은 숫자 4번 이상 반복: %s (핵심 숫자는 2~3번, 소제목 결론끼리 겹치지 않게)" % ", ".join("%s×%d" % r for r in rep[:4]))
+    # 2026-12-07 민국(human.md 2-8): 제목 낱말이 소제목 3개 이상에 반복되면 검색용 기계 글로 보임
+    if not ms["hub"] and ms["title"]:
+        GEN = {"이유", "시기", "개통", "노선", "정리", "총정리", "연장", "사업", "계획", "발표", "확정", "진짜", "정작"}
+        toks = {re.sub(r"[^0-9A-Za-z가-힣·-]", "", t) for t in ms["title"].split()}
+        toks = {re.sub(r"(은|는|이|가|을|를|의|에|도|만|까지|부터|으로|로)$", "", t) for t in toks}
+        rept = [t for t in toks if len(t) >= 2 and t not in GEN
+                and sum(1 for sec in ms["sections"] if t in sec["title"]) >= 3]
+        if rept:
+            warns.append("제목 낱말이 소제목 3개 이상에 반복: %s — 연관어는 소제목 1~2개에만(human.md 2-8)" % ", ".join(sorted(rept)))
+    # ---- AI 티 3단계(2026-12-07 민국 "글·제목·내용·사진 절반이 AI 느낌", rules/human.md) ----
+    w3 = [w for w in AI_WORDS3 if w in text_only]
+    if w3:
+        warns.append("AI 상투어 %d종(%s) — 구체적인 사실·장소·숫자로 바꿈(human.md 2)" % (len(w3), ",".join(w3[:5])))
+    for pat, lim, why in AI_COUNTS:
+        n = len(re.findall(pat, text_only))
+        if n > lim:
+            warns.append("%s %d곳 (글당 %d곳 이내, human.md 2)" % (why, n, lim))
+    lens = [len(x) for x in sents if len(x) > 5]
+    if len(lens) >= 20:
+        mean = sum(lens) / len(lens)
+        cv = (sum((x - mean) ** 2 for x in lens) / len(lens)) ** 0.5 / mean
+        short = sum(1 for x in lens if x <= 25) / len(lens)
+        # 2026-12-07 실측: 7~11월 터진 글 변동 0.44~0.50·25자 이하 14~22% / 11-16 이후 글 0.24~0.34·11% 이하
+        if cv < 0.40 or short < 0.15:
+            warns.append("문장 리듬이 고름(길이 변동 %.2f, 25자 이하 짧은 문장 %.0f%%) — 옛 터진 글 기준 0.40 이상·15%% 이상(human.md 2-1)" % (cv, short * 100))
     if not ms["tags"]:
         warns.append("태그 줄이 없습니다.")
     return warns, len(body)

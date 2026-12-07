@@ -77,8 +77,9 @@ def main():
         except Exception as e:
             print("  본문을 읽지 못했습니다: %s" % e)
             continue
-        if "본문 3줄 요약" in L:
-            k = L.index("본문 3줄 요약")
+        lab = next((x for x in ("본문 3줄 요약", "바쁜 분은 이 3줄만", "먼저 결론부터", "핵심만 먼저") if x in L), None)
+        if lab:   # 2026-12-07: 요약 제목이 '바쁜 분은 이 3줄만'으로 바뀜
+            k = L.index(lab)
             for s in L[k + 1:k + 4]:
                 print("  요약: " + s[:200])
         seen = set()
