@@ -29,7 +29,7 @@
 
 | 명령 | 먼저 읽을 파일 |
 |---|---|
-| 글감 찾아줘 | rules/topic.md(맨 위 v12 A/B: A 3 + B 3 + 서울 2, B안은 2-26) + rules/angle.md 3(각도 렌즈) |
+| 글감 찾아줘 | rules/topic.md(v13: 1번 = A 7~10 + B 7~10 + 서울 2, 큰 이슈 모드 1-4, B안은 2-26) + rules/angle.md 3(각도 렌즈) |
 | 글 써줘 / 최종 원고로 발행해줘 | rules/write.md + rules/angle.md(독창 각도, 원고 전에) + rules/human.md(AI 느낌 막기) (2026-12-07) |
 | 글감 방에서 "N번 글 써줘"·"N번 서울 글 써줘" / 글 방에서 "최종 원고로 발행해줘" | rules/handoff.md (새 채팅방 자동 넘기기, 2026-11-19) + 해당 명령 파일 |
 | 서울 아티팩트 방에서 "민솜 버전으로 만들어줘" (서울교통 글 → 민솜판) | rules/handoff.md 7-C (새 방에서 write·image·format까지 한 번에, 2026-11-25) |
