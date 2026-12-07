@@ -5,9 +5,9 @@
 원고(순수 텍스트) + 지시 파일(형광펜·사진 위치)을 받아
 민솜 모바일 자동서식 틀(v2, 2026-11-15)로 한 줄짜리 HTML을 만든다.
 
-v3 원고 순서(2026-12-07 민국, 옛 형식 복귀): 제목 → '바쁜 분은 이 3줄만'(1. 2. 3.) → 서문 → 소제목 5~7개('1. …') → 투자 유의사항 → 태그
+v3 원고 순서(2026-12-07 민국, 옛 형식 복귀): 제목 → '본문 3줄 요약'(1. 2. 3.) → 서문 → 소제목 5~7개('1. …') → 투자 유의사항 → 태그
  - 요약 줄 이름은 SUMMARY_LABELS 중 하나. 서문 뒤에 요약이 있는 옛 원고도 읽는다.
- - 화면 순서: 요약 상자(제목은 상자 안 첫 줄, 왼쪽 정렬 — 가운데 정렬 작업 없음) → 목차(소제목으로 자동 생성) → hr → 서문 → 소제목.
+ - 화면 순서: '본문 3줄 요약'(가운데) → 상자(4px 진한 테두리) → '목 차'(가운데 16px) + 목차 줄(11px, 소제목으로 자동 생성) → hr → 서문 → 소제목. 만들 때마다 layout_check가 확인.
  - 원고에 쓴 목차는 읽고 버린다(도구가 다시 만듦).
  - 본문 16px(2026-11-15 19px→16px 되돌림), 소제목 24px.
  - 표: 원고에서 '|'로 시작하는 줄을 연달아 쓰면 표 1개가 된다(첫 줄이 머리줄, 연두 #e5f8cd).
@@ -59,10 +59,14 @@ ENTITY_WORDS = ["AMAT"]
 BL = '<p style="margin:0;"><br></p>'
 HR = '<hr style="border:0;border-top:1px solid #aaa;margin:30px 0;">'
 CENTER_TITLE = '<p style="text-align:center;font-size:19px;font-weight:700;margin:0;">%s</p>'
-# 2026-12-07 민국: 가운데 정렬이 네이버에 붙여넣으면 풀려 손으로 맞추느라 시간이 듦 → 요약 제목을 초록 상자 안 첫 줄(왼쪽)로 옮김.
-# 원고의 요약 줄은 아래 이름 중 하나면 됨. 기본 이름은 rules/write.md 3-5.
+# 2026-12-07 민국(오후 확정, 오전 '상자 안 왼쪽' 결정을 대신함): 상자 위 '본문 3줄 요약' 제목 가운데 정렬,
+# 상자 테두리 진하게(4px 검정), 목차 제목 '목 차'(가운데·16px·굵게), 목차 줄은 11px. rules/format.md 5-4.
+# 원고의 요약 줄은 아래 이름 중 하나면 됨(화면에는 항상 '본문 3줄 요약'). 기본 이름은 rules/write.md 3-5.
 SUMMARY_LABELS = ["바쁜 분은 이 3줄만", "먼저 결론부터", "핵심만 먼저", "본문 3줄 요약"]
-BOX_OPEN = '<div style="background:#e5f8cd;border:3px solid #000;padding:18px 20px;">'
+BOX_OPEN = '<div style="background:#e5f8cd;border:4px solid #000;padding:18px 20px;">'
+SUMMARY_TITLE = "본문 3줄 요약"
+TOC_TITLE = '<p style="text-align:center;font-size:16px;font-weight:700;margin:0;">목 차</p>'
+TOC_LINE = '<p style="font-size:11px;margin:0;">%s</p>'
 BOX_LABEL = '<p style="margin:0 0 8px 0;font-size:18px;font-weight:700;">%s</p>'
 SCRIPT = ('<script>function selectArticle(){var el=document.getElementById("article");'
           'var r=document.createRange();r.selectNodeContents(el);var s=window.getSelection();'
@@ -367,13 +371,13 @@ def build(ms, spec):
         h += [BOX_OPEN, BOX_LABEL % "한눈에 보기"]
         h += ['<p style="margin:0;font-weight:700;">%s</p>' % esc(s_) for s_ in ms["summary"]]
         h += ['</div>']
-    else:   # 2026-12-07 민국: 옛 형식(7~11월 터진 글) 복귀 — 요약 상자 맨 위 → 목차 → 서문. 모두 왼쪽 정렬
-        h += [BOX_OPEN, BOX_LABEL % esc(ms["label"]), '<ol style="margin:0;padding-left:22px;">']
+    else:   # 2026-12-07 민국: 옛 형식(7~11월 터진 글) — 가운데 '본문 3줄 요약' 제목 → 진한 테두리 상자 → '목 차'(16px) + 줄(11px) → 서문
+        h += [CENTER_TITLE % SUMMARY_TITLE, BL, BOX_OPEN, '<ol style="margin:0;padding-left:22px;">']
         h += ['<li style="font-weight:700;">%s</li>' % esc(s) for s in ms["summary"]]
         h += ['</ol></div>', BL]
         if not ms["hub"]:
-            h += ['<p style="margin:0;font-weight:700;">목차</p>']
-            h += ['<p style="margin:0;">%s</p>' % esc(sec["title"]) for sec in ms["sections"]]
+            h += [TOC_TITLE]
+            h += [TOC_LINE % esc(sec["title"]) for sec in ms["sections"]]
         if ms["intro"]:
             h += [HR, render_block(0)]
     for k, sec in enumerate(ms["sections"], 1):
@@ -734,6 +738,23 @@ def review(ms, paras_all, wide=False):
     return warns, len(body)
 
 
+def layout_check(page, ms):
+    """2026-12-07 민국: 요약 제목 가운데·상자 진한 테두리·'목 차' 16px·목차 줄 11px이 실제 HTML에 들어갔는지 확인.
+    하나라도 빠지면 멈춤(납품 금지)."""
+    if ms["seoul"]:
+        need = [("상자 진한 테두리(4px 검정)", BOX_OPEN)]
+    else:
+        need = [("'본문 3줄 요약' 제목 가운데 정렬", CENTER_TITLE % SUMMARY_TITLE),
+                ("상자 진한 테두리(4px 검정)", BOX_OPEN)]
+        if not ms["hub"]:
+            need += [("'목 차' 제목(가운데·16px·굵게)", TOC_TITLE)]
+            need += [("목차 줄 11px: " + sec["title"][:15], TOC_LINE % esc(sec["title"])) for sec in ms["sections"]]
+    miss = [name for name, snip in need if snip not in page]
+    if miss:
+        die("서식 점검 실패 - " + " / ".join(miss))
+    print("서식 점검 통과: " + " / ".join(name.split(":")[0] for name, _ in need[:4]))
+
+
 def main():
     ap = argparse.ArgumentParser(description="민솜 서식 변환")
     ap.add_argument("manuscript")
@@ -754,6 +775,7 @@ def main():
     warns = []
     if not a.check:
         page, warns = build(ms, spec)
+        layout_check(page, ms)
         with open(a.out, "w", encoding="utf-8") as f:
             f.write(page)
     more, nbody = review(ms, paras_all, a.wide)
