@@ -1,0 +1,8 @@
+(발행 때 addressbook.tsv로 옮길 근거, 초고 단계 메모)
+KDI 평택~부발 단선전철 예비타당성조사보고서(2025.06.30, 398쪽) https://pimac.kdi.re.kr/study/study_view.jsp?pub_no=19042&classcd=F1 → /common/studydown.jsp?filename=ZnmfJiY6tUQ4xGk3gQYgBw%3D%3D&member_pub=2 (view 쿠키+Referer). 요약 2~3쪽 추진근거(2차 추가검토·3차·4차 신규)·사업계획 변경(기재부 2024.1.26), 종합결론 310~311쪽(59.4km, 신설 공도·안성·반도체·마장, 평택역·이천역 개량, 총사업비 2조41억, 승차 2030 19,385→2050 16,814, B/C 0.64), 309쪽 AHP 0.419 8명 전원 미시행
+경기도 보도자료 2026-12-04 '경기남부광역철도 등 숙원사업 29개 국가철도망 반영' https://gnews.gg.go.kr/briefing/brief_gongbo_view.do?BS_CODE=s017&number=72171 hwpx 참고표(신규 29개·추가검토 14개)
+경기도 보도자료 2019-05-27 평택~부발선 조기추진 협약 https://gnews.gg.go.kr/briefing/brief_gongbo_view.do?BS_CODE=S017&number=40685
+국토부 4차 확정 PDF fileId=195123222: 광명~평택 66.3km 56,942억 / 평택부발선 62.2km 22,383억 / 분당선 연장 16.9km 16,015억 / 190→380회('30)
+국토부 정책뉴스 2023-06-07 평택~오송 2복선화 newsId=148915978 (190→380, 176→262, 3조1816억, 2028)
+국토부 보도참고자료 2026-12-04 GTX 연장 원인자 부담(drafts/261207-hwaseong-rail5-card PDF), 공청회 캡처 261204-rail5-hearing 09(44쪽)·11(46쪽)·14·15(49·50쪽)
+썸네일 후보: 국토부 261204 PDF 3쪽 GTX-A 연장 노선도(261207-hwaseong-rail5-card/04.jpg)
