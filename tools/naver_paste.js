@@ -13,7 +13,7 @@
   var RAW = 'https://raw.githubusercontent.com/' + REPO + '/main/';
   var API = 'https://api.github.com/repos/' + REPO + '/contents/?ref=main';
   var LIST_MAX = 8;
-  var VER = 'v1';
+  var VER = 'v2';
 
   // 단축어에 결과를 한 번만 돌려줍니다(안 돌려주면 단축어가 멈춘 것처럼 보임).
   var doneFn = window.__msDone || (typeof completion === 'function' ? completion : null);
@@ -54,7 +54,7 @@
   }
   function fail(step, err) {
     say('<div style="color:#c00">❌ ' + step + '</div><div style="font-weight:400;font-size:3.4vw;margin-top:2vw">' +
-      String(err && err.message || err) + '<br>이 화면을 캡처해서 보내 주세요. (' + VER + ')</div>' + closeBtn());
+      String(err && err.message || err) + (diag ? '<br><br>' + diag : '') + '<br>이 화면을 캡처해서 보내 주세요. (' + VER + ')</div>' + closeBtn());
     bindClose();
   }
 
@@ -113,9 +113,17 @@
     }
   }
   function titleEl(d) {
-    return d.querySelector('.se-documentTitle .se-text-paragraph, .se-section-documentTitle .se-text-paragraph, .se-title-text .se-text-paragraph') ||
-      d.querySelector('.se-documentTitle [contenteditable], .se-section-documentTitle');
+    var el = d.querySelector('.se-documentTitle .se-text-paragraph, .se-section-documentTitle .se-text-paragraph, .se-title-text .se-text-paragraph, [class*="documentTitle"] .se-text-paragraph');
+    if (el) return el;
+    // 자리표시자 글자('제목')가 든 칸을 찾아 그 문단을 씁니다
+    var ph = d.querySelectorAll('.se-placeholder, [class*="placeholder"]');
+    for (var i = 0; i < ph.length; i++) {
+      if (/제목/.test(ph[i].textContent || '')) return ph[i].closest('p, [contenteditable]') || ph[i].parentElement;
+    }
+    el = d.querySelector('[class*="itle"] [contenteditable="true"], [class*="itle"][contenteditable="true"], .se-documentTitle [contenteditable], .se-section-documentTitle');
+    return el;
   }
+  function titleBox(el) { return el.closest('.se-component, .se-section, [class*="itle"]') || el; }
   function bodyEl(d) {
     var ps = d.querySelectorAll('.se-component.se-text .se-text-paragraph, .se-section-text .se-text-paragraph');
     for (var i = 0; i < ps.length; i++) {
@@ -142,18 +150,48 @@
     return { c: c, t: t };
   }
 
+  var diag = '';
   async function putTitle(d, title) {
     var el = titleEl(d);
-    if (!el) throw new Error('제목 칸을 못 찾았습니다');
-    clickEl(el); await sleep(200);
-    var ed = caretInto(el);
-    if (has(el, title)) return '이미 있음';
-    try { d.execCommand('insertText', false, title); } catch (e) {}
-    await sleep(300);
-    if (has(titleEl(d), title)) return '입력';
-    ed.dispatchEvent(makePaste(d, '', title));
-    await sleep(400);
-    if (has(titleEl(d), title)) return '붙여넣기';
+    if (!el) {
+      diag = '제목 칸 후보 없음. 화면 클래스: ' + Array.prototype.slice.call(d.querySelectorAll('[class*="itle"],[class*="se-"]')).slice(0, 12)
+        .map(function (n) { return String(n.className).split(' ')[0]; }).join(',');
+      throw new Error('제목 칸을 못 찾았습니다');
+    }
+    var w = d.defaultView;
+    var okT = function () { var e = titleEl(d); return !!e && has(titleBox(e), title); };
+    if (okT()) return '이미 있음';
+    var log = [];
+    var methods = [
+      ['입력', function (ed) { d.execCommand('insertText', false, title); }],
+      ['beforeinput', function (ed) {
+        var ev = new w.InputEvent('beforeinput', { inputType: 'insertText', data: title, bubbles: true, cancelable: true });
+        ed.dispatchEvent(ev);
+        ed.dispatchEvent(new w.InputEvent('input', { inputType: 'insertText', data: title, bubbles: true }));
+      }],
+      ['붙여넣기', function (ed) { ed.dispatchEvent(makePaste(d, '', title)); }],
+      ['직접넣기', function (ed) {
+        var sp = el.querySelector('span, .se-text') || el;
+        sp.textContent = title;
+        ed.dispatchEvent(new w.InputEvent('input', { inputType: 'insertText', data: title, bubbles: true }));
+        ed.dispatchEvent(new w.Event('change', { bubbles: true }));
+      }]
+    ];
+    for (var m = 0; m < methods.length; m++) {
+      try {
+        el = titleEl(d) || el;
+        clickEl(el); await sleep(250);
+        var ed = caretInto(el);
+        methods[m][1](ed);
+      } catch (e) { log.push(methods[m][0] + ' 오류:' + e.message); }
+      await sleep(600);
+      if (okT()) return methods[m][0];
+      log.push(methods[m][0] + ' 안 됨');
+    }
+    var box = titleBox(titleEl(d) || el);
+    diag = log.join(' / ') + '<br>칸 글자: "' + txt(box).slice(0, 40) + '"<br>칸 구조: ' + String(box.className).slice(0, 60) +
+      ' > ' + String((titleEl(d) || el).className).slice(0, 60) + ' · 편집가능=' + ((titleEl(d) || el).closest('[contenteditable]') ? 'O' : 'X') +
+      ' · 포커스=' + (d.activeElement ? d.activeElement.tagName + '.' + String(d.activeElement.className).slice(0, 30) : '없음');
     throw new Error('제목이 들어가지 않았습니다');
   }
 
