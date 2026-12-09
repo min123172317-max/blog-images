@@ -1,4 +1,4 @@
-/* 민솜 네이버 붙여넣기 v5 (2026-12-09)
+/* 민솜 네이버 붙여넣기 v6 (2026-12-09)
  * 아이폰 단축어 '웹 페이지에서 JavaScript 실행'으로 네이버 글쓰기 화면 안에서 실행됩니다.
  * 하는 일: 저장소 최신 글 목록 표시 → 고른 글의 제목·본문(사진 포함)을 편집기에 넣기 → 임시저장.
  * 발행은 하지 않습니다(민국이 직접 누름).
@@ -13,6 +13,8 @@
  *     스크립트가 넣기(붙여넣기 손동작 없음) ④ 마지막으로 직접 붙여넣기. 저장은 저장시각 글자 변화로도 확인, 끝나면 점3개→새 글쓰기.
  * v5: 진짜 입력칸은 숨은 iframe의 BODY(본문 자동 성공 실측). 제목은 톡 1번만(자동은 본문 끝에 붙음), 한 방식이 글을 바꾸면 다음 방식 중지,
  *     '자동저장' 시각은 저장 성공으로 안 봄, 자동 저장 확인 안 되면 민국이 저장 1번 → 이어서 새 글쓰기.
+ * v6: 민국 제안 순서 — 제목 칸으로 커서(클릭 흉내·위 화살표·Cmd+위) → 제목 붙여넣기 → 0.5초 → 아래 화살표/Enter로 본문 → 본문 붙여넣기.
+ *     엉뚱한 곳에 들어가면 Cmd+Z로 되돌림. '작성 중인 글이 있습니다' 창은 시작할 때와 새 글쓰기 뒤 '취소'.
  * 크롬(서울 아이디)용 북마크릿: 북마크 주소칸에 아래 한 줄 → 크롬 주소창에 북마크 이름 입력 후 눌러 실행.
  *   javascript:fetch('https://raw.githubusercontent.com/min123172317-max/blog-images/main/tools/naver_paste.js?t='+Date.now()).then(r=>r.text()).then(t=>{(0,eval)(t)}).catch(e=>alert('불러오기 실패: '+e));void 0
  */
@@ -22,7 +24,7 @@
   var RAW = 'https://raw.githubusercontent.com/' + REPO + '/main/';
   var API = 'https://api.github.com/repos/' + REPO + '/contents/?ref=main';
   var LIST_MAX = 8;
-  var VER = 'v5';
+  var VER = 'v6';
 
   // 단축어에 결과를 한 번만 돌려줍니다(안 돌려주면 단축어가 멈춘 것처럼 보임).
   var doneFn = window.__msDone || (typeof completion === 'function' ? completion : null);
@@ -108,7 +110,22 @@
     s.addRange(r);
     return ed;
   }
+  // '작성 중인 글이 있습니다 … 이어서 작성하시겠습니까?' → 취소 (글자로 찾음)
+  function cancelDraftPopup() {
+    var hit = false;
+    allDocs().forEach(function (doc) {
+      doc.querySelectorAll('button, a, [role="button"]').forEach(function (b) {
+        if (hit || !/^취소$/.test(txt(b)) || b.offsetParent === null || (b.closest && b.closest('#ms-paste-box'))) return;
+        var box = b.parentElement;
+        for (var up = 0; up < 6 && box; up++, box = box.parentElement) {
+          if (/작성\s*중인\s*글|이어서\s*작성/.test(txt(box))) { clickEl(b); try { b.click(); } catch (e) {} hit = true; return; }
+        }
+      });
+    });
+    return hit;
+  }
   async function closePopups(d) {
+    for (var z = 0; z < 4; z++) { if (cancelDraftPopup()) await sleep(700); else break; }
     for (var k = 0; k < 3; k++) {
       var hit = false;
       // '작성 중인 글이 있습니다' → 취소(새 글로 시작), 도움말 패널 → 닫기
@@ -368,9 +385,9 @@
       var e = await Promise.race([tapP, new Promise(function (r) { var iv = setInterval(function () { if (!b.isConnected) { clearInterval(iv); r(null); } }, 400); })]);
       if (!e) throw new Error('닫기를 눌러 멈췄습니다');
       copyNow(html, plain);
-      say('⏳ ' + label + ' 넣는 중…'); 
-      await sleep(450);
-      var el = focusedEl();
+      say('⏳ ' + label + ' 넣는 중…');
+      var el = null;
+      for (var f = 0; f < 6 && !el; f++) { await sleep(300); el = focusedEl(); }  // 탭 뒤 편집기가 커서를 옮길 시간(최대 1.8초)
       log.push('톡' + (t + 1) + ' 포커스=' + describe(el) + (el ? '' : ' → 본문 성공칸 ' + describe(lastGood)));
       el = el || lastGood;
       if (!el) continue;
@@ -393,6 +410,95 @@
       if (okFn()) { lowBox(false); return '직접 붙여넣기'; }
     }
     throw new Error('5분 동안 붙여넣기가 없어 멈췄습니다');
+  }
+
+  // ---------- 키보드 흉내(편집기는 숨은 칸의 키 입력으로 커서를 옮김) ----------
+  var KC = { ArrowUp: 38, ArrowDown: 40, Enter: 13, Home: 36, z: 90 };
+  function key(el, k, mod) {
+    var d = el.ownerDocument, w = d.defaultView, handled = false;
+    mod = mod || {};
+    ['keydown', 'keyup'].forEach(function (type) {
+      var o = { key: k, code: k.length === 1 ? 'Key' + k.toUpperCase() : k, keyCode: KC[k] || 0, which: KC[k] || 0,
+        metaKey: !!mod.meta, ctrlKey: !!mod.ctrl, shiftKey: false, bubbles: true, cancelable: true };
+      var ev = new w.KeyboardEvent(type, o);
+      try { if (!ev.keyCode) { Object.defineProperty(ev, 'keyCode', { value: o.keyCode }); Object.defineProperty(ev, 'which', { value: o.which }); } } catch (e) {}
+      el.dispatchEvent(ev);
+      if (type === 'keydown' && ev.defaultPrevented) handled = true;
+    });
+    return handled;  // 편집기가 이 키를 직접 처리했으면 true
+  }
+  // 엉뚱한 곳에 들어갔으면 되돌리기(Cmd+Z → Ctrl+Z → undo)
+  async function undoTo(el, s0) {
+    var tries = [function () { key(el, 'z', { meta: true }); }, function () { key(el, 'z', { ctrl: true }); },
+      function () { try { el.ownerDocument.execCommand('undo'); } catch (e) {} }];
+    for (var i = 0; i < tries.length; i++) {
+      tries[i]();
+      await sleep(500);
+      if (snap() === s0) return '되돌림' + (i + 1);
+    }
+    return '되돌리기 실패';
+  }
+  function pasteOnly(el, html, plain) { var ev = makePaste(el.ownerDocument, html, plain); el.dispatchEvent(ev); }
+  function sig(el) {
+    if (!el) return '';
+    var out = String(el.className || '');
+    el.querySelectorAll('*').forEach(function (n) { out += '|' + (n.className && n.className.baseVal == null ? n.className : ''); });
+    return out;
+  }
+  function titleText(d) { var e = titleEl(d); return e ? nz(txt(titleBox(e)).replace(/^제목$/, '')) : ''; }
+  // 제목 먼저: 커서를 제목으로 옮기고(①제목 클릭 흉내 ②위 화살표 ③Cmd+위) → 붙여넣기 → 0.5초 → 확인
+  async function titleFirst(d, title, log) {
+    var ok = function () { return titleOk(d, title); };
+    if (ok()) return '이미 있음';
+    var tEl = titleEl(d);
+    var preps = [
+      // 각 준비 동작은 '편집기가 반응했는지'를 돌려줍니다. 반응이 없으면 붙여넣지 않습니다(본문에 제목이 섞이는 것 방지)
+      ['위화살표', function (c) { try { c.focus({ preventScroll: true }); } catch (e) {} var a = key(c, 'ArrowUp'); var b = key(c, 'ArrowUp'); return a || b; }],
+      ['Cmd+위', function (c) { try { c.focus({ preventScroll: true }); } catch (e) {} var a = key(c, 'ArrowUp', { meta: true }); var b = key(c, 'Home', { ctrl: true }); return a || b; }],
+      ['제목클릭', function (c) {
+        if (!tEl) return false;
+        var box = titleBox(tEl), g0 = sig(box);
+        try { var r = d.createRange(); r.selectNodeContents(tEl); r.collapse(false); var sl = d.getSelection(); sl.removeAllRanges(); sl.addRange(r); } catch (e) {}
+        clickEl(tEl);
+        try { c.focus({ preventScroll: true }); } catch (e) {}
+        return sig(box) !== g0;
+      }]
+    ];
+    var cs = inputCands().slice(0, 4);
+    for (var i = 0; i < cs.length; i++) {
+      for (var m = 0; m < preps.length; m++) {
+        var s0 = snap();
+        var reacted = preps[m][1](cs[i]);
+        await sleep(500);
+        if (!reacted) { if (i === 0) log.push('제목 ' + preps[m][0] + ' 반응 없음'); continue; }
+        pasteOnly(cs[i], '', title);
+        for (var k = 0; k < 4 && !ok(); k++) await sleep(300);
+        if (ok()) { lastGood = cs[i]; return preps[m][0] + '(' + describe(cs[i]) + ')'; }
+        if (snap() !== s0) { log.push('제목 ' + preps[m][0] + ': 본문에 들어가 ' + await undoTo(cs[i], s0)); if (snap() !== s0) return ''; }
+      }
+    }
+    log.push('제목 자동 안 됨(후보 ' + cs.length + '개)');
+    return '';
+  }
+  // 제목 뒤 본문: 아래 화살표(또는 Enter)로 본문으로 내려가 붙여넣기
+  async function bodyAfterTitle(d, post, log) {
+    var c = lastGood;
+    if (!c) return '';
+    var before = bodyStat(d), t0 = titleText(d);
+    var ok = function () { return bodyHas(d, post.plain, before); };
+    var moves = [['아래화살표', function () { key(c, 'ArrowDown'); key(c, 'ArrowDown'); }], ['Enter', function () { key(c, 'Enter'); }]];
+    for (var m = 0; m < moves.length; m++) {
+      var s0 = snap();
+      try { c.focus({ preventScroll: true }); } catch (e) {}
+      moves[m][1]();
+      await sleep(500);
+      pasteOnly(c, post.html, post.plain);
+      for (var k = 0; k < 20 && !ok(); k++) { await sleep(300); if (titleText(d) !== t0) break; }
+      if (ok() && titleText(d) === t0) return moves[m][0];
+      if (titleText(d) !== t0) { log.push('본문이 제목에 들어가 ' + await undoTo(c, s0)); if (titleText(d) !== t0) throw new Error('본문이 제목 칸에 들어갔습니다. 제목 칸을 지우고 다시 실행해 주세요'); }
+      else if (snap() !== s0) { for (var j = 0; j < 20 && !ok(); j++) await sleep(300); if (ok()) return moves[m][0]; }
+    }
+    return '';
   }
 
   async function putTitle(d, title, log) {
@@ -571,11 +677,21 @@
       if (!d) throw new Error('네이버 글쓰기 화면이 아닙니다. 글쓰기 화면에서 실행해 주세요');
       step = '팝업 닫기'; await closePopups(d);
       log.push(apiInfo());
-      step = '본문 넣기'; say('⏳ 본문·사진 ' + post.imgs + '장 넣는 중…');
-      var how2 = await putBody(d, post, log);   // 본문 먼저(제목을 내부데이터로 넣을 때 본문이 같이 보존되도록)
-      step = '사진 올라가기 기다림'; say('⏳ 사진 올라가기 기다리는 중…'); await waitImages(d); await sleep(1500);
+      // 민국 제안 순서: 제목 칸에 커서 → 제목 넣기 → 0.5초 → 본문 칸으로 → 본문 넣기
       step = '제목 넣기'; say('⏳ 제목 넣는 중…');
-      var how1 = await putTitle(d, post.title, log);
+      var how1 = await titleFirst(d, post.title, log);
+      var how2 = '';
+      if (how1) {
+        await sleep(500);
+        step = '본문 넣기'; say('⏳ 본문·사진 ' + post.imgs + '장 넣는 중…');
+        how2 = await bodyAfterTitle(d, post, log);
+      }
+      if (!how2) {
+        step = '본문 넣기'; say('⏳ 본문·사진 ' + post.imgs + '장 넣는 중…');
+        how2 = await putBody(d, post, log);
+      }
+      step = '사진 올라가기 기다림'; say('⏳ 사진 올라가기 기다리는 중…'); await waitImages(d); await sleep(1500);
+      if (!how1) { step = '제목 넣기'; say('⏳ 제목 넣는 중…'); how1 = await putTitle(d, post.title, log); }
       if (!bodyHas(d, post.plain, { t: 0, c: 0 })) throw new Error('제목을 넣는 사이 본문이 사라졌습니다');
       step = '임시저장'; say('⏳ 임시저장 중…');
       var c0 = saveCount(), s0 = saveStamp();
@@ -622,7 +738,10 @@
       if (stay) return;
       step = '새 글쓰기';
       try { window.onbeforeunload = null; d.defaultView.onbeforeunload = null; } catch (e) {}
-      if (await clickNewWrite()) { await sleep(2500); if (!editorDoc() || !titleOk(editorDoc(), post.title)) return; }
+      if (await clickNewWrite()) {
+        for (var pz = 0; pz < 10; pz++) { await sleep(500); cancelDraftPopup(); }
+        if (!editorDoc() || !titleOk(editorDoc(), post.title)) return;
+      }
       var next = newWriteUrl();
       try { top.location.href = next; } catch (e) { location.href = next; }
     } catch (e) {
@@ -634,6 +753,8 @@
   async function start() {
     try {
       say('⏳ 최근 글 불러오는 중…');
+      // 새 글쓰기 화면에 '작성 중인 글이 있습니다'가 떠 있으면 먼저 취소
+      for (var pz = 0; pz < 4; pz++) { if (cancelDraftPopup()) { await sleep(700); } else if (pz) break; else await sleep(400); }
       var posts = await listPosts();
       if (!posts.length) throw new Error('저장소에서 글(index.html)을 찾지 못했습니다');
       // 민솜(minsoaa)이 아닌 아이디로 로그인한 화면이면 서울 글(폴더 이름에 seoul)을 위로 올립니다
