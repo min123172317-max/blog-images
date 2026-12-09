@@ -24,6 +24,8 @@
  *     새 글쓰기 뒤 60초(시작 때 20초) 동안 계속 살피다 뜨면 '취소'만 누름('확인'은 절대 안 누름).
  * v10: v9에서 시작하자마자 취소를 누르자 단축어 '컴플리션 핸들러 시간 초과' + 페이지 멈춤. 단축어에 결과를 맨 먼저 돌려주고,
  *     취소는 그 뒤에 진짜 click 1번(1.5초 간격 최대 3번), 누르는 3초 동안 네이버 확인 창은 자동 '예', 창 글자가 없으면 단추 검사 안 함.
+ * v11: 그래도 취소 안 됨(손으로는 됨). 끝에 새 화면이 늦으면 페이지 전체 이동(스크립트 꺼짐)으로 빠지던 길을 막고(편집기 iframe이 있으면 이동 안 함),
+ *     취소를 click→포인터→터치→안쪽글자→Esc 순서로 하나씩 눌러 사라졌는지 보고, 결과를 상자와 다음 실행 목록 화면에 남김.
  * 크롬(서울 아이디)용 북마크릿: 북마크 주소칸에 아래 한 줄 → 크롬 주소창에 북마크 이름 입력 후 눌러 실행.
  *   javascript:fetch('https://raw.githubusercontent.com/min123172317-max/blog-images/main/tools/naver_paste.js?t='+Date.now()).then(r=>r.text()).then(t=>{(0,eval)(t)}).catch(e=>alert('불러오기 실패: '+e));void 0
  */
@@ -33,7 +35,7 @@
   var RAW = 'https://raw.githubusercontent.com/' + REPO + '/main/';
   var API = 'https://api.github.com/repos/' + REPO + '/contents/?ref=main';
   var LIST_MAX = 8;
-  var VER = 'v10';
+  var VER = 'v11';
   var REP_UPLOAD = true;  // 대표 사진을 네이버에 직접 올리기(끄면 v7처럼 통째 붙여넣기)
   var REP_RE = /\/00\.(jpe?g|png|webp)(\?|$)/i;
 
@@ -135,36 +137,84 @@
       } catch (e) {}
     });
   }
-  // '작성 중인 글이 있습니다 … 이어서 작성하시겠습니까?' → 취소만 누름(확인은 안 누름). 같은 단추는 1.5초 간격 최대 3번
-  function cancelDraftPopup() {
-    var hit = false;
-    allDocs().forEach(function (doc) {
-      if (hit || !doc.body || !/작성\s*중인\s*글|이어서\s*작성/.test(doc.body.textContent || '')) return;  // 창 글자 없으면 건너뜀(가볍게)
-      doc.querySelectorAll('button, a, [role="button"]').forEach(function (b) {
-        // 이 창은 화면 고정(fixed)이라 offsetParent가 늘 null → 크기 있는지로 봅니다
-        if (hit || !/^취소$/.test((b.textContent || '').replace(/\s+/g, '')) || !b.getClientRects().length || (b.closest && b.closest('#ms-paste-box'))) return;
-        var box = b.parentElement, ok = false;
-        for (var up = 0; up < 6 && box && !ok; up++, box = box.parentElement) ok = /작성\s*중인\s*글|이어서\s*작성/.test(box.textContent || '');
-        if (!ok) return;
-        hit = true;
-        var now = Date.now(), n = b.__msN || 0;
-        if (n >= 3 || now - (b.__msT || 0) < 1500) return;
-        b.__msN = n + 1; b.__msT = now;
-        quietDialogs();
-        setTimeout(function () { try { b.click(); } catch (e) {} }, 0);  // 지금 흐름 밖에서 한 번만 누름
-      });
-    });
-    return hit;
+  // ---------- '작성 중인 글이 있습니다' 창 → 취소(v11: 누르는 방법 5가지를 하나씩, 결과를 화면에 남김) ----------
+  var POP_RE = /작성\s*중인\s*글|이어서\s*작성/;
+  function findDraftPopup() {
+    var ds = allDocs();
+    for (var i = 0; i < ds.length; i++) {
+      var doc = ds[i];
+      if (!doc.body || !POP_RE.test(doc.body.textContent || '')) continue;
+      var bs = doc.querySelectorAll('button, a, [role="button"], .se-popup-button-cancel');
+      for (var j = 0; j < bs.length; j++) {
+        var b = bs[j];
+        if (b.closest && b.closest('#ms-paste-box')) continue;
+        if (!/^취소$/.test(txt(b)) && !/^취소$/.test((b.textContent || '').replace(/\s+/g, '')) && !/popup-button-cancel/.test(String(b.className))) continue;
+        if (!b.getClientRects().length) continue;
+        var box = b.parentElement;
+        for (var up = 0; up < 8 && box; up++, box = box.parentElement) if (POP_RE.test(box.textContent || '')) return { b: b, box: box, di: i };
+      }
+      return { b: null, box: null, di: i };  // 글자는 있는데 단추 못 찾음
+    }
+    return null;
   }
-  // 새 글쓰기 뒤 늦게 뜨는 창까지: 상자가 닫혀도 60초 동안 0.4초마다 살피다 '취소'를 누릅니다
+  function popGone(p) { return !p.box || !p.box.isConnected || !p.box.getClientRects().length || !POP_RE.test(p.box.textContent || ''); }
+  function touchTap(el) {
+    var w = el.ownerDocument.defaultView, r = el.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
+    try {
+      var t = new w.Touch({ identifier: Date.now(), target: el, clientX: x, clientY: y, pageX: x, pageY: y });
+      ['touchstart', 'touchend'].forEach(function (k) { el.dispatchEvent(new w.TouchEvent(k, { bubbles: true, cancelable: true, touches: k === 'touchstart' ? [t] : [], targetTouches: k === 'touchstart' ? [t] : [], changedTouches: [t] })); });
+    } catch (e) {}
+    clickEl(el);
+  }
+  var POP_WAYS = [
+    ['click', function (b) { b.click(); }],
+    ['포인터', function (b) { clickEl(b); }],
+    ['터치', function (b) { touchTap(b); }],
+    ['안쪽글자', function (b) { var c = b.querySelector('span') || b; clickEl(c); c.click(); }],
+    ['Esc', function (b) { var d = b.ownerDocument, w = d.defaultView; ['keydown', 'keyup'].forEach(function (k) { d.dispatchEvent(new w.KeyboardEvent(k, { key: 'Escape', code: 'Escape', keyCode: 27, which: 27, bubbles: true })); }); }]
+  ];
+  var popBusy = false, popLog = '';
+  function popSave(msg) { popLog = msg; try { localStorage.setItem('msPopLast', new Date().toLocaleTimeString() + ' ' + msg); } catch (e) {} }
+  async function cancelDraftAsync(show) {
+    if (popBusy) return false;
+    var p = findDraftPopup();
+    if (!p) return false;
+    popBusy = true;
+    try {
+      if (!p.b) { popSave('창 글자 있음, 취소 단추 못 찾음(문서' + p.di + ')'); if (show) show(popLog); return false; }
+      var tries = [];
+      for (var i = 0; i < POP_WAYS.length; i++) {
+        quietDialogs();
+        try { POP_WAYS[i][1](p.b); } catch (e) { tries.push(POP_WAYS[i][0] + '오류'); continue; }
+        for (var k = 0; k < 6 && !popGone(p); k++) await sleep(200);
+        if (popGone(p)) { tries.push(POP_WAYS[i][0] + '✅'); popSave('취소 눌림: ' + tries.join('→')); if (show) show(popLog); return true; }
+        tries.push(POP_WAYS[i][0] + '❌');
+        var p2 = findDraftPopup(); if (p2 && p2.b) p = p2;  // 창이 다시 그려졌으면 새 단추로
+      }
+      popSave('❌ 취소 5가지 모두 안 먹힘(문서' + p.di + ') ' + tries.join('→') + ' 단추: ' + brief(p.b));
+      if (show) show(popLog);
+      return false;
+    } finally { popBusy = false; }
+  }
+  // 예전 이름 유지(시작 때 동기 호출용): 창이 있으면 비동기로 누르고 true
+  function cancelDraftPopup() { var p = findDraftPopup(); if (p) cancelDraftAsync(); return !!p; }
+  function popShow(msg) {
+    try {
+      var b = ui();
+      var el = document.getElementById('ms-pop') || b.appendChild(Object.assign(document.createElement('div'), { id: 'ms-pop' }));
+      el.style.cssText = 'font-weight:400;font-size:3vw;margin-top:1.5vw;color:' + (/❌/.test(msg) ? '#c00' : '#888');
+      el.textContent = '작성 중 창: ' + msg + ' (' + VER + ')';
+    } catch (e) {}
+  }
+  // 새 글쓰기 뒤 늦게 뜨는 창까지: 상자가 닫혀도 계속 살피다 '취소'를 누릅니다
   var popupWatch = null;
   function watchDraftPopup(ms) {
     if (popupWatch) clearInterval(popupWatch);
     var end = Date.now() + (ms || 60000);
     popupWatch = setInterval(function () {
-      try { cancelDraftPopup(); } catch (e) {}
+      cancelDraftAsync(popShow);
       if (Date.now() > end) { clearInterval(popupWatch); popupWatch = null; }
-    }, 400);
+    }, 500);
   }
   async function closePopups(d) {
     for (var z = 0; z < 4; z++) { if (cancelDraftPopup()) await sleep(700); else break; }
@@ -1024,18 +1074,21 @@
       if (opened) {
         watchDraftPopup(60000);
         var gone = false;
-        for (var pz = 0; pz < 50; pz++) {  // 최대 25초: 새 화면이 늦게 떠도 창을 잡음
+        for (var pz = 0; pz < 80; pz++) {  // 최대 40초: 새 화면이 늦게 떠도 창을 잡음
           await sleep(500);
-          if (cancelDraftPopup()) { gone = true; await sleep(800); if (!cancelDraftPopup()) break; }
+          if (await cancelDraftAsync(popShow)) { gone = true; await sleep(1000); continue; }
           var nd = editorDoc();
-          if (pz > 16 && nd && nd !== d && !titleOk(nd, post.title) && !gone) break;  // 새 화면이 떴고 창이 없으면 끝
+          if (pz > 24 && nd && nd !== d && !titleOk(nd, post.title) && !findDraftPopup()) break;  // 새 화면이 떴고 창이 없으면 끝
         }
         var nd2 = editorDoc();
-        if (nd2 && !titleOk(nd2, post.title)) {
-          say('✅ 새 글쓰기 준비 완료' + (gone ? ' (작성 중인 글 창 취소함)' : '') +
+        log.push('끝 경로=' + (fr ? 'iframe새로열기' : '점3개') + ' 새화면=' + (nd2 ? (nd2 === d ? '옛화면' : '새화면') : '없음'));
+        // v11: 편집기 iframe이 있으면 페이지 전체 이동은 하지 않음(스크립트가 꺼져 창을 못 누르게 됨)
+        if (fr && fr.isConnected) nd2 = nd2 || d;
+        if (nd2 && (fr || !titleOk(nd2, post.title))) {
+          say('✅ 새 글쓰기 준비 완료' + (gone ? ' (작성 중인 글 창 취소함)' : '') + (popLog ? '<div style="font-weight:400;font-size:3vw;color:' + (/❌/.test(popLog) ? '#c00' : '#888') + '">작성 중 창: ' + popLog + '</div>' : '') +
             '<div style="font-weight:400;font-size:3.2vw;margin-top:1.5vw;color:' + (imgAllOk ? '#888' : '#c00') + '">' + imgLine +
             (imgAllOk ? '' : '<br>이 화면을 캡처해서 보내 주세요. (' + VER + ')<br><span style="color:#888">' + log.join(' / ') + '</span>') + '</div>' + closeBtn()); bindClose();
-          if (imgAllOk) setTimeout(function () { try { ui().remove(); } catch (e) {} }, 2500);
+          if (imgAllOk && !/❌/.test(popLog)) setTimeout(function () { try { if (!findDraftPopup()) ui().remove(); } catch (e) {} }, 4000);
           return;
         }
       }
@@ -1064,6 +1117,8 @@
       if (seoul) posts.sort(function (a, b) { return (/seoul/i.test(b.folder) ? 1 : 0) - (/seoul/i.test(a.folder) ? 1 : 0); });
       var h = '<div>올릴 글을 누르세요 (' + VER + (seoul ? ' · 서울 ' + id : id ? ' · 민솜' : '') + ')</div>';
       var last = ''; try { last = localStorage.getItem('msPasteLast') || ''; } catch (e) {}
+      var lastPop = ''; try { lastPop = localStorage.getItem('msPopLast') || ''; } catch (e) {}
+      if (lastPop) h += '<div style="font-weight:400;font-size:2.8vw;color:#888;margin-top:1vw">지난 작성 중 창: ' + lastPop.replace(/</g, '&lt;') + '</div>';
       if (last) h += '<div style="font-weight:400;font-size:2.8vw;color:#888;margin-top:1vw">지난 사진 진단: ' + last.replace(/</g, '&lt;') + '</div>';
       posts.forEach(function (p, i) {
         h += '<button data-i="' + i + '" style="display:block;width:100%;text-align:left;font:700 3.8vw/1.35 sans-serif;' +
