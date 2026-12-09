@@ -20,6 +20,8 @@
  * v8: 대표 이미지. 붙여넣은 사진은 바깥(깃허브) 주소라 대표로 못 고를 수 있어, 대표 사진(00.jpg, 없으면 첫 사진)만
  *     '사진 파일 붙여넣기'(안 되면 끌어놓기·파일칸)로 네이버에 직접 올리고 그 자리에서 이어 본문을 넣은 뒤 그 사진의 '대표' 버튼을 누름.
  *     사진이 네이버/바깥 주소인지, 대표 버튼을 찾았는지 회색 진단 글씨로 남김(다음 실행 목록 화면에도 지난 진단 표시).
+ * v9: '작성 중인 글이 있습니다' 창은 화면 고정 상자라 v7·v8의 보임 검사(offsetParent)에 걸려 취소를 못 눌렀음 → 크기로 판정.
+ *     새 글쓰기 뒤 60초(시작 때 20초) 동안 계속 살피다 뜨면 '취소'만 누름('확인'은 절대 안 누름).
  * 크롬(서울 아이디)용 북마크릿: 북마크 주소칸에 아래 한 줄 → 크롬 주소창에 북마크 이름 입력 후 눌러 실행.
  *   javascript:fetch('https://raw.githubusercontent.com/min123172317-max/blog-images/main/tools/naver_paste.js?t='+Date.now()).then(r=>r.text()).then(t=>{(0,eval)(t)}).catch(e=>alert('불러오기 실패: '+e));void 0
  */
@@ -29,7 +31,7 @@
   var RAW = 'https://raw.githubusercontent.com/' + REPO + '/main/';
   var API = 'https://api.github.com/repos/' + REPO + '/contents/?ref=main';
   var LIST_MAX = 8;
-  var VER = 'v8';
+  var VER = 'v9';
   var REP_UPLOAD = true;  // 대표 사진을 네이버에 직접 올리기(끄면 v7처럼 통째 붙여넣기)
   var REP_RE = /\/00\.(jpe?g|png|webp)(\?|$)/i;
 
@@ -122,7 +124,8 @@
     var hit = false;
     allDocs().forEach(function (doc) {
       doc.querySelectorAll('button, a, [role="button"]').forEach(function (b) {
-        if (hit || !/^취소$/.test(txt(b)) || b.offsetParent === null || (b.closest && b.closest('#ms-paste-box'))) return;
+        // v9: 이 창은 화면 고정(fixed)이라 offsetParent가 늘 null → 크기 있는지로 봅니다(v7·v8은 이것 때문에 못 누름)
+        if (hit || !/^취소$/.test(txt(b)) || !b.getClientRects().length || (b.closest && b.closest('#ms-paste-box'))) return;
         var box = b.parentElement;
         for (var up = 0; up < 6 && box; up++, box = box.parentElement) {
           if (/작성\s*중인\s*글|이어서\s*작성/.test(txt(box))) { clickEl(b); try { b.click(); } catch (e) {} hit = true; return; }
@@ -130,6 +133,16 @@
       });
     });
     return hit;
+  }
+  // 새 글쓰기 뒤 늦게 뜨는 창까지: 상자가 닫혀도 60초 동안 0.4초마다 살피다 '취소'를 누릅니다
+  var popupWatch = null;
+  function watchDraftPopup(ms) {
+    if (popupWatch) clearInterval(popupWatch);
+    var end = Date.now() + (ms || 60000);
+    popupWatch = setInterval(function () {
+      try { cancelDraftPopup(); } catch (e) {}
+      if (Date.now() > end) { clearInterval(popupWatch); popupWatch = null; }
+    }, 400);
   }
   async function closePopups(d) {
     for (var z = 0; z < 4; z++) { if (cancelDraftPopup()) await sleep(700); else break; }
@@ -987,6 +1000,7 @@
       // ② 아니면 점 3개 → 새 글쓰기
       if (!opened) opened = await clickNewWrite();
       if (opened) {
+        watchDraftPopup(60000);
         var gone = false;
         for (var pz = 0; pz < 50; pz++) {  // 최대 25초: 새 화면이 늦게 떠도 창을 잡음
           await sleep(500);
@@ -1017,6 +1031,7 @@
       say('⏳ 최근 글 불러오는 중…');
       // 새 글쓰기 화면에 '작성 중인 글이 있습니다'가 떠 있으면 먼저 취소
       for (var pz = 0; pz < 4; pz++) { if (cancelDraftPopup()) { await sleep(700); } else if (pz) break; else await sleep(400); }
+      watchDraftPopup(20000);  // 목록을 보는 사이 늦게 뜨는 창도 취소
       var posts = await listPosts();
       if (!posts.length) throw new Error('저장소에서 글(index.html)을 찾지 못했습니다');
       // 민솜(minsoaa)이 아닌 아이디로 로그인한 화면이면 서울 글(폴더 이름에 seoul)을 위로 올립니다
