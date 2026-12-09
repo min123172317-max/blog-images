@@ -17,6 +17,9 @@
  *     엉뚱한 곳에 들어가면 Cmd+Z로 되돌림. '작성 중인 글이 있습니다' 창은 시작할 때와 새 글쓰기 뒤 '취소'.
  * v7: 저장 뒤 대기 1초. 새 글쓰기는 편집기 iframe만 새로 열어 스크립트가 살아 있게 하고 '작성 중인 글' 창을 최대 25초 기다려 취소.
  *     이 글의 작성중 백업(브라우저 저장소)도 정리.
+ * v8: 대표 이미지. 붙여넣은 사진은 바깥(깃허브) 주소라 대표로 못 고를 수 있어, 대표 사진(00.jpg, 없으면 첫 사진)만
+ *     '사진 파일 붙여넣기'(안 되면 끌어놓기·파일칸)로 네이버에 직접 올리고 그 자리에서 이어 본문을 넣은 뒤 그 사진의 '대표' 버튼을 누름.
+ *     사진이 네이버/바깥 주소인지, 대표 버튼을 찾았는지 회색 진단 글씨로 남김(다음 실행 목록 화면에도 지난 진단 표시).
  * 크롬(서울 아이디)용 북마크릿: 북마크 주소칸에 아래 한 줄 → 크롬 주소창에 북마크 이름 입력 후 눌러 실행.
  *   javascript:fetch('https://raw.githubusercontent.com/min123172317-max/blog-images/main/tools/naver_paste.js?t='+Date.now()).then(r=>r.text()).then(t=>{(0,eval)(t)}).catch(e=>alert('불러오기 실패: '+e));void 0
  */
@@ -26,7 +29,9 @@
   var RAW = 'https://raw.githubusercontent.com/' + REPO + '/main/';
   var API = 'https://api.github.com/repos/' + REPO + '/contents/?ref=main';
   var LIST_MAX = 8;
-  var VER = 'v7';
+  var VER = 'v8';
+  var REP_UPLOAD = true;  // 대표 사진을 네이버에 직접 올리기(끄면 v7처럼 통째 붙여넣기)
+  var REP_RE = /\/00\.(jpe?g|png|webp)(\?|$)/i;
 
   // 단축어에 결과를 한 번만 돌려줍니다(안 돌려주면 단축어가 멈춘 것처럼 보임).
   var doneFn = window.__msDone || (typeof completion === 'function' ? completion : null);
@@ -681,13 +686,25 @@
     var art = doc.getElementById('article');
     if (!art) return null;
     art.querySelectorAll('script, button').forEach(function (n) { n.remove(); });
-    return {
+    var post = {
       folder: folder,
       title: txt(doc.querySelector('title')) || folder,
       html: art.innerHTML,
       plain: (art.innerText || art.textContent || '').trim(),
       imgs: art.querySelectorAll('img').length
     };
+    // 대표 사진: 00.jpg(썸네일 규칙) → 없으면 첫 사진. 그 사진이 든 문단 앞(A)·뒤(B)로 나눕니다
+    var imgs = Array.prototype.slice.call(art.querySelectorAll('img'));
+    var ri = imgs.filter(function (im) { return REP_RE.test(im.getAttribute('src') || ''); })[0] || imgs[0];
+    if (ri) {
+      var top = ri;
+      while (top.parentNode && top.parentNode !== art) top = top.parentNode;
+      var kids = Array.prototype.slice.call(art.childNodes), k = kids.indexOf(top);
+      var ser = function (ns) { return ns.map(function (n) { return n.nodeType === 1 ? n.outerHTML : (n.textContent || ''); }).join(''); };
+      var part = function (ns) { var t = doc.createElement('div'); t.innerHTML = ser(ns); return { html: t.innerHTML, plain: (t.textContent || '').trim() }; };
+      post.rep = { src: ri.getAttribute('src'), html: top.nodeType === 1 ? top.outerHTML : '', A: part(kids.slice(0, k)), B: part(kids.slice(k + 1)) };
+    }
+    return post;
   }
   async function listPosts() {
     var r = await fetch(API, { cache: 'no-store' });
@@ -697,6 +714,173 @@
       .map(function (x) { return x.name; }).sort().reverse().slice(0, LIST_MAX + 4);
     var posts = await Promise.all(dirs.map(function (f) { return loadPost(f).catch(function () { return null; }); }));
     return posts.filter(Boolean).slice(0, LIST_MAX);
+  }
+
+  // ---------- 대표 사진(v8) ----------
+  function hostOf(src) {
+    src = String(src || '');
+    if (/^blob:|^data:/.test(src)) return '올리는중';
+    if (/pstatic\.net|naver\.(net|com)/i.test(src)) return '네이버';
+    if (/githubusercontent|github/i.test(src)) return '바깥(깃허브)';
+    return src ? '바깥(' + (src.match(/\/\/([^\/]+)/) || [0, '?'])[1].slice(0, 20) + ')' : '주소없음';
+  }
+  function imgSrc(im) { return im.getAttribute('src') || im.getAttribute('data-src') || im.getAttribute('data-lazy-src') || ''; }
+  function contentImgs(d) { return Array.prototype.slice.call(d.querySelectorAll('.se-content img')).filter(function (im) { return !im.closest('#ms-paste-box'); }); }
+  function compOf(el) { return el && el.closest('.se-component') || el; }
+  async function repFile(post) {
+    var r = await fetch(post.rep.src + (post.rep.src.indexOf('?') < 0 ? '?t=' : '&t=') + Date.now(), { cache: 'no-store' });
+    if (!r.ok) throw new Error('사진 응답 ' + r.status);
+    var b = await r.blob();
+    var name = (post.rep.src.split('/').pop() || 'rep.jpg').split('?')[0];
+    return new File([b], post.folder + '-' + name, { type: b.type || 'image/jpeg' });
+  }
+  function fileDT(w, file) { var dt = new w.DataTransfer(); dt.items.add(file); return dt; }
+  // 올리기 방식 3가지: ① 사진 파일 붙여넣기 ② 끌어놓기 ③ 이미 있는 파일칸(누르지 않음: 사진첩 창이 뜨므로)
+  var UPLOADS = [
+    ['파일붙여넣기', function (d, el, file) {
+      var w = el.ownerDocument.defaultView, dt = fileDT(w, file), ev;
+      try { ev = new w.ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true }); } catch (e) {}
+      if (!ev) ev = new w.Event('paste', { bubbles: true, cancelable: true });
+      var cd = null; try { cd = ev.clipboardData; } catch (e) {}
+      if (!cd || !cd.files || !cd.files.length) { try { Object.defineProperty(ev, 'clipboardData', { value: dt, configurable: true }); } catch (e) {} }
+      el.dispatchEvent(ev);
+      return true;
+    }],
+    ['끌어놓기', function (d, el, file) {
+      var w = d.defaultView, dt = fileDT(w, file);
+      var ps = d.querySelectorAll('.se-content .se-text-paragraph'), t = ps[ps.length - 1] || d.querySelector('.se-content');
+      if (!t) return false;
+      var r = t.getBoundingClientRect(), o = { bubbles: true, cancelable: true, clientX: r.left + 5, clientY: r.bottom - 2, dataTransfer: dt };
+      ['dragenter', 'dragover', 'drop'].forEach(function (type) {
+        var ev; try { ev = new w.DragEvent(type, o); } catch (e) { ev = new w.Event(type, o); }
+        try { if (!ev.dataTransfer) Object.defineProperty(ev, 'dataTransfer', { value: dt }); } catch (e) {}
+        t.dispatchEvent(ev);
+      });
+      return true;
+    }],
+    ['파일칸', function (d, el, file) {
+      var inp = null;
+      allDocs().forEach(function (x) { x.querySelectorAll('input[type="file"]').forEach(function (i) { if (!inp && /image|^$/.test(i.accept || '')) inp = i; }); });
+      if (!inp) return false;
+      try { inp.files = fileDT(inp.ownerDocument.defaultView, file).files; } catch (e) { return false; }
+      inp.dispatchEvent(new inp.ownerDocument.defaultView.Event('change', { bubbles: true }));
+      return true;
+    }]
+  ];
+  async function uploadRep(d, el, fileP, log) {
+    var file = null;
+    try { file = await fileP; } catch (e) { log.push('대표사진 받기 실패:' + e.message); return null; }
+    for (var m = 0; m < UPLOADS.length; m++) {
+      var before = contentImgs(d), s0 = snap();
+      try { el.focus({ preventScroll: true }); } catch (e) {}
+      var tried = false;
+      try { tried = UPLOADS[m][1](d, el, file); } catch (e) { log.push(UPLOADS[m][0] + ' 오류:' + e.message); }
+      if (!tried) { log.push(UPLOADS[m][0] + ' 없음'); continue; }
+      var im = null;
+      for (var i = 0; i < 16 && !im; i++) {  // 사진 칸이 생길 때까지 최대 8초
+        await sleep(500);
+        im = contentImgs(d).filter(function (x) { return before.indexOf(x) < 0; })[0] || null;
+      }
+      if (!im) { log.push(UPLOADS[m][0] + ' 반응 없음' + (snap() !== s0 ? '(글 바뀜)' : '')); if (snap() !== s0) return null; continue; }
+      for (var j = 0; j < 40 && hostOf(imgSrc(im)) === '올리는중'; j++) await sleep(500);  // 업로드 끝날 때까지 최대 20초
+      return { how: UPLOADS[m][0], img: im };
+    }
+    return null;
+  }
+  // 대표 버튼: 사진을 고른 뒤 '대표' 글자·aria·rep 이름의 단추를 찾습니다(이미 대표면 누르지 않음: 눌러서 꺼지는 것 방지)
+  function isRep(comp) {
+    if (!comp) return false;
+    if (/is-rep|is-represent|rep-on/i.test(String(comp.className))) return true;
+    return !!comp.querySelector('[class*="is-rep"], [class*="represent"][class*="on"], [class*="rep"][class*="selected"], [class*="rep"][aria-pressed="true"], [class*="rep"][class*="active"]');
+  }
+  function repButtons(root) {
+    var out = [];
+    root.querySelectorAll('button, a, [role="button"], label, span, i').forEach(function (b) {
+      if (b.closest('#ms-paste-box')) return;
+      var t = txt(b), al = (b.getAttribute('aria-label') || '') + (b.getAttribute('title') || ''), cls = String(b.className && b.className.baseVal == null ? b.className : '');
+      if ((/^대표(\s*(사진|이미지))?(\s*(설정|지정))?$/.test(t)) || /대표/.test(al) || /set-rep|rep-image|repimage|represent/i.test(cls)) {
+        var btn = b.closest('button, a, [role="button"]') || b;
+        if (out.indexOf(btn) < 0) out.push(btn);
+      }
+    });
+    return out;
+  }
+  function brief(el) { return el ? (el.outerHTML || '').replace(/\s+/g, ' ').slice(0, 110).replace(/</g, '&lt;') : ''; }
+  async function setRep(d, comp, log) {
+    if (!comp) return '❌ 대표 칸 없음';
+    if (isRep(comp)) return '✅ 이미 대표';
+    var im = comp.querySelector('img') || comp;
+    var g0 = sig(comp);
+    try { comp.scrollIntoView({ block: 'center' }); } catch (e) {}
+    clickEl(im); try { im.click(); } catch (e) {}
+    await sleep(600);
+    var bs = repButtons(comp);
+    if (!bs.length) bs = repButtons(d).filter(function (b) { return visible(b); });
+    if (!bs.length) {
+      var all = Array.prototype.slice.call(comp.querySelectorAll('button')).map(function (b) { return (txt(b) || '') + '.' + String(b.className).slice(0, 25); });
+      log.push('사진칸 단추: ' + (all.join(',') || '없음') + ' / 칸: ' + brief(comp));
+      return '❌ 대표 단추 못 찾음';
+    }
+    log.push('대표단추 ' + bs.length + '개: ' + brief(bs[0]));
+    // 한 번에 한 가지 누르기만(두 번 누르면 켰다 꺼짐)
+    for (var i = 0; i < bs.length && i < 3; i++) {
+      var pushes = [function (x) { clickEl(x); }, function (x) { x.click(); }];
+      for (var q = 0; q < pushes.length; q++) {
+        try { pushes[q](bs[i]); } catch (e) {}
+        await sleep(700);
+        if (isRep(comp)) return '✅ 대표 지정됨';
+        if (sig(comp) !== g0) return '✅ 대표 단추 눌림(표시 변화)';
+      }
+    }
+    return '❌ 대표 단추 눌러도 변화 없음';
+  }
+  function imgDiag(d, repImg) {
+    var ims = contentImgs(d), cnt = {};
+    ims.forEach(function (im) { var h = hostOf(imgSrc(im)); cnt[h] = (cnt[h] || 0) + 1; });
+    var s = '사진 ' + ims.length + '장: ' + Object.keys(cnt).map(function (k) { return k + ' ' + cnt[k]; }).join(', ');
+    if (repImg) s += ' · 대표사진=' + hostOf(imgSrc(repImg)) + '(' + imgSrc(repImg).slice(0, 45) + ')';
+    return s;
+  }
+  function compIndex(d, el) { var cs = Array.prototype.slice.call(d.querySelectorAll('.se-content .se-component')); return cs.indexOf(compOf(el)); }
+  function textIndex(d, plain) {
+    var key1 = nz(plain).slice(0, 10), cs = d.querySelectorAll('.se-content .se-component');
+    for (var i = 0; i < cs.length; i++) if (nz(txt(cs[i])).indexOf(key1) >= 0) return i;
+    return -1;
+  }
+  // 본문을 '대표 앞 → 대표 사진 올리기 → 대표 뒤' 순서로 넣습니다. 올리기가 안 되면 원래 사진 줄을 붙여넣습니다
+  async function bodyWithRep(d, post, how1, log, fileP, res) {
+    var R = post.rep;
+    var pA = { html: R.A.html, plain: R.A.plain }, pB = { html: R.B.html, plain: R.B.plain };
+    var how = '';
+    if (how1) how = await bodyAfterTitle(d, pA, log);
+    if (!how) how = await putBody(d, pA, log);
+    await sleep(500);
+    var el = focusedEl() || lastGood;
+    if (!el) throw new Error('본문 앞부분 뒤 커서를 못 찾았습니다');
+    say('⏳ 대표 사진 네이버에 올리는 중…');
+    var up = await uploadRep(d, el, fileP, log);
+    if (up) { res.up = '✅ 대표 사진 네이버 올림(' + up.how + ')'; res.img = up.img; }
+    else {
+      res.up = '❌ 대표 사진 올리기 안 됨 → 원래 사진 붙여넣음';
+      var c0 = contentImgs(d);
+      pasteOnly(el, R.html, '');
+      for (var i = 0; i < 20 && !res.img; i++) { await sleep(300); res.img = contentImgs(d).filter(function (x) { return c0.indexOf(x) < 0; })[0] || null; }
+    }
+    await sleep(800);
+    say('⏳ 본문 나머지 넣는 중…');
+    var before = bodyStat(d), okB = function () { return bodyHas(d, pB.plain, before); };
+    var el2 = focusedEl() || lastGood;
+    var hb = '';
+    if (el2) {
+      pasteOnly(el2, pB.html, pB.plain);
+      for (var k = 0; k < 20 && !okB(); k++) await sleep(300);
+      if (okB()) hb = '이어붙임';
+    }
+    if (!hb) hb = await putBody(d, pB, log);
+    // 순서 확인: 앞부분 < 대표 사진 < 뒷부분
+    var ia = textIndex(d, R.A.plain.slice(-30)), ir = res.img ? compIndex(d, res.img) : -1, ib = textIndex(d, pB.plain);
+    res.order = (ir >= 0 && ia < ir && ir < ib) ? '✅ 사진 자리 맞음' : '❌ 사진 자리 확인 필요(앞' + ia + '·사진' + ir + '·뒤' + ib + ')';
+    return how + '+' + hb;
   }
 
   // ---------- 실행 ----------
@@ -714,7 +898,16 @@
       step = '제목 넣기'; say('⏳ 제목 넣는 중…');
       var how1 = await titleFirst(d, post.title, log);
       var how2 = '';
-      if (how1) {
+      var res = {};
+      var split = REP_UPLOAD && post.rep && post.rep.A.plain.length >= 10 && post.rep.B.plain.length >= 10;
+      var fileP = split ? repFile(post) : null;
+      if (fileP) fileP.catch(function () {});
+      if (split) {
+        await sleep(500);
+        step = '본문 넣기(대표 사진)'; say('⏳ 본문 앞부분 넣는 중…');
+        how2 = await bodyWithRep(d, post, how1, log, fileP, res);
+      }
+      if (!how2 && how1) {
         await sleep(500);
         step = '본문 넣기'; say('⏳ 본문·사진 ' + post.imgs + '장 넣는 중…');
         how2 = await bodyAfterTitle(d, post, log);
@@ -726,6 +919,15 @@
       step = '사진 올라가기 기다림'; say('⏳ 사진 올라가기 기다리는 중…'); await waitImages(d); await sleep(1500);
       if (!how1) { step = '제목 넣기'; say('⏳ 제목 넣는 중…'); how1 = await putTitle(d, post.title, log); }
       if (!bodyHas(d, post.plain, { t: 0, c: 0 })) throw new Error('제목을 넣는 사이 본문이 사라졌습니다');
+      // 대표 지정: 올린 사진(없으면 00.jpg·첫 사진)
+      step = '대표 사진 지정'; say('⏳ 대표 사진 지정 중…');
+      var repImg = res.img;
+      if (!repImg) { var ci = contentImgs(d); repImg = ci.filter(function (x) { return REP_RE.test(imgSrc(x)); })[0] || ci[0] || null; }
+      if (repImg && !repImg.isConnected) repImg = contentImgs(d)[0] || null;
+      res.rep = await setRep(d, repImg ? compOf(repImg) : null, log);
+      var imgLine = [res.up, res.order, res.rep, imgDiag(d, repImg)].filter(Boolean).join(' · ');
+      var imgAllOk = !/❌/.test(imgLine);
+      try { localStorage.setItem('msPasteLast', new Date().toLocaleString() + ' ' + post.folder + ': ' + imgLine); } catch (e) {}
       step = '임시저장'; say('⏳ 임시저장 중…');
       var c0 = saveCount(), s0 = saveStamp();
       var cands = saveCands();
@@ -740,7 +942,8 @@
         }
       }
       var nImg = d.querySelectorAll('.se-content img').length;
-      var info = post.title + '<br>사진 ' + nImg + '/' + post.imgs + '장 · 제목 ' + how1 + ' · 본문 ' + how2 + ' · 저장수 ' + c0 + '→' + saveCount();
+      var info = post.title + '<br>사진 ' + nImg + '/' + post.imgs + '장 · 제목 ' + how1 + ' · 본문 ' + how2 + ' · 저장수 ' + c0 + '→' + saveCount() +
+        '<br><span style="color:' + (imgAllOk ? '#888' : '#c00') + ';font-size:3vw">' + imgLine + '</span>';
       if (!saved) {
         // 스크립트 클릭이 안 먹으면: 민국이 저장을 한 번 누르면 그 뒤를 이어 갑니다
         log.push('자동 저장 확인 안 됨(시각 "' + s0 + '"→"' + saveStamp() + '")');
@@ -793,8 +996,10 @@
         }
         var nd2 = editorDoc();
         if (nd2 && !titleOk(nd2, post.title)) {
-          say('✅ 새 글쓰기 준비 완료' + (gone ? ' (작성 중인 글 창 취소함)' : '') + closeBtn()); bindClose();
-          setTimeout(function () { try { ui().remove(); } catch (e) {} }, 1500);
+          say('✅ 새 글쓰기 준비 완료' + (gone ? ' (작성 중인 글 창 취소함)' : '') +
+            '<div style="font-weight:400;font-size:3.2vw;margin-top:1.5vw;color:' + (imgAllOk ? '#888' : '#c00') + '">' + imgLine +
+            (imgAllOk ? '' : '<br>이 화면을 캡처해서 보내 주세요. (' + VER + ')<br><span style="color:#888">' + log.join(' / ') + '</span>') + '</div>' + closeBtn()); bindClose();
+          if (imgAllOk) setTimeout(function () { try { ui().remove(); } catch (e) {} }, 2500);
           return;
         }
       }
@@ -819,6 +1024,8 @@
       var seoul = !!id && id.toLowerCase() !== 'minsoaa';
       if (seoul) posts.sort(function (a, b) { return (/seoul/i.test(b.folder) ? 1 : 0) - (/seoul/i.test(a.folder) ? 1 : 0); });
       var h = '<div>올릴 글을 누르세요 (' + VER + (seoul ? ' · 서울 ' + id : id ? ' · 민솜' : '') + ')</div>';
+      var last = ''; try { last = localStorage.getItem('msPasteLast') || ''; } catch (e) {}
+      if (last) h += '<div style="font-weight:400;font-size:2.8vw;color:#888;margin-top:1vw">지난 사진 진단: ' + last.replace(/</g, '&lt;') + '</div>';
       posts.forEach(function (p, i) {
         h += '<button data-i="' + i + '" style="display:block;width:100%;text-align:left;font:700 3.8vw/1.35 sans-serif;' +
           'margin-top:2vw;padding:2.5vw;border:0.4vw solid #111;border-radius:1.5vw;background:' + (i ? '#fff' : '#e5f8cd') + ';">' +
