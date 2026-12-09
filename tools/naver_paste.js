@@ -1,4 +1,4 @@
-/* 민솜 네이버 붙여넣기 v3 (2026-12-09)
+/* 민솜 네이버 붙여넣기 v4 (2026-12-09)
  * 아이폰 단축어 '웹 페이지에서 JavaScript 실행'으로 네이버 글쓰기 화면 안에서 실행됩니다.
  * 하는 일: 저장소 최신 글 목록 표시 → 고른 글의 제목·본문(사진 포함)을 편집기에 넣기 → 임시저장.
  * 발행은 하지 않습니다(민국이 직접 누름).
@@ -9,6 +9,8 @@
  * v3: 본문 넣기 5가지 방식(붙여넣기 이벤트 강제 데이터·beforeinput insertFromPaste·insertHTML) + 마지막 안전장치로
  *     글을 고를 때 진짜 클립보드에 복사 → 자동이 막히면 '본문 칸 길게 눌러 붙여넣기' 1번만 안내 → 들어오면 자동 저장.
  *     저장 확인(저장 숫자 증가) 뒤 새 글쓰기 화면으로 자동 이동. 서울 아이디로 로그인한 화면이면 서울(seoul) 글을 위로.
+ * v4: 사파리가 가짜 붙여넣기를 무시(본문칸 편집가능=X)해서 ① 편집기 내부데이터로 제목 넣기 ② 숨은 입력칸 자동 ③ 칸을 한 번 톡 → 진짜 커서에
+ *     스크립트가 넣기(붙여넣기 손동작 없음) ④ 마지막으로 직접 붙여넣기. 저장은 저장시각 글자 변화로도 확인, 끝나면 점3개→새 글쓰기.
  * 크롬(서울 아이디)용 북마크릿: 북마크 주소칸에 아래 한 줄 → 크롬 주소창에 북마크 이름 입력 후 눌러 실행.
  *   javascript:fetch('https://raw.githubusercontent.com/min123172317-max/blog-images/main/tools/naver_paste.js?t='+Date.now()).then(r=>r.text()).then(t=>{(0,eval)(t)}).catch(e=>alert('불러오기 실패: '+e));void 0
  */
@@ -18,7 +20,7 @@
   var RAW = 'https://raw.githubusercontent.com/' + REPO + '/main/';
   var API = 'https://api.github.com/repos/' + REPO + '/contents/?ref=main';
   var LIST_MAX = 8;
-  var VER = 'v3';
+  var VER = 'v4';
 
   // 단축어에 결과를 한 번만 돌려줍니다(안 돌려주면 단축어가 멈춘 것처럼 보임).
   var doneFn = window.__msDone || (typeof completion === 'function' ? completion : null);
@@ -159,150 +161,236 @@
   }
 
   var diag = '';
-  async function putTitle(d, title) {
-    var el = titleEl(d);
-    if (!el) {
-      diag = '제목 칸 후보 없음. 화면 클래스: ' + Array.prototype.slice.call(d.querySelectorAll('[class*="itle"],[class*="se-"]')).slice(0, 12)
-        .map(function (n) { return String(n.className).split(' ')[0]; }).join(',');
-      throw new Error('제목 칸을 못 찾았습니다');
-    }
-    var w = d.defaultView;
-    var okT = function () { var e = titleEl(d); return !!e && has(titleBox(e), title); };
-    if (okT()) return '이미 있음';
-    var log = [];
-    var methods = [
-      ['입력', function (ed) { d.execCommand('insertText', false, title); }],
-      ['beforeinput', function (ed) {
-        var ev = new w.InputEvent('beforeinput', { inputType: 'insertText', data: title, bubbles: true, cancelable: true });
-        ed.dispatchEvent(ev);
-        ed.dispatchEvent(new w.InputEvent('input', { inputType: 'insertText', data: title, bubbles: true }));
-      }],
-      ['붙여넣기', function (ed) { ed.dispatchEvent(makePaste(d, '', title)); }],
-      ['직접넣기', function (ed) {
-        var sp = el.querySelector('span, .se-text') || el;
-        sp.textContent = title;
-        ed.dispatchEvent(new w.InputEvent('input', { inputType: 'insertText', data: title, bubbles: true }));
-        ed.dispatchEvent(new w.Event('change', { bubbles: true }));
-      }]
-    ];
-    for (var m = 0; m < methods.length; m++) {
-      try {
-        el = titleEl(d) || el;
-        clickEl(el); await sleep(250);
-        var ed = caretInto(el);
-        methods[m][1](ed);
-      } catch (e) { log.push(methods[m][0] + ' 오류:' + e.message); }
-      await sleep(600);
-      if (okT()) return methods[m][0];
-      log.push(methods[m][0] + ' 안 됨');
-    }
-    var box = titleBox(titleEl(d) || el);
-    diag = log.join(' / ') + '<br>칸 글자: "' + txt(box).slice(0, 40) + '"<br>칸 구조: ' + String(box.className).slice(0, 60) +
-      ' > ' + String((titleEl(d) || el).className).slice(0, 60) + ' · 편집가능=' + ((titleEl(d) || el).closest('[contenteditable]') ? 'O' : 'X') +
-      ' · 포커스=' + (d.activeElement ? d.activeElement.tagName + '.' + String(d.activeElement.className).slice(0, 30) : '없음');
-    throw new Error('제목이 들어가지 않았습니다');
-  }
+  var clipState = '안 함';
 
+  // ---------- 확인(화면 글자가 아니라 '자리표시자 글자가 사라졌는지'로 봅니다) ----------
+  function visible(el) { return !!el && el.offsetParent !== null && getComputedStyle(el).display !== 'none' && getComputedStyle(el).visibility !== 'hidden'; }
+  function placeholderShown(d, re) {
+    var ph = d.querySelectorAll('.se-placeholder, [class*="placeholder"]');
+    for (var i = 0; i < ph.length; i++) if (re.test(ph[i].textContent || '') && visible(ph[i])) return true;
+    return false;
+  }
+  function titleOk(d, title) {
+    var m = modelTitle();
+    if (m != null) return nz(m).indexOf(nz(title).slice(0, 8)) >= 0;
+    var e = titleEl(d);
+    return !!e && has(titleBox(e), title) && !placeholderShown(d, /^\s*제목\s*$/);
+  }
   function bodyHas(d, plain, before) {
     var now = bodyStat(d);
     return has(d.querySelector('.se-content') || d.body, plain) && (now.t > before.t + 50 || now.c > before.c);
   }
-  function focusBody(d, el) {
-    el = bodyEl(d) || el;
-    clickEl(el);
-    return caretInto(el);
-  }
-  async function putBody(d, html, plain) {
-    var el = bodyEl(d);
-    if (!el) throw new Error('본문 칸을 못 찾았습니다');
-    var w = d.defaultView;
-    var before = bodyStat(d);
-    var ok = function () { return bodyHas(d, plain, before); };
-    var log = [];
-    function dt() {
-      var x = new w.DataTransfer();
-      x.setData('text/html', html);
-      x.setData('text/plain', plain);
-      return x;
-    }
-    var methods = [
-      // 1) 포커스가 실제로 가 있는 곳(편집기가 숨은 입력칸을 쓰면 그쪽)에 붙여넣기
-      ['붙여넣기(포커스)', function (ed) { var t = d.activeElement && d.activeElement !== d.body ? d.activeElement : ed; var ev = makePaste(d, html, plain); t.dispatchEvent(ev); return ev.defaultPrevented; }],
-      // 2) 편집 칸 자체에 붙여넣기
-      ['붙여넣기(칸)', function (ed) { var ev = makePaste(d, html, plain); ed.dispatchEvent(ev); return ev.defaultPrevented; }],
-      // 3) 사파리 입력 이벤트 경로(beforeinput insertFromPaste + dataTransfer)
-      ['beforeinput', function (ed) {
-        var t = d.activeElement && d.activeElement !== d.body ? d.activeElement : ed;
-        var ev = new w.InputEvent('beforeinput', { inputType: 'insertFromPaste', dataTransfer: dt(), bubbles: true, cancelable: true });
-        if (!ev.dataTransfer) { try { Object.defineProperty(ev, 'dataTransfer', { value: dt() }); } catch (e) {} }
-        t.dispatchEvent(ev);
-        return ev.defaultPrevented;
-      }],
-      // 4) 문서에 직접 붙여넣기(편집기가 document에서 받는 경우)
-      ['붙여넣기(문서)', function () { var ev = makePaste(d, html, plain); d.dispatchEvent(ev); return ev.defaultPrevented; }],
-      // 5) insertHTML
-      ['insertHTML', function () { return d.execCommand('insertHTML', false, html); }]
-    ];
-    for (var m = 0; m < methods.length; m++) {
-      var r = '';
+
+  // ---------- 편집기 내부 객체(SmartEditor._editors) ----------
+  function seEditor() {
+    var ds = allDocs();
+    for (var i = 0; i < ds.length; i++) {
       try {
-        var ed = focusBody(d, el); await sleep(250);
-        ed = focusBody(d, el);
-        r = methods[m][1](ed) ? '받음' : '무시';
-      } catch (e) { r = '오류:' + e.message; }
-      for (var i = 0; i < 8; i++) { await sleep(500); if (ok()) return methods[m][0]; }
-      log.push(methods[m][0] + ' ' + r);
+        var SE = ds[i].defaultView.SmartEditor;
+        if (!SE || !SE._editors) continue;
+        for (var k in SE._editors) {
+          var ed = SE._editors[k];
+          if (ed && typeof ed.getDocumentData === 'function') return { ed: ed, key: k };
+        }
+      } catch (e) {}
     }
-    var ae = d.activeElement;
-    diag = log.join(' / ') + '<br>포커스=' + (ae ? ae.tagName + '.' + String(ae.className).slice(0, 40) : '없음') +
-      ' · 본문칸=' + String(el.className).slice(0, 40) + ' · 편집가능=' + (el.closest('[contenteditable="true"]') ? 'O' : 'X') +
-      ' · ClipboardEvent=' + (typeof w.ClipboardEvent) + ' · 클립보드복사=' + clipState;
-    throw new Error('본문 자동 넣기 실패');
+    return null;
+  }
+  function comps(data) {
+    if (!data) return null;
+    if (Array.isArray(data.components)) return data.components;
+    if (data.document && Array.isArray(data.document.components)) return data.document.components;
+    return null;
+  }
+  function nodesText(paras) {
+    var out = '';
+    (paras || []).forEach(function (p) { (p.nodes || []).forEach(function (n) { out += n.value || ''; }); });
+    return out;
+  }
+  function modelTitle() {
+    var se = seEditor();
+    if (!se) return null;
+    try {
+      var cs = comps(se.ed.getDocumentData());
+      if (!cs) return null;
+      for (var i = 0; i < cs.length; i++) if (cs[i]['@ctype'] === 'documentTitle') return nodesText(cs[i].title);
+    } catch (e) {}
+    return null;
+  }
+  function apiInfo() {
+    var se = seEditor();
+    if (!se) {
+      var any = allDocs().some(function (d) { try { return !!d.defaultView.SmartEditor; } catch (e) { return false; } });
+      return '내부객체=' + (any ? 'SmartEditor 있음(_editors 없음)' : '없음');
+    }
+    var names = {}, o = se.ed;
+    for (var depth = 0; o && depth < 4; depth++, o = Object.getPrototypeOf(o)) {
+      Object.getOwnPropertyNames(o).forEach(function (n) {
+        try { if (n.indexOf('__') !== 0 && typeof se.ed[n] === 'function' && /paste|insert|html|title|save|document|clip|select|focus|set/i.test(n)) names[n] = 1; } catch (e) {}
+      });
+    }
+    return '내부객체=' + se.key + ' 함수: ' + Object.keys(names).slice(0, 40).join(',');
+  }
+  // 제목: 편집기 데이터의 제목만 바꿔 다시 넣습니다(사람 입력이 필요 없음)
+  async function titleByModel(title) {
+    var se = seEditor();
+    if (!se || typeof se.ed.setDocumentData !== 'function') return false;
+    var data = se.ed.getDocumentData();
+    var cs = comps(data);
+    if (!cs) return false;
+    var t = null;
+    for (var i = 0; i < cs.length; i++) if (cs[i]['@ctype'] === 'documentTitle') t = cs[i];
+    if (!t) return false;
+    var p0 = (t.title && t.title[0]) || { '@ctype': 'paragraph' };
+    var n0 = (p0.nodes && p0.nodes[0]) || { '@ctype': 'textNode' };
+    var np = JSON.parse(JSON.stringify(p0));
+    var nn = JSON.parse(JSON.stringify(n0));
+    nn.value = title;
+    if (!nn['@ctype']) nn['@ctype'] = 'textNode';
+    np.nodes = [nn];
+    t.title = [np];
+    se.ed.setDocumentData(data);
+    await sleep(800);
+    var m = modelTitle();
+    return m != null && nz(m).indexOf(nz(title).slice(0, 8)) >= 0;
   }
 
-  // 자동이 막히면: 진짜 클립보드(글 고를 때 복사해 둠)를 사람이 한 번 붙여넣게 안내하고, 들어오면 이어서 저장
-  async function manualPaste(d, post) {
-    var before = bodyStat(d);
-    say('<div style="color:#b35c00">👆 본문 칸을 길게 눌러 <b>붙여넣기</b>를 한 번만 눌러 주세요</div>' +
-      '<div style="font-weight:400;font-size:3.4vw;margin-top:2vw">글은 이미 복사해 두었습니다(' + clipState + '). 붙여넣으면 사진 올라가기를 기다린 뒤 임시저장까지 자동으로 합니다. 이 상자는 아래로 내려 둡니다.<br>' +
-      '<span style="color:#888">' + diag + '</span></div>' + closeBtn());
-    bindClose();
-    var b = ui(); b.style.top = 'auto'; b.style.bottom = '3vw'; b.style.maxHeight = '40vh';
-    try { focusBody(d, bodyEl(d)); } catch (e) {}
-    for (var i = 0; i < 600; i++) {  // 최대 5분 기다림
+  // ---------- 숨은 입력칸(편집기가 실제 키보드 입력을 받는 곳) ----------
+  function inputCands() {
+    var out = [];
+    allDocs().forEach(function (d) {
+      d.querySelectorAll('[contenteditable="true"], textarea').forEach(function (el) {
+        if (!el.closest('#ms-paste-box')) out.push(el);
+      });
+    });
+    return out;
+  }
+  function describe(el) {
+    if (!el) return '없음';
+    var r = el.getBoundingClientRect();
+    return el.tagName + '.' + String(el.className || '').slice(0, 30) + '(' + Math.round(r.width) + 'x' + Math.round(r.height) + ')';
+  }
+  function focusedEl() {
+    var ds = allDocs();
+    for (var i = ds.length - 1; i >= 0; i--) {
+      var ae = ds[i].activeElement;
+      if (ae && ae !== ds[i].body && ae.tagName !== 'IFRAME') return ae;
+    }
+    return null;
+  }
+  // 지금 포커스가 있는 곳에 넣기(붙여넣기 → 입력 → insertHTML/insertText 순)
+  function pushInto(el, html, plain, isTitle) {
+    var d = el.ownerDocument, w = d.defaultView;
+    var r = [];
+    var ev = makePaste(d, isTitle ? '' : html, plain);
+    el.dispatchEvent(ev); r.push('p' + (ev.defaultPrevented ? 1 : 0));
+    return function second() {
+      try {
+        var dt = new w.DataTransfer(); if (!isTitle) dt.setData('text/html', html); dt.setData('text/plain', plain);
+        var bi = new w.InputEvent('beforeinput', { inputType: 'insertFromPaste', dataTransfer: dt, data: isTitle ? plain : null, bubbles: true, cancelable: true });
+        el.dispatchEvent(bi); r.push('b' + (bi.defaultPrevented ? 1 : 0));
+      } catch (e) { r.push('b오류'); }
+      return function third() {
+        try { r.push('x' + (d.execCommand(isTitle ? 'insertText' : 'insertHTML', false, isTitle ? plain : html) ? 1 : 0)); } catch (e) { r.push('x오류'); }
+        return r.join('');
+      };
+    };
+  }
+  async function tryAt(el, html, plain, isTitle, okFn) {
+    var step = pushInto(el, html, plain, isTitle);
+    for (var i = 0; i < 6; i++) { await sleep(300); if (okFn()) return true; }
+    var step3 = step();
+    for (var j = 0; j < 6; j++) { await sleep(300); if (okFn()) return true; }
+    step3();
+    for (var k = 0; k < 8; k++) { await sleep(300); if (okFn()) return true; }
+    return false;
+  }
+  // 자동: 숨은 입력칸마다 포커스를 주고 넣어 봅니다
+  async function autoInject(target, html, plain, isTitle, okFn, log) {
+    try { clickEl(target); } catch (e) {}
+    await sleep(300);
+    var cs = inputCands();
+    log.push('후보 ' + cs.length + '개: ' + cs.slice(0, 4).map(describe).join(','));
+    for (var i = 0; i < cs.length && i < 6; i++) {
+      try { cs[i].focus({ preventScroll: true }); } catch (e) {}
+      if (await tryAt(cs[i], html, plain, isTitle, okFn)) return '자동(' + describe(cs[i]) + ')';
+    }
+    return '';
+  }
+  // 반자동: 민국이 칸을 한 번 톡 → 진짜 커서가 생긴 곳에 스크립트가 넣습니다(붙여넣기 손동작 없음)
+  function waitTap() {
+    return new Promise(function (res) {
+      var ws = [];
+      function h(e) {
+        if (!e.isTrusted) return;
+        if (e.target && e.target.closest && e.target.closest('#ms-paste-box')) return;
+        ws.forEach(function (w) { w.removeEventListener('touchend', h, true); w.removeEventListener('click', h, true); });
+        res(e);
+      }
+      allDocs().forEach(function (d) { var w = d.defaultView; ws.push(w); w.addEventListener('touchend', h, true); w.addEventListener('click', h, true); });
+    });
+  }
+  function copyNow(html, plain) {
+    // 톡 누른 순간(사용자 동작 안)이라 클립보드 쓰기가 허용됩니다: 마지막 안전장치용
+    try {
+      if (navigator.clipboard && window.ClipboardItem) {
+        var o = { 'text/plain': new Blob([plain], { type: 'text/plain' }) };
+        if (html) o['text/html'] = new Blob([html], { type: 'text/html' });
+        navigator.clipboard.write([new ClipboardItem(o)]).then(function () { clipState = '복사됨'; }, function (e) { clipState = '복사 실패(' + (e && e.name) + ')'; });
+      }
+    } catch (e) { clipState = '복사 오류'; }
+  }
+  function lowBox(on) { var b = ui(); b.style.top = on ? 'auto' : '3vw'; b.style.bottom = on ? '3vw' : 'auto'; b.style.maxHeight = on ? '38vh' : '85vh'; }
+  async function tapInject(label, html, plain, isTitle, okFn, log) {
+    for (var t = 0; t < 3; t++) {
+      say('<div style="color:#0a58ca">👆 <b>' + label + ' 칸을 한 번 톡</b> 눌러 주세요' + (t ? ' (다시 ' + (t + 1) + '/3)' : '') + '</div>' +
+        '<div style="font-weight:400;font-size:3.4vw;margin-top:1.5vw">커서가 깜빡이면 스크립트가 바로 넣습니다. 붙여넣기는 누르지 않아도 됩니다.</div>' + closeBtn());
+      bindClose(); lowBox(true);
+      var b = ui();
+      var tapP = waitTap();
+      var e = await Promise.race([tapP, new Promise(function (r) { var iv = setInterval(function () { if (!b.isConnected) { clearInterval(iv); r(null); } }, 400); })]);
+      if (!e) throw new Error('닫기를 눌러 멈췄습니다');
+      copyNow(html, plain);
+      say('⏳ ' + label + ' 넣는 중…'); 
+      await sleep(450);
+      var el = focusedEl();
+      log.push('톡' + (t + 1) + ' 포커스=' + describe(el));
+      if (!el) continue;
+      if (await tryAt(el, html, plain, isTitle, okFn)) { lowBox(false); return '톡 1번'; }
+    }
+    lowBox(false);
+    return '';
+  }
+  // 마지막 안전장치: 직접 붙여넣기(클립보드에는 톡 순간 이미 복사됨)
+  async function manualPaste(label, okFn, log) {
+    say('<div style="color:#b35c00">👆 ' + label + ' 칸을 길게 눌러 <b>붙여넣기</b>를 한 번만 눌러 주세요</div>' +
+      '<div style="font-weight:400;font-size:3.2vw;margin-top:1.5vw">자동·톡 방식이 이 화면에서 막혔습니다(' + clipState + '). 들어오면 이어서 자동으로 합니다.<br><span style="color:#888">' + log.join(' / ') + '</span></div>' + closeBtn());
+    bindClose(); lowBox(true);
+    var b = ui();
+    for (var i = 0; i < 600; i++) {
       await sleep(500);
       if (!b.isConnected) throw new Error('닫기를 눌러 멈췄습니다');
-      if (bodyHas(d, post.plain, before)) { b.style.top = '3vw'; b.style.bottom = 'auto'; return '직접 붙여넣기'; }
+      if (okFn()) { lowBox(false); return '직접 붙여넣기'; }
     }
     throw new Error('5분 동안 붙여넣기가 없어 멈췄습니다');
   }
 
-  // 글을 누른 그 순간(사용자 터치 안)에 진짜 클립보드에 HTML을 넣어 둡니다
-  var clipState = '안 함';
-  function copyToClipboard(post) {
-    try {
-      if (navigator.clipboard && window.ClipboardItem) {
-        var item = new ClipboardItem({
-          'text/html': new Blob([post.html], { type: 'text/html' }),
-          'text/plain': new Blob([post.plain], { type: 'text/plain' })
-        });
-        navigator.clipboard.write([item]).then(function () { clipState = '복사됨'; }, function (e) { clipState = '복사 실패(' + (e && e.name) + ')'; });
-        clipState = '복사 중';
-        return;
-      }
-    } catch (e) { clipState = '복사 오류'; return; }
-    // 예비: 숨은 칸을 골라 copy 명령
-    try {
-      var h = document.createElement('div');
-      h.contentEditable = 'true';
-      h.style.cssText = 'position:fixed;left:-9999px;top:0;';
-      h.innerHTML = post.html;
-      document.body.appendChild(h);
-      var r = document.createRange(); r.selectNodeContents(h);
-      var s = getSelection(); s.removeAllRanges(); s.addRange(r);
-      clipState = document.execCommand('copy') ? '복사됨(예비)' : '복사 실패';
-      s.removeAllRanges(); h.remove();
-    } catch (e) { clipState = '복사 오류'; }
+  async function putTitle(d, title, log) {
+    var ok = function () { return titleOk(d, title); };
+    if (ok()) return '이미 있음';
+    try { if (await titleByModel(title)) return '내부데이터'; else log.push('제목 내부데이터 안 됨'); } catch (e) { log.push('제목 내부데이터 오류:' + e.message); }
+    var el = titleEl(d);
+    if (el) { var a = await autoInject(el, '', title, true, ok, log); if (a) return a; }
+    var t = await tapInject('제목', '', title, true, ok, log); if (t) return t;
+    return await manualPaste('제목', ok, log);
+  }
+  async function putBody(d, post, log) {
+    var before = bodyStat(d);
+    var ok = function () { return bodyHas(d, post.plain, before); };
+    var el = bodyEl(d);
+    if (el) { var a = await autoInject(el, post.html, post.plain, false, ok, log); if (a) return a; }
+    var t = await tapInject('본문', post.html, post.plain, false, ok, log); if (t) return t;
+    return await manualPaste('본문', ok, log);
   }
 
   // 저장 숫자(오른쪽 위 '저장 5')를 읽어 저장이 실제로 됐는지 확인합니다
@@ -321,6 +409,56 @@
     var ds = allDocs();
     for (var i = 0; i < ds.length; i++) if (/저장(되었|됐|완료)/.test(txt(ds[i].body).slice(0, 100000))) return true;
     return false;
+  }
+  // 오른쪽 위 '저장 오후 10:33' 같은 저장 시각 글자
+  function saveStamp() {
+    var ds = allDocs(), out = '';
+    for (var i = 0; i < ds.length; i++) {
+      var m = txt(ds[i].body).slice(0, 100000).match(/(자동\s*)?저장(됨)?\s*(오전|오후)\s*\d{1,2}:\d{2}(:\d{2})?/g);
+      if (m) out += m.join('|');
+    }
+    return out;
+  }
+  function saveCands() {
+    var out = [];
+    allDocs().forEach(function (d) {
+      d.querySelectorAll('button, a, [role="button"]').forEach(function (b) {
+        var t = txt(b), cls = String(b.className || '');
+        if (!visible(b) || /발행/.test(t) || b.closest('#ms-paste-box')) return;
+        if (/^(임시)?저장(\s*\d+)?$/.test(t) || (/save/i.test(cls) && !/count|auto/i.test(cls) && t.length < 12)) out.push(b);
+      });
+    });
+    return out;
+  }
+  // 오른쪽 위 점 3개(더보기) → '새 글쓰기'
+  async function clickNewWrite() {
+    function findNew() {
+      var ds = allDocs();
+      for (var i = 0; i < ds.length; i++) {
+        var es = ds[i].querySelectorAll('button, a, li, [role="menuitem"], [role="button"]');
+        for (var j = 0; j < es.length; j++) if (/^새\s*글\s*쓰기$/.test(txt(es[j])) && visible(es[j]) && !es[j].querySelector('button, a')) return es[j];
+      }
+      return null;
+    }
+    var n = findNew();
+    if (!n) {
+      var ds = allDocs();
+      for (var i = 0; i < ds.length && !n; i++) {
+        var ms = ds[i].querySelectorAll('[class*="more"], [aria-label*="더보기"], [class*="option"] button, [class*="menu"] > button');
+        for (var j = 0; j < ms.length && !n; j++) {
+          if (!visible(ms[j]) || ms[j].closest('#ms-paste-box') || ms[j].closest('.se-content')) continue;
+          clickEl(ms[j]); try { ms[j].click(); } catch (e) {}
+          await sleep(500);
+          n = findNew();
+        }
+      }
+    }
+    if (!n) return false;
+    clickEl(n); try { n.click(); } catch (e) {}
+    await sleep(1500);
+    // '저장하지 않고 나가시겠습니까' 같은 확인 창이 뜨면 확인
+    allDocs().forEach(function (d) { d.querySelectorAll('.se-popup-button-confirm, [class*="confirm"]').forEach(function (b) { if (visible(b) && /확인|나가기|이동/.test(txt(b))) clickEl(b); }); });
+    return true;
   }
 
   // 새 글쓰기 화면 주소: 지금 연 주소에서 글 번호 같은 꼬리를 떼고 다시 엽니다
@@ -394,50 +532,56 @@
   // ---------- 실행 ----------
   async function run(post) {
     var step = '편집기 찾기';
+    var log = [];
     try {
       say('⏳ 편집기 찾는 중…');
       var d = null;
       for (var i = 0; i < 40 && !d; i++) { d = editorDoc(); if (!d) await sleep(500); }
       if (!d) throw new Error('네이버 글쓰기 화면이 아닙니다. 글쓰기 화면에서 실행해 주세요');
       step = '팝업 닫기'; await closePopups(d);
-      step = '제목 넣기'; say('⏳ 제목 넣는 중…');
-      var how1 = await putTitle(d, post.title);
+      log.push(apiInfo());
       step = '본문 넣기'; say('⏳ 본문·사진 ' + post.imgs + '장 넣는 중…');
-      var how2;
-      try { how2 = await putBody(d, post.html, post.plain); }
-      catch (e1) { step = '본문 붙여넣기 기다림'; how2 = await manualPaste(d, post); }
-      say('⏳ 사진 올라가기 기다리는 중…');
-      step = '사진 올라가기 기다림'; await waitImages(d); await sleep(1500);
-      step = '임시저장';
-      var sv = findSave();
-      if (!sv) throw new Error('저장 버튼을 못 찾았습니다(글은 들어가 있으니 저장만 직접 눌러 주세요)');
-      var c0 = saveCount();
-      clickEl(sv);
+      var how2 = await putBody(d, post, log);   // 본문 먼저(제목을 내부데이터로 넣을 때 본문이 같이 보존되도록)
+      step = '사진 올라가기 기다림'; say('⏳ 사진 올라가기 기다리는 중…'); await waitImages(d); await sleep(1500);
+      step = '제목 넣기'; say('⏳ 제목 넣는 중…');
+      var how1 = await putTitle(d, post.title, log);
+      if (!bodyHas(d, post.plain, { t: 0, c: 0 })) throw new Error('제목을 넣는 사이 본문이 사라졌습니다');
+      step = '임시저장'; say('⏳ 임시저장 중…');
+      var c0 = saveCount(), s0 = saveStamp();
+      var cands = saveCands();
+      log.push('저장버튼 ' + cands.length + '개: ' + cands.slice(0, 3).map(describe).join(','));
       var saved = false;
-      for (var k = 0; k < 16 && !saved; k++) {
-        await sleep(500);
-        var c1 = saveCount();
-        saved = (c0 != null && c1 != null && c1 > c0) || savedToast();
+      for (var c = 0; c < cands.length && !saved; c++) {
+        clickEl(cands[c]); try { cands[c].click(); } catch (e) {}
+        for (var k = 0; k < 10 && !saved; k++) {
+          await sleep(500);
+          var c1 = saveCount(), s1 = saveStamp();
+          saved = (c0 != null && c1 != null && c1 > c0) || (s1 && s1 !== s0) || savedToast();
+        }
       }
       var nImg = d.querySelectorAll('.se-content img').length;
-      var info = post.title + '<br>사진 ' + nImg + '/' + post.imgs + '장 · 제목 ' + how1 + ' · 본문 ' + how2 +
-        ' · 저장수 ' + c0 + '→' + saveCount();
+      var info = post.title + '<br>사진 ' + nImg + '/' + post.imgs + '장 · 제목 ' + how1 + ' · 본문 ' + how2 + ' · 저장수 ' + c0 + '→' + saveCount();
       if (!saved) {
-        diag = info;
-        throw new Error('저장 버튼은 눌렀지만 저장 숫자가 안 늘었습니다. 오른쪽 위 저장을 직접 한 번 눌러 주세요');
+        diag = info + '<br>' + log.join(' / ') + '<br>저장시각 "' + s0 + '"→"' + saveStamp() + '"';
+        throw new Error('저장을 눌렀지만 저장된 표시가 없습니다. 오른쪽 위 저장을 직접 한 번 눌러 주세요');
       }
-      var next = newWriteUrl();
       var sec = 4;
       say('✅ 임시저장 완료<div style="font-weight:400;font-size:3.6vw;margin-top:2vw">' + info +
-        '<br><span id="ms-cd">' + sec + '</span>초 뒤 새 글쓰기 화면을 엽니다. 발행은 저장 목록에서 직접 해 주세요.</div>' +
+        '<br><span id="ms-cd">' + sec + '</span>초 뒤 새 글쓰기 화면을 엽니다.<br><span style="color:#888;font-size:3vw">' + log.join(' / ') + '</span></div>' +
         '<button id="ms-stay" style="font:700 4vw sans-serif;padding:2vw 4vw;margin-top:2vw;border:0.4vw solid #111;border-radius:1.5vw;background:#eee;">이 화면에 머물기</button>');
       var stay = false;
       document.getElementById('ms-stay').onclick = function () { stay = true; ui().remove(); };
       for (; sec > 0; sec--) { await sleep(1000); if (stay) return; var cd = document.getElementById('ms-cd'); if (cd) cd.textContent = sec - 1; }
       if (stay) return;
+      step = '새 글쓰기';
       try { window.onbeforeunload = null; d.defaultView.onbeforeunload = null; } catch (e) {}
+      if (await clickNewWrite()) { await sleep(2500); if (!editorDoc() || !titleOk(editorDoc(), post.title)) return; }
+      var next = newWriteUrl();
       try { top.location.href = next; } catch (e) { location.href = next; }
-    } catch (e) { fail(step + ' 실패', e); }
+    } catch (e) {
+      if (!diag) diag = log.join(' / ');
+      fail(step + ' 실패', e);
+    }
   }
 
   async function start() {
@@ -459,7 +603,7 @@
       say(h + closeBtn());
       bindClose();
       ui().querySelectorAll('button[data-i]').forEach(function (b) {
-        b.onclick = function () { var p = posts[+b.getAttribute('data-i')]; copyToClipboard(p); run(p); };
+        b.onclick = function () { var p = posts[+b.getAttribute('data-i')]; copyNow(p.html, p.plain); run(p); };
       });
       done('목록 표시됨: 화면에서 글을 고르세요');
     } catch (e) {
