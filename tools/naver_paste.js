@@ -22,6 +22,8 @@
  *     사진이 네이버/바깥 주소인지, 대표 버튼을 찾았는지 회색 진단 글씨로 남김(다음 실행 목록 화면에도 지난 진단 표시).
  * v9: '작성 중인 글이 있습니다' 창은 화면 고정 상자라 v7·v8의 보임 검사(offsetParent)에 걸려 취소를 못 눌렀음 → 크기로 판정.
  *     새 글쓰기 뒤 60초(시작 때 20초) 동안 계속 살피다 뜨면 '취소'만 누름('확인'은 절대 안 누름).
+ * v10: v9에서 시작하자마자 취소를 누르자 단축어 '컴플리션 핸들러 시간 초과' + 페이지 멈춤. 단축어에 결과를 맨 먼저 돌려주고,
+ *     취소는 그 뒤에 진짜 click 1번(1.5초 간격 최대 3번), 누르는 3초 동안 네이버 확인 창은 자동 '예', 창 글자가 없으면 단추 검사 안 함.
  * 크롬(서울 아이디)용 북마크릿: 북마크 주소칸에 아래 한 줄 → 크롬 주소창에 북마크 이름 입력 후 눌러 실행.
  *   javascript:fetch('https://raw.githubusercontent.com/min123172317-max/blog-images/main/tools/naver_paste.js?t='+Date.now()).then(r=>r.text()).then(t=>{(0,eval)(t)}).catch(e=>alert('불러오기 실패: '+e));void 0
  */
@@ -31,7 +33,7 @@
   var RAW = 'https://raw.githubusercontent.com/' + REPO + '/main/';
   var API = 'https://api.github.com/repos/' + REPO + '/contents/?ref=main';
   var LIST_MAX = 8;
-  var VER = 'v9';
+  var VER = 'v10';
   var REP_UPLOAD = true;  // 대표 사진을 네이버에 직접 올리기(끄면 v7처럼 통째 붙여넣기)
   var REP_RE = /\/00\.(jpe?g|png|webp)(\?|$)/i;
 
@@ -120,16 +122,36 @@
     return ed;
   }
   // '작성 중인 글이 있습니다 … 이어서 작성하시겠습니까?' → 취소 (글자로 찾음)
+  // v10: 누를 때 네이버가 확인 창(confirm)을 띄우면 페이지가 멈춰 단축어가 '시간 초과'가 됨 → 누르는 동안 확인 창은 자동 '예'
+  function quietDialogs() {
+    allDocs().forEach(function (doc) {
+      var w = doc.defaultView;
+      try {
+        if (w.__msDlg) return;
+        w.__msDlg = { c: w.confirm, a: w.alert };
+        w.confirm = function () { return true; };
+        w.alert = function () {};
+        setTimeout(function () { try { w.confirm = w.__msDlg.c; w.alert = w.__msDlg.a; delete w.__msDlg; } catch (e) {} }, 3000);
+      } catch (e) {}
+    });
+  }
+  // '작성 중인 글이 있습니다 … 이어서 작성하시겠습니까?' → 취소만 누름(확인은 안 누름). 같은 단추는 1.5초 간격 최대 3번
   function cancelDraftPopup() {
     var hit = false;
     allDocs().forEach(function (doc) {
+      if (hit || !doc.body || !/작성\s*중인\s*글|이어서\s*작성/.test(doc.body.textContent || '')) return;  // 창 글자 없으면 건너뜀(가볍게)
       doc.querySelectorAll('button, a, [role="button"]').forEach(function (b) {
-        // v9: 이 창은 화면 고정(fixed)이라 offsetParent가 늘 null → 크기 있는지로 봅니다(v7·v8은 이것 때문에 못 누름)
-        if (hit || !/^취소$/.test(txt(b)) || !b.getClientRects().length || (b.closest && b.closest('#ms-paste-box'))) return;
-        var box = b.parentElement;
-        for (var up = 0; up < 6 && box; up++, box = box.parentElement) {
-          if (/작성\s*중인\s*글|이어서\s*작성/.test(txt(box))) { clickEl(b); try { b.click(); } catch (e) {} hit = true; return; }
-        }
+        // 이 창은 화면 고정(fixed)이라 offsetParent가 늘 null → 크기 있는지로 봅니다
+        if (hit || !/^취소$/.test((b.textContent || '').replace(/\s+/g, '')) || !b.getClientRects().length || (b.closest && b.closest('#ms-paste-box'))) return;
+        var box = b.parentElement, ok = false;
+        for (var up = 0; up < 6 && box && !ok; up++, box = box.parentElement) ok = /작성\s*중인\s*글|이어서\s*작성/.test(box.textContent || '');
+        if (!ok) return;
+        hit = true;
+        var now = Date.now(), n = b.__msN || 0;
+        if (n >= 3 || now - (b.__msT || 0) < 1500) return;
+        b.__msN = n + 1; b.__msT = now;
+        quietDialogs();
+        setTimeout(function () { try { b.click(); } catch (e) {} }, 0);  // 지금 흐름 밖에서 한 번만 누름
       });
     });
     return hit;
@@ -1027,6 +1049,8 @@
   }
 
   async function start() {
+    done('실행됨');  // v10: 단축어는 바로 끝냄(그 뒤 일은 페이지에서 계속)
+    await sleep(300);
     try {
       say('⏳ 최근 글 불러오는 중…');
       // 새 글쓰기 화면에 '작성 중인 글이 있습니다'가 떠 있으면 먼저 취소
