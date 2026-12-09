@@ -1,4 +1,4 @@
-/* 민솜 네이버 붙여넣기 v4 (2026-12-09)
+/* 민솜 네이버 붙여넣기 v5 (2026-12-09)
  * 아이폰 단축어 '웹 페이지에서 JavaScript 실행'으로 네이버 글쓰기 화면 안에서 실행됩니다.
  * 하는 일: 저장소 최신 글 목록 표시 → 고른 글의 제목·본문(사진 포함)을 편집기에 넣기 → 임시저장.
  * 발행은 하지 않습니다(민국이 직접 누름).
@@ -11,6 +11,8 @@
  *     저장 확인(저장 숫자 증가) 뒤 새 글쓰기 화면으로 자동 이동. 서울 아이디로 로그인한 화면이면 서울(seoul) 글을 위로.
  * v4: 사파리가 가짜 붙여넣기를 무시(본문칸 편집가능=X)해서 ① 편집기 내부데이터로 제목 넣기 ② 숨은 입력칸 자동 ③ 칸을 한 번 톡 → 진짜 커서에
  *     스크립트가 넣기(붙여넣기 손동작 없음) ④ 마지막으로 직접 붙여넣기. 저장은 저장시각 글자 변화로도 확인, 끝나면 점3개→새 글쓰기.
+ * v5: 진짜 입력칸은 숨은 iframe의 BODY(본문 자동 성공 실측). 제목은 톡 1번만(자동은 본문 끝에 붙음), 한 방식이 글을 바꾸면 다음 방식 중지,
+ *     '자동저장' 시각은 저장 성공으로 안 봄, 자동 저장 확인 안 되면 민국이 저장 1번 → 이어서 새 글쓰기.
  * 크롬(서울 아이디)용 북마크릿: 북마크 주소칸에 아래 한 줄 → 크롬 주소창에 북마크 이름 입력 후 눌러 실행.
  *   javascript:fetch('https://raw.githubusercontent.com/min123172317-max/blog-images/main/tools/naver_paste.js?t='+Date.now()).then(r=>r.text()).then(t=>{(0,eval)(t)}).catch(e=>alert('불러오기 실패: '+e));void 0
  */
@@ -20,7 +22,7 @@
   var RAW = 'https://raw.githubusercontent.com/' + REPO + '/main/';
   var API = 'https://api.github.com/repos/' + REPO + '/contents/?ref=main';
   var LIST_MAX = 8;
-  var VER = 'v4';
+  var VER = 'v5';
 
   // 단축어에 결과를 한 번만 돌려줍니다(안 돌려주면 단축어가 멈춘 것처럼 보임).
   var doneFn = window.__msDone || (typeof completion === 'function' ? completion : null);
@@ -270,11 +272,16 @@
     var r = el.getBoundingClientRect();
     return el.tagName + '.' + String(el.className || '').slice(0, 30) + '(' + Math.round(r.width) + 'x' + Math.round(r.height) + ')';
   }
+  // 진짜 커서가 있는 곳: 편집기가 숨은 iframe의 BODY(편집 모드)로 입력을 받으므로 BODY도 인정합니다
+  var lastGood = null;
   function focusedEl() {
     var ds = allDocs();
     for (var i = ds.length - 1; i >= 0; i--) {
-      var ae = ds[i].activeElement;
-      if (ae && ae !== ds[i].body && ae.tagName !== 'IFRAME') return ae;
+      var d = ds[i], ae = d.activeElement, hf = false;
+      try { hf = d.hasFocus(); } catch (e) {}
+      if (!ae || ae.tagName === 'IFRAME') continue;
+      if (ae !== d.body) return ae;
+      if (hf && (d.body.isContentEditable || d.designMode === 'on')) return d.body;
     }
     return null;
   }
@@ -296,13 +303,21 @@
       };
     };
   }
+  // 한 방식이 무엇이든 글을 바꿨으면 다음 방식은 쓰지 않습니다(같은 글이 2~3번 들어가는 것 방지)
+  function snap() { var d = editorDoc(); return d ? nz(txt(d.querySelector('.se-content') || d.body)).length : 0; }
   async function tryAt(el, html, plain, isTitle, okFn) {
+    var s0 = snap();
+    var waitOk = async function (n) {
+      for (var i = 0; i < n; i++) { await sleep(300); if (okFn()) return 1; }
+      if (snap() !== s0) { for (var j = 0; j < 20; j++) { await sleep(300); if (okFn()) return 1; } return -1; }
+      return 0;
+    };
     var step = pushInto(el, html, plain, isTitle);
-    for (var i = 0; i < 6; i++) { await sleep(300); if (okFn()) return true; }
+    var r = await waitOk(6); if (r) return r > 0 ? true : 'changed';
     var step3 = step();
-    for (var j = 0; j < 6; j++) { await sleep(300); if (okFn()) return true; }
+    r = await waitOk(6); if (r) return r > 0 ? true : 'changed';
     step3();
-    for (var k = 0; k < 8; k++) { await sleep(300); if (okFn()) return true; }
+    r = await waitOk(8); if (r) return r > 0 ? true : 'changed';
     return false;
   }
   // 자동: 숨은 입력칸마다 포커스를 주고 넣어 봅니다
@@ -313,7 +328,9 @@
     log.push('후보 ' + cs.length + '개: ' + cs.slice(0, 4).map(describe).join(','));
     for (var i = 0; i < cs.length && i < 6; i++) {
       try { cs[i].focus({ preventScroll: true }); } catch (e) {}
-      if (await tryAt(cs[i], html, plain, isTitle, okFn)) return '자동(' + describe(cs[i]) + ')';
+      var r = await tryAt(cs[i], html, plain, isTitle, okFn);
+      if (r === true) { lastGood = cs[i]; return '자동(' + describe(cs[i]) + ')'; }
+      if (r === 'changed') { log.push('자동: 엉뚱한 곳에 들어가 멈춤(' + describe(cs[i]) + ')'); return ''; }
     }
     return '';
   }
@@ -354,9 +371,12 @@
       say('⏳ ' + label + ' 넣는 중…'); 
       await sleep(450);
       var el = focusedEl();
-      log.push('톡' + (t + 1) + ' 포커스=' + describe(el));
+      log.push('톡' + (t + 1) + ' 포커스=' + describe(el) + (el ? '' : ' → 본문 성공칸 ' + describe(lastGood)));
+      el = el || lastGood;
       if (!el) continue;
-      if (await tryAt(el, html, plain, isTitle, okFn)) { lowBox(false); return '톡 1번'; }
+      var r = await tryAt(el, html, plain, isTitle, okFn);
+      if (r === true) { lowBox(false); return '톡 ' + (t + 1) + '번'; }
+      if (r === 'changed') { log.push('톡: 다른 곳에 들어감'); break; }
     }
     lowBox(false);
     return '';
@@ -379,8 +399,7 @@
     var ok = function () { return titleOk(d, title); };
     if (ok()) return '이미 있음';
     try { if (await titleByModel(title)) return '내부데이터'; else log.push('제목 내부데이터 안 됨'); } catch (e) { log.push('제목 내부데이터 오류:' + e.message); }
-    var el = titleEl(d);
-    if (el) { var a = await autoInject(el, '', title, true, ok, log); if (a) return a; }
+    // 자동으로 넣으면 커서가 본문 끝에 있어 제목이 본문 끝에 붙습니다(v4 실측) → 제목은 톡 1번으로만
     var t = await tapInject('제목', '', title, true, ok, log); if (t) return t;
     return await manualPaste('제목', ok, log);
   }
@@ -395,6 +414,12 @@
 
   // 저장 숫자(오른쪽 위 '저장 5')를 읽어 저장이 실제로 됐는지 확인합니다
   function saveCount() {
+    // 오른쪽 위 '저장 | 5'에서 숫자(저장 버튼과 숫자 버튼이 따로 있어도 읽힘)
+    var ds = allDocs();
+    for (var i = 0; i < ds.length; i++) {
+      var mm = txt(ds[i].body).slice(0, 4000).match(/(?:^|[^자동])저장\s*\|?\s*(\d{1,4})(?!\s*[:분])/);
+      if (mm) return +mm[1];
+    }
     var sv = findSave();
     var m = sv && txt(sv).match(/(\d+)/);
     if (m) return +m[1];
@@ -407,7 +432,10 @@
   }
   function savedToast() {
     var ds = allDocs();
-    for (var i = 0; i < ds.length; i++) if (/저장(되었|됐|완료)/.test(txt(ds[i].body).slice(0, 100000))) return true;
+    for (var i = 0; i < ds.length; i++) {
+      var b = txt(ds[i].body).slice(0, 100000).replace(/자동\s*저장[^.]{0,20}/g, '');
+      if (/(임시\s*)?저장(되었|됐|완료)/.test(b)) return true;
+    }
     return false;
   }
   // 오른쪽 위 '저장 오후 10:33' 같은 저장 시각 글자
@@ -415,7 +443,8 @@
     var ds = allDocs(), out = '';
     for (var i = 0; i < ds.length; i++) {
       var m = txt(ds[i].body).slice(0, 100000).match(/(자동\s*)?저장(됨)?\s*(오전|오후)\s*\d{1,2}:\d{2}(:\d{2})?/g);
-      if (m) out += m.join('|');
+      // '자동저장' 시각은 임시저장이 아니므로 뺍니다(v4에서 이것 때문에 저장된 줄 알고 넘어감)
+      if (m) out += m.filter(function (x) { return !/자동/.test(x); }).join('|');
     }
     return out;
   }
@@ -425,7 +454,9 @@
       d.querySelectorAll('button, a, [role="button"]').forEach(function (b) {
         var t = txt(b), cls = String(b.className || '');
         if (!visible(b) || /발행/.test(t) || b.closest('#ms-paste-box')) return;
-        if (/^(임시)?저장(\s*\d+)?$/.test(t) || (/save/i.test(cls) && !/count|auto/i.test(cls) && t.length < 12)) out.push(b);
+        if (/^\d+$/.test(t)) return;  // 숫자만 있는 건 저장 목록 열기 버튼
+        if (/^(임시)?저장$/.test(t)) out.unshift(b);
+        else if (/^(임시)?저장(\s*\d+)?$/.test(t) || (/save/i.test(cls) && !/count|auto|list/i.test(cls) && t.length < 12)) out.push(b);
       });
     });
     return out;
@@ -562,8 +593,24 @@
       var nImg = d.querySelectorAll('.se-content img').length;
       var info = post.title + '<br>사진 ' + nImg + '/' + post.imgs + '장 · 제목 ' + how1 + ' · 본문 ' + how2 + ' · 저장수 ' + c0 + '→' + saveCount();
       if (!saved) {
-        diag = info + '<br>' + log.join(' / ') + '<br>저장시각 "' + s0 + '"→"' + saveStamp() + '"';
-        throw new Error('저장을 눌렀지만 저장된 표시가 없습니다. 오른쪽 위 저장을 직접 한 번 눌러 주세요');
+        // 스크립트 클릭이 안 먹으면: 민국이 저장을 한 번 누르면 그 뒤를 이어 갑니다
+        log.push('자동 저장 확인 안 됨(시각 "' + s0 + '"→"' + saveStamp() + '")');
+        say('<div style="color:#b35c00">👆 오른쪽 위 <b>저장</b>을 한 번 눌러 주세요</div>' +
+          '<div style="font-weight:400;font-size:3.2vw;margin-top:1.5vw">' + info + '<br>저장되면 새 글쓰기로 넘어갑니다. 저장 표시를 못 읽으면 아래 버튼을 눌러 주세요.<br><span style="color:#888">' + log.join(' / ') + '</span></div>' +
+          '<button id="ms-ok" style="font:700 4vw sans-serif;padding:2vw 4vw;margin-top:2vw;margin-right:2vw;border:0.4vw solid #111;border-radius:1.5vw;background:#e5f8cd;">저장했어요 → 새 글쓰기</button>' + closeBtn());
+        bindClose(); lowBox(true);
+        var okd = false;
+        document.getElementById('ms-ok').onclick = function () { okd = true; };
+        var c2 = saveCount(), s2 = saveStamp();
+        for (var q = 0; q < 360 && !okd; q++) {
+          await sleep(500);
+          if (!ui().isConnected) throw new Error('닫기를 눌러 멈췄습니다');
+          var c3 = saveCount(), s3 = saveStamp();
+          if ((c2 != null && c3 != null && c3 > c2) || (s3 && s3 !== s2) || savedToast()) okd = true;
+        }
+        lowBox(false);
+        if (!okd) throw new Error('3분 동안 저장이 확인되지 않았습니다');
+        info += ' · 저장 직접';
       }
       var sec = 4;
       say('✅ 임시저장 완료<div style="font-weight:400;font-size:3.6vw;margin-top:2vw">' + info +
