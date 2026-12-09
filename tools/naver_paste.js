@@ -1,4 +1,4 @@
-/* 민솜 네이버 붙여넣기 v6 (2026-12-09)
+/* 민솜 네이버 붙여넣기 v7 (2026-12-10)
  * 아이폰 단축어 '웹 페이지에서 JavaScript 실행'으로 네이버 글쓰기 화면 안에서 실행됩니다.
  * 하는 일: 저장소 최신 글 목록 표시 → 고른 글의 제목·본문(사진 포함)을 편집기에 넣기 → 임시저장.
  * 발행은 하지 않습니다(민국이 직접 누름).
@@ -15,6 +15,8 @@
  *     '자동저장' 시각은 저장 성공으로 안 봄, 자동 저장 확인 안 되면 민국이 저장 1번 → 이어서 새 글쓰기.
  * v6: 민국 제안 순서 — 제목 칸으로 커서(클릭 흉내·위 화살표·Cmd+위) → 제목 붙여넣기 → 0.5초 → 아래 화살표/Enter로 본문 → 본문 붙여넣기.
  *     엉뚱한 곳에 들어가면 Cmd+Z로 되돌림. '작성 중인 글이 있습니다' 창은 시작할 때와 새 글쓰기 뒤 '취소'.
+ * v7: 저장 뒤 대기 1초. 새 글쓰기는 편집기 iframe만 새로 열어 스크립트가 살아 있게 하고 '작성 중인 글' 창을 최대 25초 기다려 취소.
+ *     이 글의 작성중 백업(브라우저 저장소)도 정리.
  * 크롬(서울 아이디)용 북마크릿: 북마크 주소칸에 아래 한 줄 → 크롬 주소창에 북마크 이름 입력 후 눌러 실행.
  *   javascript:fetch('https://raw.githubusercontent.com/min123172317-max/blog-images/main/tools/naver_paste.js?t='+Date.now()).then(r=>r.text()).then(t=>{(0,eval)(t)}).catch(e=>alert('불러오기 실패: '+e));void 0
  */
@@ -24,7 +26,7 @@
   var RAW = 'https://raw.githubusercontent.com/' + REPO + '/main/';
   var API = 'https://api.github.com/repos/' + REPO + '/contents/?ref=main';
   var LIST_MAX = 8;
-  var VER = 'v6';
+  var VER = 'v7';
 
   // 단축어에 결과를 한 번만 돌려줍니다(안 돌려주면 단축어가 멈춘 것처럼 보임).
   var doneFn = window.__msDone || (typeof completion === 'function' ? completion : null);
@@ -598,6 +600,37 @@
     return true;
   }
 
+  function editorFrame(d) {
+    if (!d || d === document) return null;
+    var fs = document.querySelectorAll('iframe');
+    for (var i = 0; i < fs.length; i++) { try { if (fs[i].contentDocument === d) return fs[i]; } catch (e) {} }
+    return null;
+  }
+  function newFrameUrl(fr) {
+    var u = '';
+    try { u = fr.contentWindow.location.href; } catch (e) { u = fr.src; }
+    u = u.replace(/([?&])(logNo|draftNo|savedNo|editType|autoSaveNo|tempNo)=[^&]*/gi, '$1').replace(/[?&]+$/, '').replace(/&&+/g, '&');
+    return u + (u.indexOf('?') >= 0 ? '&' : '?') + 'msn=' + Date.now();
+  }
+  function clearLocalBackup(post) {
+    var key1 = nz(post.title).slice(0, 12), n = 0;
+    var wins = [window];
+    allDocs().forEach(function (d) { if (d.defaultView && wins.indexOf(d.defaultView) < 0) wins.push(d.defaultView); });
+    wins.forEach(function (w) {
+      ['localStorage', 'sessionStorage'].forEach(function (st) {
+        try {
+          var S = w[st], ks = [];
+          for (var i = 0; i < S.length; i++) ks.push(S.key(i));
+          ks.forEach(function (k) {
+            var v = S.getItem(k) || '';
+            if (v.length > 50 && nz(v).indexOf(key1) >= 0) { S.removeItem(k); n++; }
+          });
+        } catch (e) {}
+      });
+    });
+    return n;
+  }
+
   // 새 글쓰기 화면 주소: 지금 연 주소에서 글 번호 같은 꼬리를 떼고 다시 엽니다
   var START_URL = '';
   try { START_URL = top.location.href; } catch (e) { START_URL = location.href; }
@@ -728,20 +761,44 @@
         if (!okd) throw new Error('3분 동안 저장이 확인되지 않았습니다');
         info += ' · 저장 직접';
       }
-      var sec = 4;
+      var sec = 1;  // 민국 요청(12/10): 3초 → 1초
       say('✅ 임시저장 완료<div style="font-weight:400;font-size:3.6vw;margin-top:2vw">' + info +
-        '<br><span id="ms-cd">' + sec + '</span>초 뒤 새 글쓰기 화면을 엽니다.<br><span style="color:#888;font-size:3vw">' + log.join(' / ') + '</span></div>' +
+        '<br>곧 새 글쓰기 화면을 엽니다.<br><span style="color:#888;font-size:3vw">' + log.join(' / ') + '</span></div>' +
         '<button id="ms-stay" style="font:700 4vw sans-serif;padding:2vw 4vw;margin-top:2vw;border:0.4vw solid #111;border-radius:1.5vw;background:#eee;">이 화면에 머물기</button>');
       var stay = false;
       document.getElementById('ms-stay').onclick = function () { stay = true; ui().remove(); };
-      for (; sec > 0; sec--) { await sleep(1000); if (stay) return; var cd = document.getElementById('ms-cd'); if (cd) cd.textContent = sec - 1; }
+      await sleep(sec * 1000);
       if (stay) return;
       step = '새 글쓰기';
       try { window.onbeforeunload = null; d.defaultView.onbeforeunload = null; } catch (e) {}
-      if (await clickNewWrite()) {
-        for (var pz = 0; pz < 10; pz++) { await sleep(500); cancelDraftPopup(); }
-        if (!editorDoc() || !titleOk(editorDoc(), post.title)) return;
+      // 이 글의 '작성 중' 백업(브라우저 저장소)만 지워 새 화면에 '작성 중인 글' 창이 덜 뜨게 합니다(임시저장 글은 그대로)
+      var cleared = clearLocalBackup(post);
+      if (cleared) log.push('작성중 백업 ' + cleared + '개 정리');
+      say('⏳ 새 글쓰기 여는 중… (작성 중인 글 창이 뜨면 자동 취소)');
+      var opened = false;
+      // ① 편집기가 iframe 안이면 그 iframe만 새로 엽니다 → 스크립트가 살아 있어 창을 취소할 수 있음
+      var fr = editorFrame(d);
+      if (fr) {
+        try { fr.contentWindow.location.href = newFrameUrl(fr); opened = true; } catch (e) { log.push('iframe 새로열기 실패'); }
       }
+      // ② 아니면 점 3개 → 새 글쓰기
+      if (!opened) opened = await clickNewWrite();
+      if (opened) {
+        var gone = false;
+        for (var pz = 0; pz < 50; pz++) {  // 최대 25초: 새 화면이 늦게 떠도 창을 잡음
+          await sleep(500);
+          if (cancelDraftPopup()) { gone = true; await sleep(800); if (!cancelDraftPopup()) break; }
+          var nd = editorDoc();
+          if (pz > 16 && nd && nd !== d && !titleOk(nd, post.title) && !gone) break;  // 새 화면이 떴고 창이 없으면 끝
+        }
+        var nd2 = editorDoc();
+        if (nd2 && !titleOk(nd2, post.title)) {
+          say('✅ 새 글쓰기 준비 완료' + (gone ? ' (작성 중인 글 창 취소함)' : '') + closeBtn()); bindClose();
+          setTimeout(function () { try { ui().remove(); } catch (e) {} }, 1500);
+          return;
+        }
+      }
+      // ③ 마지막: 주소로 이동(이때는 페이지가 새로 떠서 창 취소는 다음 실행 시작 때 함)
       var next = newWriteUrl();
       try { top.location.href = next; } catch (e) { location.href = next; }
     } catch (e) {
