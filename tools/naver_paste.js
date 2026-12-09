@@ -26,6 +26,8 @@
  *     취소는 그 뒤에 진짜 click 1번(1.5초 간격 최대 3번), 누르는 3초 동안 네이버 확인 창은 자동 '예', 창 글자가 없으면 단추 검사 안 함.
  * v11: 그래도 취소 안 됨(손으로는 됨). 끝에 새 화면이 늦으면 페이지 전체 이동(스크립트 꺼짐)으로 빠지던 길을 막고(편집기 iframe이 있으면 이동 안 함),
  *     취소를 click→포인터→터치→안쪽글자→Esc 순서로 하나씩 눌러 사라졌는지 보고, 결과를 상자와 다음 실행 목록 화면에 남김.
+ * v12: 3번 중 성공 1번은 민국이 손으로 저장한 때 → 창은 '취소'보다 '안 뜨게' 막는 게 맞음. 저장 마무리('저장 중' 사라짐) 기다린 뒤,
+ *     새 화면이 뜨는 10초 동안 0.1초마다 작성중 백업을 지움(\u 글자 풀어서 제목·본문 비교, 이름이 백업류인 칸). 저장소 칸 이름을 진단에 남김.
  * 크롬(서울 아이디)용 북마크릿: 북마크 주소칸에 아래 한 줄 → 크롬 주소창에 북마크 이름 입력 후 눌러 실행.
  *   javascript:fetch('https://raw.githubusercontent.com/min123172317-max/blog-images/main/tools/naver_paste.js?t='+Date.now()).then(r=>r.text()).then(t=>{(0,eval)(t)}).catch(e=>alert('불러오기 실패: '+e));void 0
  */
@@ -35,7 +37,7 @@
   var RAW = 'https://raw.githubusercontent.com/' + REPO + '/main/';
   var API = 'https://api.github.com/repos/' + REPO + '/contents/?ref=main';
   var LIST_MAX = 8;
-  var VER = 'v11';
+  var VER = 'v12';
   var REP_UPLOAD = true;  // 대표 사진을 네이버에 직접 올리기(끄면 v7처럼 통째 붙여넣기)
   var REP_RE = /\/00\.(jpe?g|png|webp)(\?|$)/i;
 
@@ -702,7 +704,47 @@
     u = u.replace(/([?&])(logNo|draftNo|savedNo|editType|autoSaveNo|tempNo)=[^&]*/gi, '$1').replace(/[?&]+$/, '').replace(/&&+/g, '&');
     return u + (u.indexOf('?') >= 0 ? '&' : '?') + 'msn=' + Date.now();
   }
+  // v12: 편집기 백업은 \uXXXX·%XX로 적혀 한글 제목 비교가 안 맞았음 → 풀어서 비교. 이름이 백업류인 칸도 지움
+  function unesc(v) {
+    v = String(v || '').replace(/\\u([0-9a-fA-F]{4})/g, function (m, h) { return String.fromCharCode(parseInt(h, 16)); });
+    if (/%[0-9A-F]{2}/i.test(v)) { try { v = decodeURIComponent(v); } catch (e) {} }
+    return v;
+  }
+  var BK_RE = /back.?up|auto.?save|temp.?save|draft|writing|unsaved|restore|recover/i;
+  function storageWins() {
+    var wins = [window];
+    allDocs().forEach(function (d) { if (d.defaultView && wins.indexOf(d.defaultView) < 0) wins.push(d.defaultView); });
+    return wins;
+  }
+  function storageDiag() {
+    var seen = {}, out = [];
+    storageWins().forEach(function (w) {
+      try {
+        var S = w.localStorage;
+        for (var i = 0; i < S.length; i++) { var k = S.key(i); if (!seen[k]) { seen[k] = 1; out.push(k.slice(0, 28) + ':' + (S.getItem(k) || '').length); } }
+      } catch (e) {}
+    });
+    return out.length + '칸 ' + out.slice(0, 10).join(',');
+  }
   function clearLocalBackup(post) {
+    var key1 = nz(post.title).slice(0, 12), key2 = nz(post.plain).slice(0, 12), n = 0;
+    storageWins().forEach(function (w) {
+      ['localStorage', 'sessionStorage'].forEach(function (st) {
+        try {
+          var S = w[st], ks = [];
+          for (var i = 0; i < S.length; i++) ks.push(S.key(i));
+          ks.forEach(function (k) {
+            var v = S.getItem(k) || '';
+            if (v.length < 50) return;
+            var u = nz(unesc(v));
+            if (u.indexOf(key1) >= 0 || u.indexOf(key2) >= 0 || BK_RE.test(k)) { S.removeItem(k); n++; }
+          });
+        } catch (e) {}
+      });
+    });
+    return n;
+  }
+  function clearLocalBackupOld(post) {
     var key1 = nz(post.title).slice(0, 12), n = 0;
     var wins = [window];
     allDocs().forEach(function (d) { if (d.defaultView && wins.indexOf(d.defaultView) < 0) wins.push(d.defaultView); });
@@ -1056,6 +1098,8 @@
       var stay = false;
       document.getElementById('ms-stay').onclick = function () { stay = true; ui().remove(); };
       await sleep(sec * 1000);
+      // v12: 저장이 끝까지 마무리될 때까지(화면에 '저장 중' 글자가 사라질 때까지, 최대 3초) 기다림
+      for (var sw = 0; sw < 15; sw++) { if (!allDocs().some(function (x) { return /저장\s*중/.test(txt(x.body).slice(0, 3000)); })) break; await sleep(200); }
       if (stay) return;
       step = '새 글쓰기';
       try { window.onbeforeunload = null; d.defaultView.onbeforeunload = null; } catch (e) {}
@@ -1067,7 +1111,11 @@
       // ① 편집기가 iframe 안이면 그 iframe만 새로 엽니다 → 스크립트가 살아 있어 창을 취소할 수 있음
       var fr = editorFrame(d);
       if (fr) {
+        var sd = storageDiag();
         try { fr.contentWindow.location.href = newFrameUrl(fr); opened = true; } catch (e) { log.push('iframe 새로열기 실패'); }
+        // v12: 옛 편집기가 닫히면서 '작성 중' 백업을 다시 쓰므로, 새 화면이 뜨는 10초 동안 0.1초마다 지움 → 창이 안 뜨게
+        var bkN = 0, bkEnd = Date.now() + 10000;
+        var bkIv = setInterval(function () { try { bkN += clearLocalBackup(post); } catch (e) {} if (Date.now() > bkEnd) { clearInterval(bkIv); popSave((popLog || '창 안 뜸(또는 확인 전)') + ' · 백업 지움 ' + (cleared + bkN) + '개 · 저장소 ' + sd); } }, 100);
       }
       // ② 아니면 점 3개 → 새 글쓰기
       if (!opened) opened = await clickNewWrite();
