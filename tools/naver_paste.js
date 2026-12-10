@@ -37,6 +37,7 @@
  *      ③ 관련 글은 툴바 '링크' 단추로 제목 카드(안 되면 주소 글자).
  * v16: 형광펜 번짐이 v15에도 그대로 → 대표 사진에서 나눠 붙이기를 끔(본문 통째, 네이버가 사진을 다시 올리면 그 사진을 대표로).
  *      관련 글은 '함께 읽으면' 줄까지 → 카드 → 유의사항, 나누는 곳 끝에 빈칸(\u00A0). 카테고리는 리액트 처리기 직접 호출 추가. 목록에 '지난 진단 복사'.
+ * v17: 카테고리 아래 칸을 칸 전체 글자로 찾기, 링크 창 '확인' 단추를 창 전체에서 찾아 누르기(12/10 진단).
  * 크롬(서울 아이디)용 북마크릿: 북마크 주소칸에 아래 한 줄 → 크롬 주소창에 북마크 이름 입력 후 눌러 실행.
  *   javascript:fetch('https://raw.githubusercontent.com/min123172317-max/blog-images/main/tools/naver_paste.js?t='+Date.now()).then(r=>r.text()).then(t=>{(0,eval)(t)}).catch(e=>alert('불러오기 실패: '+e));void 0
  */
@@ -46,7 +47,7 @@
   var RAW = 'https://raw.githubusercontent.com/' + REPO + '/main/';
   var API = 'https://api.github.com/repos/' + REPO + '/contents/?ref=main';
   var LIST_MAX = 8;
-  var VER = 'v16';
+  var VER = 'v17';
   var REP_UPLOAD = false;  // v16: 끔. 대표 사진에서 본문을 나눠 붙이면 커서가 형광펜을 이어받아 번짐(12/9·12/10 위례) → 통째 붙여넣고, 네이버가 사진을 스스로 다시 올린 뒤 대표 지정
   var REP_RE = /\/00\.(jpe?g|png|webp)(\?|$)/i;
 
@@ -1037,7 +1038,11 @@
     var inp = function () { var r = null; allDocs().forEach(function (doc) { doc.querySelectorAll('input').forEach(function (i) { if (!r && vis(i) && !i.closest('#ms-paste-box') && /url|주소|링크|http/i.test((i.placeholder || '') + ' ' + String(i.className))) r = i; }); }); return r; };
     var how = await pressUntil(btn, function () { return !!inp(); }, '링크창', 8);
     if (!how) { log.push('링크창 안 열림'); return ''; }
-    var i = inp(), pop = i.closest('[class*="popup"], [role="dialog"]') || i.parentElement.parentElement.parentElement;
+    var i = inp(), pop = i.parentElement;
+    // v17: 12/10 진단 '확인단추 없음' — 너무 안쪽 상자에서 찾았음 → 확인 단추가 들어 있는 조상까지 올라감
+    for (var up = 0; up < 10 && pop && pop.parentElement; up++, pop = pop.parentElement) {
+      if (Array.prototype.some.call(pop.querySelectorAll('button'), function (b) { return /^확인$/.test(txt(b)); })) break;
+    }
     log.push('링크창: ' + brief2(i));
     try { i.focus(); } catch (e) {}
     setNative(i, url);
@@ -1266,9 +1271,19 @@
   }
   function catNameSet() { var o = {}; (ctx.cats || []).forEach(function (c) { o[ncat(c.name)] = 1; }); ['부동산인사이트', '내집마련실전기', '정책대출세금', '지역단지분석', '시장신호읽기'].forEach(function (k) { o[k] = 1; }); return o; }
   function catBtn() { var p = findPanel(); if (!p) return null; var r = rowOf(p, /^카테고리$/); return r ? r.querySelector('button, [role="button"], [role="combobox"], [aria-haspopup]') : null; }
+  // v17: 12/10 진단 — 목록은 열리는데 아래 칸(ㄴ 지역 단지 분석 등)은 글자가 여러 조각이라 못 읽고 위 칸 3개만 봄
+  //      → 칸 전체 글자(textContent)로 비교하고, 같은 글자를 가진 것 중 가장 안쪽 칸만 씀
   function catItems(btn) {
     var names = catNameSet(), out = [];
-    allDocs().forEach(function (d) { leaves(d, /\S/).forEach(function (n) { if (vis(n) && !(btn && btn.contains(n)) && names[ncat(txt(n))]) out.push(n); }); });
+    allDocs().forEach(function (d) {
+      d.querySelectorAll('li, a, button, label, span, div, p, strong, em, [role="option"]').forEach(function (n) {
+        if (btn && (btn.contains(n) || n.contains(btn)) || n.closest('#ms-paste-box')) return;
+        var k = ncat(n.textContent);
+        if (!k || k.length > 12 || !names[k] || !vis(n)) return;
+        for (var i = 0; i < n.children.length; i++) if (ncat(n.children[i].textContent) === k) return;  // 더 안쪽에 같은 글자 칸이 있으면 그쪽
+        out.push(n);
+      });
+    });
     return out;
   }
   async function setCategory(name) {
@@ -1287,7 +1302,7 @@
       pd('열기 ' + OPEN_WAYS[i][0] + ': 이름 ' + base + '→' + catItems(btn).length + ' 칸수 ' + n0 + '→' + (findPanel() || panel).querySelectorAll('*').length + ' expanded=' + b1.getAttribute('aria-expanded') + ' cls=' + String(b1.className).slice(0, 40));
     }
     if (!opened) return '❌ 목록이 안 열림';
-    var its = catItems(btn).filter(function (n) { return ncat(txt(n)) === ncat(name); });
+    var its = catItems(btn).filter(function (n) { return ncat(n.textContent) === ncat(name); });
     pd('목록 열림(' + opened + ') 보이는 이름: ' + catItems(btn).map(txt).join('/') + ' · 고를 칸: ' + its.map(brief2).join(','));
     if (!its.length) return '❌ 목록에 "' + name + '" 없음';
     var it = its[its.length - 1];
