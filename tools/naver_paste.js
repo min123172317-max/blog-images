@@ -38,6 +38,9 @@
  * v16: 형광펜 번짐이 v15에도 그대로 → 대표 사진에서 나눠 붙이기를 끔(본문 통째, 네이버가 사진을 다시 올리면 그 사진을 대표로).
  *      관련 글은 '함께 읽으면' 줄까지 → 카드 → 유의사항, 나누는 곳 끝에 빈칸(\u00A0). 카테고리는 리액트 처리기 직접 호출 추가. 목록에 '지난 진단 복사'.
  * v17: 카테고리 아래 칸을 칸 전체 글자로 찾기, 링크 창 '확인' 단추를 창 전체에서 찾아 누르기(12/10 진단).
+ * v23: 카테고리 아래 칸(ㄴ 지역 단지 분석 등)은 이름 옆 숨은 글자('하위 카테고리'·글 수)와 섞여 '글자=이름'이 안 맞던 것으로 봄 →
+ *      끝/앞이 이름이면 인정, aria-label·title·카테고리 번호(12)로도 찾기. label→input→줄 순으로 7가지 누르기, 목록이 닫히면 다시 열기.
+ *      진단에 '목록 열림 새 칸'(속성·::before·보임)과 '지역 단지 든 칸' HTML. 카테고리 칸이 '…> 지역 단지 분석'이어도 ✅.
  * 크롬(서울 아이디)용 북마크릿: 북마크 주소칸에 아래 한 줄 → 크롬 주소창에 북마크 이름 입력 후 눌러 실행.
  *   javascript:fetch('https://raw.githubusercontent.com/min123172317-max/blog-images/main/tools/naver_paste.js?t='+Date.now()).then(r=>r.text()).then(t=>{(0,eval)(t)}).catch(e=>alert('불러오기 실패: '+e));void 0
  */
@@ -47,7 +50,7 @@
   var RAW = 'https://raw.githubusercontent.com/' + REPO + '/main/';
   var API = 'https://api.github.com/repos/' + REPO + '/contents/?ref=main';
   var LIST_MAX = 8;
-  var VER = 'v22';
+  var VER = 'v23';
   var REP_UPLOAD = false;  // B안 스위치(나눠 붙이기 + 앞부분 끝 줄바꿈 없는 빈칸). 기본은 끔
   var REP_REPLACE = true;  // v18 A안: 통째 붙인 뒤 첫 사진 칸 선택 → 위 도구줄 '교체' → 파일칸에 00.jpg → 그 자리에서 네이버 사진 → '대표'. 형광펜에 손대지 않음
   var REP_UPLOAD_NOTE = '';  // v16: 끔. 대표 사진에서 본문을 나눠 붙이면 커서가 형광펜을 이어받아 번짐(12/9·12/10 위례) → 통째 붙여넣고, 네이버가 사진을 스스로 다시 올린 뒤 대표 지정
@@ -1468,20 +1471,89 @@
     return '';
   }
   function catNameSet() { var o = {}; (ctx.cats || []).forEach(function (c) { o[ncat(c.name)] = 1; }); ['부동산인사이트', '내집마련실전기', '정책대출세금', '지역단지분석', '시장신호읽기'].forEach(function (k) { o[k] = 1; }); return o; }
+  // 카테고리 번호(네이버 API, 못 받으면 12/10 확인 값)
+  var CAT_NO = { '부동산인사이트': '1', '내집마련실전기': '8', '정책대출세금': '9', '지역단지분석': '12', '시장신호읽기': '13', '여행': '6', '생활경제시사': '7', '책소개': '15' };
+  function catNo(name) { var k = ncat(name), c = (ctx.cats || []).filter(function (x) { return ncat(x.name) === k; })[0]; return c ? String(c.no) : (CAT_NO[k] || ''); }
   function catBtn() { var p = findPanel(); if (!p) return null; var r = rowOf(p, /^카테고리$/); return r ? r.querySelector('button, [role="button"], [role="combobox"], [aria-haspopup]') : null; }
-  // v17: 12/10 진단 — 목록은 열리는데 아래 칸(ㄴ 지역 단지 분석 등)은 글자가 여러 조각이라 못 읽고 위 칸 3개만 봄
-  //      → 칸 전체 글자(textContent)로 비교하고, 같은 글자를 가진 것 중 가장 안쪽 칸만 씀
+  // v23: 카테고리 칸 글자가 '부동산 인사이트 > 지역 단지 분석'처럼 나와도 맞음으로 봄(끝이 같으면)
+  function catIs(s, name) { var a = ncat(s), b = ncat(name); return !!b && (a === b || (a.length > b.length && a.slice(-b.length) === b)); }
+  // v23: 12/10 v17 진단 — 위 칸 3개만 읽힘. 아래 칸은 이름 옆에 숨은 글자('하위 카테고리' 같은 화면읽기 글자·글 수 숫자)가
+  //      함께 들어 있어 '글자 = 이름'이 성립하지 않았을 가능성 → 글자 끝/앞이 이름이고 나머지가 짧으면 그 이름으로 봄.
+  //      aria-label·title에 이름이 있는 경우도 봄.
+  function catKey(n, names) {
+    var ss = [n.textContent, n.getAttribute && n.getAttribute('aria-label'), n.getAttribute && n.getAttribute('title')];
+    var best = '';
+    ss.forEach(function (s) {
+      var k = ncat(s).replace(/\d+$/, ''); if (!k || k.length > 22) return;
+      Object.keys(names).forEach(function (nm) {
+        if (nm.length <= best.length) return;
+        if (k === nm) { best = nm; return; }
+        var rest = k.slice(-nm.length) === nm ? k.slice(0, -nm.length) : k.slice(0, nm.length) === nm ? k.slice(nm.length) : null;
+        if (rest !== null && rest.length <= 8 && !names[rest] && !Object.keys(names).some(function (o) { return o !== nm && rest.indexOf(o) >= 0; })) best = nm;
+      });
+    });
+    return best;
+  }
   function catItems(btn) {
     var names = catNameSet(), out = [];
     allDocs().forEach(function (d) {
-      d.querySelectorAll('li, a, button, label, span, div, p, strong, em, [role="option"]').forEach(function (n) {
+      d.querySelectorAll('li, a, button, label, span, div, p, strong, em, input, [role="option"], [role="menuitem"], [role="radio"]').forEach(function (n) {
         if (btn && (btn.contains(n) || n.contains(btn)) || n.closest('#ms-paste-box')) return;
-        var k = ncat(n.textContent);
-        if (!k || k.length > 12 || !names[k] || !vis(n)) return;
-        for (var i = 0; i < n.children.length; i++) if (ncat(n.children[i].textContent) === k) return;  // 더 안쪽에 같은 글자 칸이 있으면 그쪽
+        var k = catKey(n, names);
+        if (!k) return;
+        if (!vis(n) && !(n.tagName === 'INPUT' && vis(n.closest('li, label') || n.parentElement))) return;
+        for (var i = 0; i < n.children.length; i++) if (catKey(n.children[i], names) === k) return;  // 더 안쪽에 같은 이름 칸이 있으면 그쪽
+        n._msCat = k;
         out.push(n);
       });
     });
+    return out;
+  }
+  // v23 진단: 목록이 열리며 새로 생긴 칸을 전부 적음(아래 칸이 어떻게 생겼는지 보려고)
+  function snapAll() { var s = new Set(); allDocs().forEach(function (d) { d.querySelectorAll('*').forEach(function (n) { s.add(n); }); }); return s; }
+  function attrBrief(n) {
+    var a = [];
+    for (var i = 0; i < n.attributes.length; i++) { var at = n.attributes[i]; if (/^(aria-|data-|title|role|value|for|id|type|name|tabindex)/.test(at.name)) a.push(at.name + '=' + String(at.value).slice(0, 20)); }
+    var own = ''; n.childNodes.forEach(function (c) { if (c.nodeType === 3) own += c.textContent; });
+    var cs = n.ownerDocument.defaultView.getComputedStyle(n), bef = '';
+    try { bef = n.ownerDocument.defaultView.getComputedStyle(n, '::before').content; if (bef === 'none' || bef === 'normal') bef = ''; } catch (e) {}
+    return n.tagName.toLowerCase() + '.' + String(n.className && n.className.baseVal == null ? n.className : '').replace(/\s+/g, '.').slice(0, 40) + (a.length ? '[' + a.join(' ') + ']' : '') + (own.trim() ? '"' + own.trim().slice(0, 20) + '"' : '') + (bef ? ' ::before=' + bef.slice(0, 12) : '') + (vis(n) ? '' : ' (안보임)') + (cs.pointerEvents === 'none' ? ' (누름막힘)' : '');
+  }
+  function diagNew(before, label) {
+    var fresh = [];
+    allDocs().forEach(function (d) { d.querySelectorAll('*').forEach(function (n) { if (!before.has(n) && !n.closest('#ms-paste-box')) fresh.push(n); }); });
+    pd(label + ' 새 칸 ' + fresh.length + '개');
+    fresh.slice(0, 70).forEach(function (n, i) { pd('  ' + i + ') ' + attrBrief(n)); });
+    if (fresh[0]) pd('  첫 칸 HTML: ' + (fresh[0].outerHTML || '').replace(/\s+/g, ' ').slice(0, 600));
+    // '지역' 글자가 든 가장 안쪽 칸들(새 칸이 아니어도)
+    var hits = [];
+    allDocs().forEach(function (d) { d.querySelectorAll('*').forEach(function (n) { if (n.closest('#ms-paste-box')) return; if (/지역\s*단지/.test(n.textContent) && !Array.prototype.some.call(n.children, function (c) { return /지역\s*단지/.test(c.textContent); })) hits.push(n); }); });
+    pd('  "지역 단지" 든 칸 ' + hits.length + '개: ' + hits.slice(0, 4).map(function (n) { var li = n.closest('li, [role="option"], label') || n.parentElement; return attrBrief(n) + ' ← ' + (li.outerHTML || '').replace(/\s+/g, ' ').slice(0, 300); }).join(' || '));
+  }
+  // 고를 칸 후보: 이름으로 찾은 칸 + 카테고리 번호가 든 칸(input value·data-*·id·for)
+  function catTargets(btn, name) {
+    var k = ncat(name), no = catNo(name), out = [];
+    function add(n) { if (n && out.indexOf(n) < 0) out.push(n); }
+    var its = catItems(btn).filter(function (n) { return n._msCat === k; });
+    its.forEach(function (it) {
+      var row = it.closest('li, [role="option"], [role="menuitem"], [role="radio"]') || it.parentElement;
+      var lab = it.closest('label') || (row && row.querySelector('label'));
+      var inp = (lab && lab.htmlFor && lab.ownerDocument.getElementById(lab.htmlFor)) || (row && row.querySelector('input[type="radio"], input[type="checkbox"], input'));
+      add(lab); add(inp); add(it.closest('button, a, [role="option"], [role="menuitem"], [role="radio"]')); add(row); add(it);
+    });
+    if (no) {
+      allDocs().forEach(function (d) {
+        d.querySelectorAll('input, li, label, button, a, [role="option"], span, div').forEach(function (n) {
+          if (btn && (btn.contains(n) || n.contains(btn)) || n.closest('#ms-paste-box') || !n.closest('ul, ol, [role="listbox"], [role="menu"], [class*="list"], [class*="option"], [class*="layer"]')) return;
+          for (var i = 0; i < n.attributes.length; i++) {
+            var at = n.attributes[i];
+            if (!/^(value|data-|id$|for$)/.test(at.name)) continue;
+            var hitNo = (at.name === 'value' && n.tagName === 'INPUT' && at.value === no) || (/cat|categ|no$/i.test(at.name) && at.value === no) || (new RegExp('(^|[^0-9])' + no + '$').test(at.value) && /cat|categ/i.test(at.name + at.value));
+            if (hitNo) { add(n.tagName === 'INPUT' && n.id ? (n.ownerDocument.querySelector('label[for="' + n.id + '"]') || n) : n); add(n); return; }
+          }
+        });
+      });
+    }
     return out;
   }
   async function setCategory(name) {
@@ -1489,35 +1561,56 @@
     var btn = catBtn();
     if (!btn) { pd('카테고리 줄 못 찾음'); return '❌ 카테고리 칸 못 찾음'; }
     pd('카테고리 칸: ' + brief2(btn) + ' aria-expanded=' + btn.getAttribute('aria-expanded'));
-    var cur = function () { var b = catBtn() || btn; return ncat(txt(b)); };
-    if (cur() === ncat(name)) return '✅ 이미 ' + name;
-    var base = catItems(btn).length, opened = '';
+    var cur = function () { var b = catBtn() || btn; return txt(b); };
+    var done = function () { return catIs(cur(), name); };
+    if (done()) return '✅ 이미 ' + name;
+    var isOpen = function () { var b = catBtn() || btn; return b.getAttribute('aria-expanded') === 'true' || catItems(btn).length > base; };
+    var base = catItems(btn).length, opened = '', before = snapAll();
     for (var i = 0; i < OPEN_WAYS.length && !opened; i++) {
       var b0 = catBtn() || btn, n0 = (findPanel() || panel).querySelectorAll('*').length;
       try { OPEN_WAYS[i][1](b0); } catch (e) { pd('열기 ' + OPEN_WAYS[i][0] + ' 오류'); continue; }
-      for (var k = 0; k < 5 && !opened; k++) { await sleep(200); if (catItems(btn).length > base) opened = OPEN_WAYS[i][0]; }
+      for (var k = 0; k < 5 && !opened; k++) { await sleep(200); if (isOpen()) opened = OPEN_WAYS[i][0]; }
       var b1 = catBtn() || btn;
-      pd('열기 ' + OPEN_WAYS[i][0] + ': 이름 ' + base + '→' + catItems(btn).length + ' 칸수 ' + n0 + '→' + (findPanel() || panel).querySelectorAll('*').length + ' expanded=' + b1.getAttribute('aria-expanded') + ' cls=' + String(b1.className).slice(0, 40));
+      pd('열기 ' + OPEN_WAYS[i][0] + ': 이름 ' + base + '→' + catItems(btn).length + ' 칸수 ' + n0 + '→' + (findPanel() || panel).querySelectorAll('*').length + ' expanded=' + b1.getAttribute('aria-expanded'));
     }
     if (!opened) return '❌ 목록이 안 열림';
-    var its = catItems(btn).filter(function (n) { return ncat(n.textContent) === ncat(name); });
-    pd('목록 열림(' + opened + ') 보이는 이름: ' + catItems(btn).map(txt).join('/') + ' · 고를 칸: ' + its.map(brief2).join(','));
-    if (!its.length) return '❌ 목록에 "' + name + '" 없음';
-    var it = its[its.length - 1];
-    pd('고를 칸 모양: ' + brief(it.closest('li') || it.parentElement));
-    // v16: 리액트 처리기를 직접 부르기 → 안쪽 동그라미(input) → 누르기 흉내
-    var rx = await reactPress(it, function () { return cur() === ncat(name); });
-    if (rx) return '✅ ' + name + '(' + opened + '→' + rx + ')';
-    var rin = (it.closest('li') || it.parentElement).querySelector('input');
-    if (rin) { try { rin.click(); } catch (e) {} await sleep(500); if (cur() === ncat(name)) return '✅ ' + name + '(' + opened + '→input)'; pd('input 눌러도 지금 ' + cur()); }
-    var targets = [it.closest('li, [role="option"], button, label, a'), it].filter(Boolean);
-    for (var t = 0; t < targets.length; t++) {
-      for (var m = 0; m < 4; m++) {
-        try { OPEN_WAYS[m][1](targets[t]); } catch (e) {}
-        for (var q = 0; q < 4; q++) { await sleep(200); if (cur() === ncat(name)) return '✅ ' + name + '(' + opened + '→' + OPEN_WAYS[m][0] + ')'; }
-        if (!targets[t].isConnected) break;
+    await sleep(300);
+    diagNew(before, '목록 열림(' + opened + ')');
+    var openWay = OPEN_WAYS.filter(function (w) { return w[0] === opened; })[0];
+    async function reopen() {
+      if (isOpen() && catTargets(btn, name).length) return true;
+      try { openWay[1](catBtn() || btn); } catch (e) {}
+      for (var q = 0; q < 6; q++) { await sleep(200); if (isOpen()) return true; }
+      return false;
+    }
+    var first = catTargets(btn, name);
+    pd('보이는 이름: ' + catItems(btn).map(function (n) { return n._msCat; }).join('/') + ' · 고를 칸 ' + first.length + '개: ' + first.map(brief2).join(' , '));
+    if (!first.length) return '❌ 목록에 "' + name + '" 못 찾음(진단 복사 보내 주세요)';
+    // 누르는 방식(차례로). 목록이 닫혔으면 다시 열고 칸을 새로 찾음
+    var WAYS = [
+      ['click', function (el) { el.click(); }],
+      ['mouseup', OPEN_WAYS[1][1]],
+      ['mousedown', OPEN_WAYS[0][1]],
+      ['포인터전부', function (el) { clickEl(el); }],
+      ['Enter', OPEN_WAYS[4][1]],
+      ['Space', OPEN_WAYS[5][1]],
+      ['터치', OPEN_WAYS[7][1]]
+    ];
+    var tried = 0;
+    for (var t = 0; t < first.length && t < 6; t++) {
+      for (var m = 0; m < WAYS.length; m++) {
+        if (!(await reopen())) { pd('다시 열기 실패'); break; }
+        var tg = catTargets(btn, name)[t]; if (!tg) break;
+        tried++;
+        try { WAYS[m][1](tg); } catch (e) { pd('누르기 ' + WAYS[m][0] + ' 오류'); continue; }
+        for (var q = 0; q < 4; q++) { await sleep(200); if (done()) return '✅ ' + name + '(' + opened + '→' + brief2(tg).slice(0, 30) + ' ' + WAYS[m][0] + ')'; }
+      }
+      if (await reopen()) {
+        var tg2 = catTargets(btn, name)[t];
+        if (tg2) { var rx = await reactPress(tg2, done); if (rx) return '✅ ' + name + '(' + opened + '→' + rx + ')'; }
       }
     }
+    pd('누른 횟수 ' + tried + ', 지금 칸 글자: ' + cur());
     return '❌ "' + name + '" 눌러도 안 바뀜(지금 ' + cur() + ')';
   }
   function setNative(el, v) {
@@ -1671,7 +1764,7 @@
   }
   function judge(st, opt, post) {
     var out = [];
-    if (opt.cat) out.push((ncat(st.cat) === ncat(opt.cat) ? '✅' : '❌') + ' 카테고리 ' + st.cat);
+    if (opt.cat) out.push((catIs(st.cat, opt.cat) ? '✅' : '❌') + ' 카테고리 ' + st.cat);
     if (opt.when) { var w = opt.when; out.push((st.rsv && sameDay(st.date, w) && st.h === w.h && st.m === w.m ? '✅' : '❌') + ' 예약 ' + (st.rsv ? st.date + ' ' + pad2(st.h) + ':' + pad2(st.m) : '안 됨(현재)')); }
     if (opt.tagField && post.tags.length) out.push((st.tags >= post.tags.length ? '✅' : '❌') + ' 태그 ' + st.tags + '/' + post.tags.length);
     return out;
