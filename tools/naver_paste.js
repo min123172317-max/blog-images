@@ -47,7 +47,7 @@
   var RAW = 'https://raw.githubusercontent.com/' + REPO + '/main/';
   var API = 'https://api.github.com/repos/' + REPO + '/contents/?ref=main';
   var LIST_MAX = 8;
-  var VER = 'v20';
+  var VER = 'v21';
   var REP_UPLOAD = false;  // B안 스위치(나눠 붙이기 + 앞부분 끝 줄바꿈 없는 빈칸). 기본은 끔
   var REP_REPLACE = true;  // v18 A안: 통째 붙인 뒤 첫 사진 칸 선택 → 위 도구줄 '교체' → 파일칸에 00.jpg → 그 자리에서 네이버 사진 → '대표'. 형광펜에 손대지 않음
   var REP_UPLOAD_NOTE = '';  // v16: 끔. 대표 사진에서 본문을 나눠 붙이면 커서가 형광펜을 이어받아 번짐(12/9·12/10 위례) → 통째 붙여넣고, 네이버가 사진을 스스로 다시 올린 뒤 대표 지정
@@ -973,7 +973,7 @@
   // v19: v18은 '교체' 글자만 딱 맞는 단추를 찾아 놓침(12/10 위례: 도구줄에 보이는데 '단추 못 찾음') → 글자에 '교체'가 들어가기만 해도,
   // 그래도 없으면 '크기' 단추 바로 앞 단추(캡처상 '교체 | 크기' 순서)를 씁니다
   function replaceBtns() {
-    var out = [], push = function (b) { b = b.closest('button, a, [role="button"], label') || b; if (out.indexOf(b) < 0 && !b.closest('#ms-paste-box') && vis(b)) out.push(b); };
+    var out = [], push = function (b) { var inner = /^(LI|SPAN|DIV)$/.test(b.tagName) ? b.querySelector('button, a, [role="button"], label') : null; b = inner || b.closest('button, a, [role="button"], label') || b; if (out.indexOf(b) < 0 && !b.closest('#ms-paste-box') && vis(b)) out.push(b); };
     allDocs().forEach(function (doc) {
       doc.querySelectorAll('button, a, [role="button"], label, li, span').forEach(function (b) {
         if (b.closest('#ms-paste-box') || b.closest('.se-content') || !vis(b)) return;
@@ -1008,7 +1008,8 @@
       doc.querySelectorAll('button, a, [role="button"], [role="menuitem"], li, label').forEach(function (b) {
         if (r || b.closest('#ms-paste-box') || b.closest('.se-content') || !vis(b)) return;
         var t = nz(txt(b));
-        if (t.length <= 10 && /^(내PC|PC|내컴퓨터|사진|사진첨부|사진업로드|파일|파일선택|업로드|기기에서)/.test(t)) r = b;
+        if (/se-image-toolbar-button|se-toolbar-item/.test(String(b.className)) || b.closest('.se-toolbar')) return;
+        if (t.length <= 10 && /^(내PC|PC|내컴퓨터|파일선택|업로드|기기에서)/.test(t)) r = b;
       });
     });
     return r && (r.querySelector('button, a, [role="button"], [role="menuitem"], label') || r);
@@ -1092,10 +1093,24 @@
     if (Math.abs(gap) === 2) log.push('제자리: 사진 앞뒤 빈 줄 1개 생겼을 수 있음');
     return { how: '제자리 붙여넣기', img: im, added: false };
   }
+  async function deleteImg(d, im, log) {
+    var oc = compOf(im);
+    quietDialogs();
+    await selectImg(d, im, []);
+    var del = oc.querySelector('.se-image-delete-button, button[class*="delete"]');
+    if (!del) { log.push('사진지움: 삭제 단추 없음'); return false; }
+    var tries = [function () { clickEl(del); }, function () { del.click(); }, function () { touchTap(del); }];  // 글자가 지워질 수 있는 키 입력은 쓰지 않음
+    for (var i = 0; i < tries.length && oc.isConnected; i++) {
+      try { tries[i](); } catch (e) {}
+      for (var k = 0; k < 6 && oc.isConnected; k++) await sleep(250);
+      if (!oc.isConnected) { log.push('사진지움=' + i); break; }
+    }
+    return !oc.isConnected;
+  }
   async function replaceRep(d, repImg, idx, fileP, log) {
     var file = null;
     try { file = await fileP; } catch (e) { log.push('교체: 00.jpg 받기 실패 ' + e.message); return null; }
-    var n0 = contentImgs(d).length, inputs0 = fileInputs();
+    var imgsStart = contentImgs(d), n0 = imgsStart.length, inputs0 = fileInputs();
     var btns = await selectImg(d, nthImg(d, idx) || repImg, log);
     if (!btns.length) { log.push('교체: 단추 못 찾음(위 도구줄: ' + toolbarDiag() + ')'); return null; }
     log.push('교체단추: ' + brief2(btns[0]));
@@ -1107,9 +1122,16 @@
         for (var k = 0; k < 10 && !trap.inp; k++) await sleep(200);
         how = pushes[q][0];
       }
+      for (var bi = 1; bi < btns.length && bi < 3 && !trap.inp; bi++) { clickEl(btns[bi]); for (var k4 = 0; k4 < 8 && !trap.inp; k4++) await sleep(200); }
       if (!trap.inp) {
         var mi = replaceMenuItem();
         if (mi) { log.push('교체메뉴: ' + brief2(mi)); clickEl(mi); for (var k2 = 0; k2 < 10 && !trap.inp; k2++) await sleep(200); if (!trap.inp) { try { mi.click(); } catch (e) {} for (var k3 = 0; k3 < 10 && !trap.inp; k3++) await sleep(200); } how += '→메뉴'; }
+      }
+      if (!trap.inp) {  // v21: 12/10 실측 — 사진이 선택된 채 위 '사진 추가'를 누르면 그 사진 바로 뒤에 네이버 사진이 들어감 → 뒤에 옛 사진 지움
+        await selectImg(d, nthImg(d, idx) || repImg, []);
+        var addB = null;
+        allDocs().forEach(function (doc) { doc.querySelectorAll('button.se-image-toolbar-button').forEach(function (b) { if (!addB && vis(b) && !b.closest('#ms-paste-box')) addB = b; }); });
+        if (addB) { clickEl(addB); for (var k5 = 0; k5 < 10 && !trap.inp; k5++) await sleep(200); if (!trap.inp) { try { addB.click(); } catch (e) {} for (var k6 = 0; k6 < 10 && !trap.inp; k6++) await sleep(200); } how += '→사진추가'; }
       }
       inp = trap.inp;
       if (inp) how += '→' + trap.how;
@@ -1123,22 +1145,29 @@
     var iw = inp.ownerDocument.defaultView;
     inp.dispatchEvent(new iw.Event('input', { bubbles: true }));
     inp.dispatchEvent(new iw.Event('change', { bubbles: true }));
-    // 그 자리(같은 순번) 사진이 네이버 주소가 될 때까지 최대 30초
-    var got = null;
+    // 그 자리(같은 순번) 사진이 네이버 주소가 되거나, 새로 붙은 사진이 네이버 주소가 될 때까지 최대 30초
+    var got = null, oldImg = nthImg(d, idx) || repImg, imgs0 = imgsStart;
     for (var r = 0; r < 60; r++) {
       await sleep(500);
       var cur = nthImg(d, idx);
       if (cur && hostOf(imgSrc(cur)) === '네이버') { got = cur; break; }
+      var nw = contentImgs(d).filter(function (x) { return imgs0.indexOf(x) < 0 && hostOf(imgSrc(x)) === '네이버'; })[0];
+      if (nw && oldImg && oldImg.isConnected && hostOf(imgSrc(oldImg)) !== '네이버') { got = nw; break; }
       if (r % 4 === 0) say('⏳ 대표 사진 교체 중… (' + Math.round(r / 2) + '초, 지금 ' + (cur ? hostOf(imgSrc(cur)) : '없음') + ')');
     }
     if (!got) { log.push('교체: 30초 안에 네이버 주소 안 됨(지금 ' + (nthImg(d, idx) ? hostOf(imgSrc(nthImg(d, idx))) : '없음') + ', 사진 ' + n0 + '→' + contentImgs(d).length + '장)'); return null; }
-    if (contentImgs(d).length > n0) log.push('교체: 사진 수 ' + n0 + '→' + contentImgs(d).length + '(교체가 아니라 추가됐을 수 있음)');
+    if (contentImgs(d).length > n0 && oldImg && oldImg.isConnected && oldImg !== got) {
+      var gone = await deleteImg(d, oldImg, log);
+      log.push('교체: 새 사진 추가됨 → 옛 깃허브 사진 ' + (gone ? '지움' : '못 지움'));
+      return { how: how + (gone ? '+옛사진지움' : ''), img: got, added: !gone };
+    }
     return { how: how, img: got, added: contentImgs(d).length > n0 };
   }
   // 대표 버튼: 사진을 고른 뒤 '대표' 글자·aria·rep 이름의 단추를 찾습니다(이미 대표면 누르지 않음: 눌러서 꺼지는 것 방지)
   function isRep(comp) {
     if (!comp) return false;
     if (/is-rep|is-represent|rep-on/i.test(String(comp.className))) return true;
+    if (comp.querySelector('.se-set-rep-image-button.se-is-selected')) return true;
     return !!comp.querySelector('[class*="is-rep"], [class*="represent"][class*="on"], [class*="rep"][class*="selected"], [class*="rep"][aria-pressed="true"], [class*="rep"][class*="active"]');
   }
   function repButtons(root) {
@@ -1163,7 +1192,7 @@
     clickEl(im); try { im.click(); } catch (e) {}
     await sleep(600);
     var bs = repButtons(comp);
-    if (!bs.length) bs = repButtons(d).filter(function (b) { return visible(b); });
+    if (!bs.length) bs = repButtons(d).filter(function (b) { return visible(b) && !/se-is-selected/.test(String(b.className)); });
     if (!bs.length) {
       var all = Array.prototype.slice.call(comp.querySelectorAll('button')).map(function (b) { return (txt(b) || '') + '.' + String(b.className).slice(0, 25); });
       log.push('사진칸 단추: ' + (all.join(',') || '없음') + ' / 칸: ' + brief(comp));
