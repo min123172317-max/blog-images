@@ -47,7 +47,7 @@
   var RAW = 'https://raw.githubusercontent.com/' + REPO + '/main/';
   var API = 'https://api.github.com/repos/' + REPO + '/contents/?ref=main';
   var LIST_MAX = 8;
-  var VER = 'v19';
+  var VER = 'v20';
   var REP_UPLOAD = false;  // B안 스위치(나눠 붙이기 + 앞부분 끝 줄바꿈 없는 빈칸). 기본은 끔
   var REP_REPLACE = true;  // v18 A안: 통째 붙인 뒤 첫 사진 칸 선택 → 위 도구줄 '교체' → 파일칸에 00.jpg → 그 자리에서 네이버 사진 → '대표'. 형광펜에 손대지 않음
   var REP_UPLOAD_NOTE = '';  // v16: 끔. 대표 사진에서 본문을 나눠 붙이면 커서가 형광펜을 이어받아 번짐(12/9·12/10 위례) → 통째 붙여넣고, 네이버가 사진을 스스로 다시 올린 뒤 대표 지정
@@ -1035,18 +1035,68 @@
   }
   function fileInputs() { var a = []; allDocs().forEach(function (x) { x.querySelectorAll('input[type="file"]').forEach(function (i) { a.push(i); }); }); return a; }
   function nthImg(d, idx) { return contentImgs(d).filter(function (x) { return !x.closest('[class*="oglink"]'); })[idx] || null; }
+  // v20: 사진 고르기. v19는 사진을 눌러도 선택이 안 돼 위 도구줄이 글자용(굵게·밑줄)이었음 → 여러 방식으로 눌러 '교체'가 뜰 때까지
+  function mouseAt(el, types) {
+    var w = el.ownerDocument.defaultView, r = el.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + Math.min(r.height / 2, 80);
+    types.forEach(function (t) { try { var E = /^pointer/.test(t) && w.PointerEvent ? w.PointerEvent : w.MouseEvent; el.dispatchEvent(new E(t, { bubbles: true, cancelable: true, view: w, clientX: x, clientY: y, screenX: x, screenY: y, button: 0, buttons: /down/.test(t) ? 1 : 0, detail: 1, pointerType: 'mouse', isPrimary: true })); } catch (e) {} });
+  }
+  async function selectImg(d, im, log) {
+    if (!im) return [];
+    var comp = compOf(im);
+    try { comp.scrollIntoView({ block: 'center' }); } catch (e) {}
+    await sleep(300);
+    var hit = function () { var w = d.defaultView, r = im.getBoundingClientRect(); var e = d.elementFromPoint(r.left + r.width / 2, r.top + Math.min(r.height / 2, 80)); return e && comp.contains(e) ? e : im; };
+    var ways = [
+      ['가운데', function () { mouseAt(hit(), ['pointerdown', 'mousedown', 'pointerup', 'mouseup', 'click']); }],
+      ['터치', function () { touchTap(hit()); mouseAt(hit(), ['mousedown', 'mouseup', 'click']); }],
+      ['사진틀', function () { var m = comp.querySelector('.se-module-image, .se-section-image, .se-component-content') || comp; mouseAt(m, ['pointerdown', 'mousedown', 'pointerup', 'mouseup', 'click']); }],
+      ['click', function () { hit().click(); }],
+      ['칸', function () { mouseAt(comp, ['pointerdown', 'mousedown', 'pointerup', 'mouseup', 'click']); comp.click(); }]
+    ];
+    for (var i = 0; i < ways.length; i++) {
+      try { ways[i][1](); } catch (e) {}
+      for (var k = 0; k < 4; k++) { await sleep(250); var b = replaceBtns(); if (b.length) { log.push('사진선택=' + ways[i][0]); return b; } }
+    }
+    log.push('사진선택 안 됨(눌린 곳 ' + brief2(hit()) + ', 칸 ' + String(comp.className).slice(0, 50) + ')');
+    return [];
+  }
+  // v20 마지막 수단: 교체 단추 없이 '사진 바로 위 문장 끝'에 커서 → 00.jpg 파일 붙여넣기(v12에서 올리기·대표 ✅) → 깃허브 사진 칸 '사진 삭제'
+  // 글자를 붙여넣지 않으므로 형광펜 번짐 없음
+  function textParas(comp) { return comp ? Array.prototype.slice.call(comp.querySelectorAll('.se-text-paragraph')) : []; }
+  async function uploadInPlace(d, oldImg, idx, fileP, log) {
+    var file = null;
+    try { file = await fileP; } catch (e) { log.push('제자리: 00.jpg 받기 실패 ' + e.message); return null; }
+    var oc = compOf(oldImg), cs = Array.prototype.slice.call(d.querySelectorAll('.se-content .se-component')), oi = cs.indexOf(oc);
+    var prev = null, atEnd = true;
+    for (var i = oi - 1; i >= 0 && !prev; i--) { var ps = textParas(cs[i]); if (ps.length) prev = ps[ps.length - 1]; else if (/se-image|se-oglink|se-horizontalLine|se-table/.test(String(cs[i].className))) break; }
+    if (!prev) { var nx = cs[oi + 1], ps2 = textParas(nx); if (ps2.length) { prev = ps2[0]; atEnd = false; } }
+    if (!prev) { log.push('제자리: 사진 앞뒤 문장 없음'); return null; }
+    var ed = caretInto(prev);
+    if (!atEnd) { try { var r = d.createRange(); r.selectNodeContents(prev); r.collapse(true); var sl = d.getSelection(); sl.removeAllRanges(); sl.addRange(r); } catch (e) {} }
+    var before = contentImgs(d), s0 = snap();
+    try { UPLOADS[0][1](d, ed, file); } catch (e) { log.push('제자리 붙여넣기 오류:' + e.message); return null; }
+    var im = null;
+    for (var k = 0; k < 16 && !im; k++) { await sleep(500); im = contentImgs(d).filter(function (x) { return before.indexOf(x) < 0; })[0] || null; }
+    if (!im) { log.push('제자리: 사진 안 생김' + (snap() !== s0 ? '(글 바뀜)' : '')); return null; }
+    for (var j = 0; j < 40 && hostOf(imgSrc(im)) !== '네이버'; j++) await sleep(500);
+    if (hostOf(imgSrc(im)) !== '네이버') { log.push('제자리: 20초 안에 네이버 주소 안 됨'); return null; }
+    var ni = compIndex(d, im), oi2 = compIndex(d, oldImg);
+    var gap = oi2 - ni;  // 1 = 바로 앞, 2 = 사이에 빈 줄 하나
+    log.push('제자리: 새 사진 ' + ni + '번째, 깃허브 사진 ' + oi2 + '번째');
+    if (!(gap >= 1 && gap <= 2) && !(gap <= -1 && gap >= -2)) return { how: '제자리 붙여넣기', img: im, added: true };
+    // 깃허브 사진 지우기(칸 안 '사진 삭제' 단추). 사이에 생긴 빈 줄도 지움
+    var del = oc.querySelector('.se-image-delete-button, button[class*="delete"]');
+    quietDialogs();
+    if (del) { clickEl(del); await sleep(600); if (oc.isConnected) { try { del.click(); } catch (e) {} await sleep(600); } }
+    if (oc.isConnected) { log.push('제자리: 깃허브 사진 삭제 안 됨'); return { how: '제자리 붙여넣기', img: im, added: true }; }
+    if (Math.abs(gap) === 2) log.push('제자리: 사진 앞뒤 빈 줄 1개 생겼을 수 있음');
+    return { how: '제자리 붙여넣기', img: im, added: false };
+  }
   async function replaceRep(d, repImg, idx, fileP, log) {
     var file = null;
     try { file = await fileP; } catch (e) { log.push('교체: 00.jpg 받기 실패 ' + e.message); return null; }
     var n0 = contentImgs(d).length, inputs0 = fileInputs();
-    var btns = [];
-    for (var s = 0; s < 3 && !btns.length; s++) {
-      var im = nthImg(d, idx) || repImg;
-      if (!im) break;
-      try { compOf(im).scrollIntoView({ block: 'center' }); } catch (e) {}
-      clickEl(im); if (s) { try { im.click(); } catch (e) {} }
-      for (var w0 = 0; w0 < 6 && !btns.length; w0++) { await sleep(250); btns = replaceBtns(); }
-    }
+    var btns = await selectImg(d, nthImg(d, idx) || repImg, log);
     if (!btns.length) { log.push('교체: 단추 못 찾음(위 도구줄: ' + toolbarDiag() + ')'); return null; }
     log.push('교체단추: ' + brief2(btns[0]));
     var trap = trapFile(), inp = null, how = '';
@@ -1841,8 +1891,12 @@
           step = '대표 사진 교체'; say('⏳ 첫 사진을 네이버 사진으로 교체하는 중…');
           var rp = null;
           try { rp = await replaceRep(d, repImg, post.repIdx, repFile(post), log); } catch (e) { log.push('교체 오류:' + e.message); }
-          if (rp) { repImg = rp.img; res.order = rp.added ? '❌ 사진이 하나 더 생김(첫 사진 확인)' : '✅ 사진 자리 맞음(교체)'; }
-          res.up = rp ? '✅ 대표 사진 교체됨(' + rp.how + ')' : null;
+          if (!rp) {
+            say('⏳ 교체가 안 돼 사진 자리에 00.jpg를 직접 올리는 중…');
+            try { rp = await uploadInPlace(d, nthImg(d, post.repIdx) || repImg, post.repIdx, repFile(post), log); } catch (e) { log.push('제자리 오류:' + e.message); }
+          }
+          if (rp) { repImg = rp.img; res.order = rp.added ? '❌ 사진이 하나 더 생김(첫 사진 확인)' : '✅ 사진 자리 맞음'; }
+          res.up = rp ? '✅ 대표 사진 네이버 사진으로(' + rp.how + ')' : null;
         }
         if (!res.up) res.up = repImg && hostOf(imgSrc(repImg)) === '네이버' ? '✅ 대표 사진 네이버 주소' : '❌ 대표 사진 아직 ' + (repImg ? hostOf(imgSrc(repImg)) : '없음') + ' → 대표는 손으로';
       }
@@ -2018,7 +2072,7 @@
     }
   }
 
-  if (window.__msTest) { window.__msTest({ publishPrep: publishPrep, makePost: makePost, related: related, guessCat: guessCat, ctx: ctx, showOptions: showOptions, watchReopen: watchReopen, replaceRep: replaceRep, setRep: setRep, hlDiag: hlDiag, readState: readState, pubDiag: function () { return pubDiag; } }); return; }  // 시험용(평소엔 없음)
+  if (window.__msTest) { window.__msTest({ publishPrep: publishPrep, makePost: makePost, related: related, guessCat: guessCat, ctx: ctx, showOptions: showOptions, watchReopen: watchReopen, replaceRep: replaceRep, uploadInPlace: uploadInPlace, setRep: setRep, hlDiag: hlDiag, readState: readState, pubDiag: function () { return pubDiag; } }); return; }  // 시험용(평소엔 없음)
   start();
   setTimeout(function () { done('실행됨'); }, 8000);
 })();
