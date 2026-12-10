@@ -47,7 +47,7 @@
   var RAW = 'https://raw.githubusercontent.com/' + REPO + '/main/';
   var API = 'https://api.github.com/repos/' + REPO + '/contents/?ref=main';
   var LIST_MAX = 8;
-  var VER = 'v21';
+  var VER = 'v22';
   var REP_UPLOAD = false;  // B안 스위치(나눠 붙이기 + 앞부분 끝 줄바꿈 없는 빈칸). 기본은 끔
   var REP_REPLACE = true;  // v18 A안: 통째 붙인 뒤 첫 사진 칸 선택 → 위 도구줄 '교체' → 파일칸에 00.jpg → 그 자리에서 네이버 사진 → '대표'. 형광펜에 손대지 않음
   var REP_UPLOAD_NOTE = '';  // v16: 끔. 대표 사진에서 본문을 나눠 붙이면 커서가 형광펜을 이어받아 번짐(12/9·12/10 위례) → 통째 붙여넣고, 네이버가 사진을 스스로 다시 올린 뒤 대표 지정
@@ -1700,7 +1700,7 @@
   async function publishPrep(opt, post, show) {
     pubDiag = [];
     show('<div>👆 오른쪽 위 초록 <b>발행</b>을 눌러 주세요</div><div style="font-weight:400;font-size:3.2vw;margin-top:1vw">메뉴가 열리면 카테고리·예약·태그를 맞추고 메뉴를 닫습니다.</div>');
-    for (var i = 0; i < 600 && !findPanel(); i++) { await sleep(300); if (!ui().isConnected) return ['❌ 닫기를 눌러 멈춤']; }
+    for (var i = 0; i < 600 && !findPanel(); i++) { await sleep(300); }  // v22: 상자를 닫아도 계속 기다림(닫고 발행을 눌러도 맞춤). 예전 ui() 확인은 빈 상자를 만들기만 했음
     if (!findPanel()) return ['❌ 3분 동안 발행 메뉴가 안 열림'];
     show('<div>⏳ 발행 메뉴 맞추는 중… (손대지 말아 주세요)</div>');
     await sleep(700);
@@ -1718,7 +1718,7 @@
     var end = Date.now() + 600000, wasOpen = !!findPanel(), fixed = 0;
     while (Date.now() < end) {
       await sleep(400);
-      if (!ui().isConnected) return;
+      if (!(box && box.isConnected)) return;  // v22: ui()는 닫힌 상자를 빈 상자로 다시 만들어 화면 위에 흰 칸이 남았음(12/10) → 있는지만 봄
       var open = !!findPanel();
       if (open && !wasOpen) {
         await sleep(700);
@@ -1963,7 +1963,7 @@
         var c2 = saveCount(), s2 = saveStamp();
         for (var q = 0; q < 360 && !okd; q++) {
           await sleep(500);
-          if (!ui().isConnected) throw new Error('닫기를 눌러 멈췄습니다');
+          if (!(box && box.isConnected)) return;  // 닫기 = 조용히 멈춤(빈 상자·오류 상자 안 띄움)
           var c3 = saveCount(), s3 = saveStamp();
           if ((c2 != null && c3 != null && c3 > c2) || (s3 && s3 !== s2) || savedToast()) okd = true;
         }
