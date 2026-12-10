@@ -38,6 +38,8 @@
  * v16: 형광펜 번짐이 v15에도 그대로 → 대표 사진에서 나눠 붙이기를 끔(본문 통째, 네이버가 사진을 다시 올리면 그 사진을 대표로).
  *      관련 글은 '함께 읽으면' 줄까지 → 카드 → 유의사항, 나누는 곳 끝에 빈칸(\u00A0). 카테고리는 리액트 처리기 직접 호출 추가. 목록에 '지난 진단 복사'.
  * v17: 카테고리 아래 칸을 칸 전체 글자로 찾기, 링크 창 '확인' 단추를 창 전체에서 찾아 누르기(12/10 진단).
+ * v28: 글쓰기 칸 아래 블로그 왼쪽 카테고리를 잘못 누르던 것 → 편집기 문서 안에서만 찾음. 목록 열림은 aria-expanded로 판단, mouseup 먼저.
+ *      진단 목록은 실패할 때만. 임시저장 확인 3초, 발행 셈 3초.
  * v27: 블로그에서 실행해도 안 열림(12/10) → 글 보기 화면(댓글칸)을 편집기로 착각 못 하게, 글쓰기 칸 실패 시 '뒤로 가기'(민국 꼼수, 발행 1시간 안)
  *      → '글쓰기' 단추 순. 진단은 줄마다 바로 저장(발행 뒤 끊김 방지). 임시저장 변화 없음은 ⚠️.
  * v26: 블로그 메인(PC 화면)에서 단축어 → 화면 위 '글쓰기 칸'(바깥 이동 금지)에서 글쓰기·발행 → 같은 칸에 새 글쓰기 → 글 목록 자동.
@@ -58,7 +60,7 @@
   var RAW = 'https://raw.githubusercontent.com/' + REPO + '/main/';
   var API = 'https://api.github.com/repos/' + REPO + '/contents/?ref=main';
   var LIST_MAX = 8;
-  var VER = 'v27';
+  var VER = 'v28';
   var REP_UPLOAD = false;  // B안 스위치(나눠 붙이기 + 앞부분 끝 줄바꿈 없는 빈칸). 기본은 끔
   var REP_REPLACE = true;  // v18 A안: 통째 붙인 뒤 첫 사진 칸 선택 → 위 도구줄 '교체' → 파일칸에 00.jpg → 그 자리에서 네이버 사진 → '대표'. 형광펜에 손대지 않음
   var REP_UPLOAD_NOTE = '';  // v16: 끔. 대표 사진에서 본문을 나눠 붙이면 커서가 형광펜을 이어받아 번짐(12/9·12/10 위례) → 통째 붙여넣고, 네이버가 사진을 스스로 다시 올린 뒤 대표 지정
@@ -1512,9 +1514,11 @@
     });
     return best;
   }
+  // v28: 글쓰기 칸 아래 블로그 화면에도 카테고리 목록(왼쪽 메뉴)이 있어 그쪽을 누르고 있었음(12/10 15:48) → 편집기 문서 안에서만 찾음(빨라지기도 함)
+  function catDocs(btn) { return btn && btn.ownerDocument ? [btn.ownerDocument] : allDocs(); }
   function catItems(btn) {
     var names = catNameSet(), out = [];
-    allDocs().forEach(function (d) {
+    catDocs(btn).forEach(function (d) {
       d.querySelectorAll('li, a, button, label, span, div, p, strong, em, input, [role="option"], [role="menuitem"], [role="radio"]').forEach(function (n) {
         if (btn && (btn.contains(n) || n.contains(btn)) || n.closest('#ms-paste-box')) return;
         var k = catKey(n, names);
@@ -1528,7 +1532,7 @@
     return out;
   }
   // v23 진단: 목록이 열리며 새로 생긴 칸을 전부 적음(아래 칸이 어떻게 생겼는지 보려고)
-  function snapAll() { var s = new Set(); allDocs().forEach(function (d) { d.querySelectorAll('*').forEach(function (n) { s.add(n); }); }); return s; }
+  function snapAll(btn) { var s = new Set(); catDocs(btn).forEach(function (d) { d.querySelectorAll('*').forEach(function (n) { s.add(n); }); }); return s; }
   function attrBrief(n) {
     var a = [];
     for (var i = 0; i < n.attributes.length; i++) { var at = n.attributes[i]; if (/^(aria-|data-|title|role|value|for|id|type|name|tabindex)/.test(at.name)) a.push(at.name + '=' + String(at.value).slice(0, 20)); }
@@ -1537,15 +1541,15 @@
     try { bef = n.ownerDocument.defaultView.getComputedStyle(n, '::before').content; if (bef === 'none' || bef === 'normal') bef = ''; } catch (e) {}
     return n.tagName.toLowerCase() + '.' + String(n.className && n.className.baseVal == null ? n.className : '').replace(/\s+/g, '.').slice(0, 40) + (a.length ? '[' + a.join(' ') + ']' : '') + (own.trim() ? '"' + own.trim().slice(0, 20) + '"' : '') + (bef ? ' ::before=' + bef.slice(0, 12) : '') + (vis(n) ? '' : ' (안보임)') + (cs.pointerEvents === 'none' ? ' (누름막힘)' : '');
   }
-  function diagNew(before, label) {
+  function diagNew(before, label, btn) {
     var fresh = [];
-    allDocs().forEach(function (d) { d.querySelectorAll('*').forEach(function (n) { if (!before.has(n) && !n.closest('#ms-paste-box')) fresh.push(n); }); });
+    catDocs(btn).forEach(function (d) { d.querySelectorAll('*').forEach(function (n) { if (!before.has(n) && !n.closest('#ms-paste-box')) fresh.push(n); }); });
     pd(label + ' 새 칸 ' + fresh.length + '개');
     fresh.slice(0, 70).forEach(function (n, i) { pd('  ' + i + ') ' + attrBrief(n)); });
     if (fresh[0]) pd('  첫 칸 HTML: ' + (fresh[0].outerHTML || '').replace(/\s+/g, ' ').slice(0, 600));
     // '지역' 글자가 든 가장 안쪽 칸들(새 칸이 아니어도)
     var hits = [];
-    allDocs().forEach(function (d) { d.querySelectorAll('*').forEach(function (n) { if (n.closest('#ms-paste-box')) return; if (/지역\s*단지/.test(n.textContent) && !Array.prototype.some.call(n.children, function (c) { return /지역\s*단지/.test(c.textContent); })) hits.push(n); }); });
+    catDocs(btn).forEach(function (d) { d.querySelectorAll('*').forEach(function (n) { if (n.closest('#ms-paste-box')) return; if (/지역\s*단지/.test(n.textContent) && !Array.prototype.some.call(n.children, function (c) { return /지역\s*단지/.test(c.textContent); })) hits.push(n); }); });
     pd('  "지역 단지" 든 칸 ' + hits.length + '개: ' + hits.slice(0, 4).map(function (n) { var li = n.closest('li, [role="option"], label') || n.parentElement; return attrBrief(n) + ' ← ' + (li.outerHTML || '').replace(/\s+/g, ' ').slice(0, 300); }).join(' || '));
   }
   // 고를 칸 후보: 이름으로 찾은 칸 + 카테고리 번호가 든 칸(input value·data-*·id·for)
@@ -1560,7 +1564,7 @@
       add(lab); add(inp); add(it.closest('button, a, [role="option"], [role="menuitem"], [role="radio"]')); add(row); add(it);
     });
     if (no) {
-      allDocs().forEach(function (d) {
+      catDocs(btn).forEach(function (d) {
         d.querySelectorAll('input, li, label, button, a, [role="option"], span, div').forEach(function (n) {
           if (btn && (btn.contains(n) || n.contains(btn)) || n.closest('#ms-paste-box') || !n.closest('ul, ol, [role="listbox"], [role="menu"], [class*="list"], [class*="option"], [class*="layer"]')) return;
           for (var i = 0; i < n.attributes.length; i++) {
@@ -1582,19 +1586,20 @@
     var cur = function () { var b = catBtn() || btn; return txt(b); };
     var done = function () { return catIs(cur(), name); };
     if (done()) return '✅ 이미 ' + name;
-    var isOpen = function () { var b = catBtn() || btn; return b.getAttribute('aria-expanded') === 'true' || catItems(btn).length > base; };
-    var base = catItems(btn).length, opened = '', before = snapAll();
-    for (var i = 0; i < OPEN_WAYS.length && !opened; i++) {
-      var b0 = catBtn() || btn, n0 = (findPanel() || panel).querySelectorAll('*').length;
+    var isOpen = function () { var b = catBtn() || btn, ae = b.getAttribute('aria-expanded'); return ae === 'true' || catItems(btn).length > base; };
+    var base = catItems(btn).length, opened = '', before = snapAll(btn);
+    var ORDER = [1, 0, 2, 3, 4, 5, 6, 7];  // v28: 실측으로 열리는 mouseup 먼저
+    for (var oi = 0; oi < ORDER.length && !opened; oi++) {
+      var i = ORDER[oi];
+      var b0 = catBtn() || btn;
+      if (isOpen()) { opened = '이미 열림'; break; }
       try { OPEN_WAYS[i][1](b0); } catch (e) { pd('열기 ' + OPEN_WAYS[i][0] + ' 오류'); continue; }
-      for (var k = 0; k < 5 && !opened; k++) { await sleep(200); if (isOpen()) opened = OPEN_WAYS[i][0]; }
-      var b1 = catBtn() || btn;
-      pd('열기 ' + OPEN_WAYS[i][0] + ': 이름 ' + base + '→' + catItems(btn).length + ' 칸수 ' + n0 + '→' + (findPanel() || panel).querySelectorAll('*').length + ' expanded=' + b1.getAttribute('aria-expanded'));
+      for (var k = 0; k < 5 && !opened; k++) { await sleep(150); if (isOpen()) opened = OPEN_WAYS[i][0]; }
+      pd('열기 ' + OPEN_WAYS[i][0] + ': ' + (opened ? '열림' : '안 열림'));
     }
     if (!opened) return '❌ 목록이 안 열림';
-    await sleep(300);
-    diagNew(before, '목록 열림(' + opened + ')');
-    var openWay = OPEN_WAYS.filter(function (w) { return w[0] === opened; })[0];
+    await sleep(200);
+    var openWay = OPEN_WAYS.filter(function (w) { return w[0] === opened; })[0] || OPEN_WAYS[1];
     async function reopen() {
       if (isOpen() && catTargets(btn, name).length) return true;
       try { openWay[1](catBtn() || btn); } catch (e) {}
@@ -1603,7 +1608,7 @@
     }
     var first = catTargets(btn, name);
     pd('보이는 이름: ' + catItems(btn).map(function (n) { return n._msCat; }).join('/') + ' · 고를 칸 ' + first.length + '개: ' + first.map(brief2).join(' , '));
-    if (!first.length) return '❌ 목록에 "' + name + '" 못 찾음(진단 복사 보내 주세요)';
+    if (!first.length) { diagNew(before, '목록 열림(' + opened + ')', btn); return '❌ 목록에 "' + name + '" 못 찾음(진단 복사 보내 주세요)'; }
     // 누르는 방식(차례로). 목록이 닫혔으면 다시 열고 칸을 새로 찾음
     var WAYS = [
       ['click', function (el) { el.click(); }],
@@ -1628,6 +1633,7 @@
         if (tg2) { var rx = await reactPress(tg2, done); if (rx) return '✅ ' + name + '(' + opened + '→' + rx + ')'; }
       }
     }
+    diagNew(before, '실패 뒤', btn);
     pd('누른 횟수 ' + tried + ', 지금 칸 글자: ' + cur());
     return '❌ "' + name + '" 눌러도 안 바뀜(지금 ' + cur() + ')';
   }
@@ -1864,9 +1870,9 @@
   // ======================================================================
   async function saveOnce() {
     var c0 = saveCount(), s0 = saveStamp(), cands = saveCands();
-    for (var c = 0; c < cands.length && c < 3; c++) {
-      clickEl(cands[c]); try { cands[c].click(); } catch (e) {}
-      for (var k = 0; k < 10; k++) {
+    for (var c = 0; c < cands.length && c < 1; c++) {  // v28: 단추 1개만, 3초(바뀐 게 없으면 표시가 안 바뀌어 15초씩 기다렸음)
+      try { cands[c].click(); } catch (e) {}
+      for (var k = 0; k < 6; k++) {
         await sleep(500);
         var c1 = saveCount(), s1 = saveStamp();
         if ((c0 != null && c1 != null && c1 > c0) || (s1 && s1 !== s0) || savedToast()) return '✅ 임시저장(' + c0 + '→' + c1 + ')';
@@ -1954,7 +1960,7 @@
     pd('발행 단추: ' + brief2(fb));
     // 5초 기다림(멈추기 가능)
     var stop = false;
-    for (var sec = 5; sec > 0 && !stop; sec--) {
+    for (var sec = 3; sec > 0 && !stop; sec--) {  // v28: 5초 → 3초
       show('<div>🚀 ' + sec + '초 뒤 발행합니다</div><div style="font-weight:400;font-size:3.3vw;margin-top:1vw">' + j.join('<br>') + '</div>' +
         '<button id="ms-stop" style="font:700 4.2vw sans-serif;padding:2.5vw 6vw;margin-top:2vw;border:0.5vw solid #c00;border-radius:1.5vw;background:#fff0f0;color:#c00;">멈추기</button>');
       var sb = document.getElementById('ms-stop'); if (sb) sb.onclick = function () { stop = true; };
