@@ -38,6 +38,8 @@
  * v16: 형광펜 번짐이 v15에도 그대로 → 대표 사진에서 나눠 붙이기를 끔(본문 통째, 네이버가 사진을 다시 올리면 그 사진을 대표로).
  *      관련 글은 '함께 읽으면' 줄까지 → 카드 → 유의사항, 나누는 곳 끝에 빈칸(\u00A0). 카테고리는 리액트 처리기 직접 호출 추가. 목록에 '지난 진단 복사'.
  * v17: 카테고리 아래 칸을 칸 전체 글자로 찾기, 링크 창 '확인' 단추를 창 전체에서 찾아 누르기(12/10 진단).
+ * v24: 발행까지 자동(민국 12/10): 스크립트가 '발행'을 눌러 메뉴 열기 → 카테고리·예약·태그 → 메뉴 닫고 임시저장 → 다시 열어 전부 ✅면
+ *      5초 뒤(멈추기 단추) 초록 '발행' → 새 글쓰기. ❌가 하나라도 있거나 예약이 안 들어갔으면 발행하지 않음. 글 고르는 칸에서 끌 수 있음.
  * v23: 카테고리 아래 칸(ㄴ 지역 단지 분석 등)은 이름 옆 숨은 글자('하위 카테고리'·글 수)와 섞여 '글자=이름'이 안 맞던 것으로 봄 →
  *      끝/앞이 이름이면 인정, aria-label·title·카테고리 번호(12)로도 찾기. label→input→줄 순으로 7가지 누르기, 목록이 닫히면 다시 열기.
  *      진단에 '목록 열림 새 칸'(속성·::before·보임)과 '지역 단지 든 칸' HTML. 카테고리 칸이 '…> 지역 단지 분석'이어도 ✅.
@@ -50,7 +52,7 @@
   var RAW = 'https://raw.githubusercontent.com/' + REPO + '/main/';
   var API = 'https://api.github.com/repos/' + REPO + '/contents/?ref=main';
   var LIST_MAX = 8;
-  var VER = 'v23';
+  var VER = 'v24';
   var REP_UPLOAD = false;  // B안 스위치(나눠 붙이기 + 앞부분 끝 줄바꿈 없는 빈칸). 기본은 끔
   var REP_REPLACE = true;  // v18 A안: 통째 붙인 뒤 첫 사진 칸 선택 → 위 도구줄 '교체' → 파일칸에 00.jpg → 그 자리에서 네이버 사진 → '대표'. 형광펜에 손대지 않음
   var REP_UPLOAD_NOTE = '';  // v16: 끔. 대표 사진에서 본문을 나눠 붙이면 커서가 형광펜을 이어받아 번짐(12/9·12/10 위례) → 통째 붙여넣고, 네이버가 사진을 스스로 다시 올린 뒤 대표 지정
@@ -1837,6 +1839,112 @@
     }
   }
 
+  // ======================================================================
+  // v24(민국 요청 12/10): 발행까지 자동. ① 오른쪽 위 '발행'을 스크립트가 눌러 메뉴를 염 ② 카테고리·예약·태그 맞춤
+  // ③ 메뉴를 닫고 임시저장 한 번 더 ④ 메뉴를 다시 열어 실제 값이 전부 ✅일 때만 5초 뒤 초록 '발행'을 누름(멈추기 단추)
+  // ⑤ 그다음 새 글쓰기. 하나라도 ❌면 발행하지 않고 멈춤(예약이 안 들어가 바로 발행되는 사고 막기).
+  // ======================================================================
+  async function saveOnce() {
+    var c0 = saveCount(), s0 = saveStamp(), cands = saveCands();
+    for (var c = 0; c < cands.length && c < 3; c++) {
+      clickEl(cands[c]); try { cands[c].click(); } catch (e) {}
+      for (var k = 0; k < 10; k++) {
+        await sleep(500);
+        var c1 = saveCount(), s1 = saveStamp();
+        if ((c0 != null && c1 != null && c1 > c0) || (s1 && s1 !== s0) || savedToast()) return '✅ 임시저장(' + c0 + '→' + c1 + ')';
+      }
+    }
+    return '❌ 임시저장 확인 안 됨';
+  }
+  function finalBtn() {
+    var p = findPanel(); if (!p) return null;
+    var bs = Array.prototype.slice.call(p.querySelectorAll('button')).filter(vis);
+    return bs.filter(function (b) { return /confirm_btn/.test(String(b.className)) && /^발행$/.test(txt(b)); })[0] ||
+      bs.filter(function (b) { return /^발행$/.test(txt(b)) && !/fold|close/.test(String(b.className)); }).pop() || null;
+  }
+  async function fixUntilOk(opt, post, label) {
+    var st = readState(), j = st ? judge(st, opt, post) : ['❌ 메뉴 못 읽음'];
+    for (var n = 0; n < 2 && j.some(function (x) { return /❌/.test(x); }); n++) {
+      var jj = j.join(' ');
+      pd(label + ' 다시 맞춤: ' + jj);
+      await applyAll({ cat: /❌ 카테고리/.test(jj) ? opt.cat : '', when: /❌ 예약/.test(jj) ? opt.when : null, tagField: /❌ 태그/.test(jj) && opt.tagField }, post);
+      await sleep(400);
+      st = readState(); j = st ? judge(st, opt, post) : ['❌ 메뉴 못 읽음'];
+    }
+    pd(label + ': ' + JSON.stringify(st));
+    return j;
+  }
+  async function openPanelOrAsk(show) {
+    var how = await openPanel();
+    pd('발행 메뉴 자동 열기: ' + (how || '실패'));
+    if (findPanel()) return true;
+    show('<div>👆 오른쪽 위 초록 <b>발행</b>을 한 번 눌러 주세요</div><div style="font-weight:400;font-size:3.2vw;margin-top:1vw">자동으로 안 열렸습니다. 열리면 나머지는 이어서 합니다.</div>');
+    for (var i = 0; i < 600 && !findPanel(); i++) await sleep(300);
+    return !!findPanel();
+  }
+  async function autoPublish(opt, post, show, d) {
+    pubDiag = [];
+    var lines = [];
+    show('<div>⏳ 발행 메뉴 여는 중… (손대지 말아 주세요)</div>');
+    if (!(await openPanelOrAsk(show))) return { ok: false, lines: ['❌ 발행 메뉴가 안 열림'] };
+    show('<div>⏳ 카테고리·예약·태그 맞추는 중…</div>');
+    await sleep(700);
+    pd('메뉴 지도: ' + panelMap(findPanel()));
+    lines = lines.concat(await applyAll(opt, post));
+    var j = await fixUntilOk(opt, post, '맞춘 직후');
+    if (j.some(function (x) { return /❌/.test(x); })) return { ok: false, lines: lines.concat(j) };
+    // 임시저장 한 번 더(메뉴를 닫아야 저장 단추가 눌림)
+    show('<div>⏳ 임시저장 한 번 더…</div>');
+    await sleep(300);
+    var closed = await closePanel();
+    var sv = closed ? await saveOnce() : '⚠️ 메뉴가 안 닫혀 임시저장 건너뜀';
+    lines.push(sv); pd(sv);
+    // 메뉴 다시 열어 실제 값 확인
+    show('<div>⏳ 발행 메뉴 다시 열어 값 확인 중…</div>');
+    if (!findPanel() && !(await openPanelOrAsk(show))) return { ok: false, lines: lines.concat(['❌ 발행 메뉴가 다시 안 열림']) };
+    await sleep(800);
+    j = await fixUntilOk(opt, post, '다시 연 메뉴');
+    lines = lines.concat(j);
+    if (j.some(function (x) { return /❌/.test(x); })) return { ok: false, lines: lines };
+    var fb = finalBtn();
+    if (!fb) return { ok: false, lines: lines.concat(['❌ 메뉴 안 초록 발행 단추 못 찾음']) };
+    pd('발행 단추: ' + brief2(fb));
+    // 5초 기다림(멈추기 가능)
+    var stop = false;
+    for (var sec = 5; sec > 0 && !stop; sec--) {
+      show('<div>🚀 ' + sec + '초 뒤 발행합니다</div><div style="font-weight:400;font-size:3.3vw;margin-top:1vw">' + j.join('<br>') + '</div>' +
+        '<button id="ms-stop" style="font:700 4.2vw sans-serif;padding:2.5vw 6vw;margin-top:2vw;border:0.5vw solid #c00;border-radius:1.5vw;background:#fff0f0;color:#c00;">멈추기</button>');
+      var sb = document.getElementById('ms-stop'); if (sb) sb.onclick = function () { stop = true; };
+      for (var t = 0; t < 10 && !stop; t++) { await sleep(100); if (!(box && box.isConnected)) stop = true; }
+    }
+    if (stop) return { ok: false, stopped: true, lines: lines.concat(['⏸ 멈춤 — 발행 안 함']) };
+    if (!findPanel()) return { ok: false, lines: lines.concat(['❌ 발행 직전 메뉴가 닫힘 — 발행 안 함']) };
+    var st2 = readState(), j2 = st2 ? judge(st2, opt, post) : ['❌ 메뉴 못 읽음'];
+    if (j2.some(function (x) { return /❌/.test(x); })) return { ok: false, lines: lines.concat(['❌ 발행 직전 값이 바뀜 — 발행 안 함']).concat(j2) };
+    fb = finalBtn() || fb;
+    show('<div>⏳ 발행 중…</div>');
+    try { fb.click(); } catch (e) { pd('발행 click 오류 ' + e.message); }
+    var gone = false, okPop = false;
+    for (var w = 0; w < 50 && !gone; w++) {
+      await sleep(400);
+      // 발행 뒤 확인 창(예약 발행할까요? 등)이 뜨면 '확인'
+      if (!okPop) allDocs().forEach(function (x) {
+        x.querySelectorAll('button').forEach(function (b) {
+          if (okPop || b.closest('#ms-paste-box') || !vis(b) || !/^확인$/.test(txt(b))) return;
+          var lay = b.closest('[role="dialog"], [class*="popup"], [class*="layer"], [class*="modal"]');
+          if (lay && /발행|예약/.test(lay.textContent || '')) { okPop = true; pd('확인 창: ' + txt(lay).slice(0, 60)); try { b.click(); } catch (e) {} }
+        });
+      });
+      gone = !d.isConnected || editorDoc() !== d || (!findPanel() && !d.querySelector('.se-content'));
+      if (!gone && w > 8 && !findPanel()) { var ed = editorDoc(); gone = !ed || !titleOk(ed, post.title); }
+    }
+    pd('발행 뒤: 편집기 ' + (gone ? '사라짐(발행됨)' : '그대로') + ' 메뉴 ' + (findPanel() ? '열림' : '닫힘'));
+    if (!gone) return { ok: false, lines: lines.concat(['❌ 발행 단추를 눌렀는데 화면이 안 바뀜 — 확인해 주세요']) };
+    lines.push('✅ 발행됨' + (opt.when ? '(예약 ' + opt.when.mo + '/' + opt.when.d + ' ' + pad2(opt.when.h) + ':' + pad2(opt.when.m) + ')' : '(바로)'));
+    try { localStorage.setItem('msPubLast', new Date().toLocaleString() + ' ' + post.folder + ': ' + lines.join(' / ')); } catch (e) {}
+    return { ok: true, lines: lines };
+  }
+
   // ---------- v13: 글 고를 때 함께 받는 칸(카테고리·예약·관련 글) ----------
   var ctx = { cats: [], mine: [], catErr: '', listErr: '' };
   function unhtml(s) { var t = document.createElement('textarea'); t.innerHTML = s; return t.value; }
@@ -1928,7 +2036,7 @@
         (rel.length ? '' : '<div style="font-weight:400;font-size:3vw;color:#888">겹치는 예전 글을 못 찾음' + (ctx.listErr ? '(' + ctx.listErr + ')' : '') + '</div>');
     }
     h += '<div style="margin-top:2.5vw;font-weight:400;font-size:3.4vw"><label><input type="checkbox" style="width:5vw;height:5vw;vertical-align:middle" id="ms-strip"' + (last.keepTags ? '' : ' checked') + '> 본문 끝 #태그는 빼고 태그 칸에만 넣기</label><br>' +
-      '<label><input type="checkbox" style="width:5vw;height:5vw;vertical-align:middle" id="ms-pub"' + (last.noPub ? '' : ' checked') + '> 저장 뒤 발행 메뉴까지 채우기(발행 단추는 직접)</label></div>';
+      '<label><input type="checkbox" style="width:5vw;height:5vw;vertical-align:middle" id="ms-pub"' + (last.noPub ? '' : ' checked') + '> 저장 뒤 발행 메뉴까지 채우기</label><br><label><input type="checkbox" style="width:5vw;height:5vw;vertical-align:middle" id="ms-auto"' + (last.noAuto ? '' : ' checked') + '> 발행 단추까지 자동(전부 ✅일 때만) → 새 글쓰기</label></div>';
     h += '<button id="ms-go" style="font:700 4.2vw sans-serif;padding:2.5vw 5vw;margin-top:3vw;margin-right:2vw;border:0.4vw solid #111;border-radius:1.5vw;background:#e5f8cd;">시작</button>' +
       '<button id="ms-back" style="font:700 4vw sans-serif;padding:2vw 4vw;border:0.4vw solid #111;border-radius:1.5vw;background:#eee;">목록</button>';
     say(h);
@@ -1946,9 +2054,10 @@
       if (manual && /^https?:\/\//.test(manual) && !no) relUrl = manual;
       else if (no) relUrl = 'https://m.blog.naver.com/' + (ctx.id || 'minsoaa') + '/' + no;
       var opt = { cat: cat, when: when, relUrl: relUrl, stripTags: document.getElementById('ms-strip').checked, publish: document.getElementById('ms-pub').checked };
+      opt.auto = opt.publish && !!(document.getElementById('ms-auto') || {}).checked;
       opt.tagField = opt.publish;
       if (!opt.publish) opt.stripTags = false;  // 발행 메뉴를 안 채우면 본문 태그는 그대로(손으로 옮길 수 있게)
-      try { localStorage.setItem('msPubOpts', JSON.stringify({ hm: tv || last.hm, now: !rsv, keepTags: !opt.stripTags, noPub: !opt.publish, at: when ? when.mo + '/' + when.d + ' ' + tv + ' (' + post.folder + ')' : last.at })); } catch (e) {}
+      try { localStorage.setItem('msPubOpts', JSON.stringify({ hm: tv || last.hm, now: !rsv, keepTags: !opt.stripTags, noPub: !opt.publish, noAuto: !opt.auto, at: when ? when.mo + '/' + when.d + ' ' + tv + ' (' + post.folder + ')' : last.at })); } catch (e) {}
       var p = makePost(post.folder, post.src, opt);
       copyNow(p.html, p.plain);
       run(p, opt);
@@ -2064,6 +2173,7 @@
         if (!okd) throw new Error('3분 동안 저장이 확인되지 않았습니다');
         info += ' · 저장 직접';
       }
+      var published = '', pubFr = editorFrame(d), pubFrUrl = pubFr ? newFrameUrl(pubFr) : '';
       if (opt.publish) {
         // v14: 새 글쓰기로 넘어가지 않고, 민국이 '발행'을 누르면 메뉴를 맞춥니다. 최종 '발행'은 민국이 누름
         step = '발행 메뉴 준비'; lowBox(true);
@@ -2081,15 +2191,27 @@
           cp('ms-diag', diagTxt); cp('ms-tags', function () { return post.tags.map(function (t) { return '#' + t; }).join(' '); });
           try { localStorage.setItem('msPubDiag', diagTxt()); } catch (e) {}
         };
+        if (opt.auto) {
+          var ap = await autoPublish(opt, post, show, d);
+          if (!ap.ok) {
+            show('<div style="color:#c00">' + (ap.stopped ? '⏸ 멈췄습니다 — 발행은 직접 눌러 주세요' : '⚠️ 자동 발행 안 함 — ❌ 칸을 손으로 맞추고 초록 <b>발행</b>을 직접 눌러 주세요') + '</div>' +
+              '<div style="font-weight:400;font-size:3.3vw;margin-top:1.5vw">' + ap.lines.map(function (x) { return String(x).replace(/</g, '&lt;'); }).join('<br>') + '</div>');
+            return;
+          }
+          published = ap.lines.filter(function (x) { return /✅ 발행됨/.test(x); })[0] || '✅ 발행됨';
+          info += ' · ' + published;
+          lowBox(false);
+        } else {
         var pr = await publishPrep(opt, post, show);
         var pbad = pr.some(function (x) { return /❌/.test(x); });
         show((pbad ? '<div style="color:#b35c00">⚠️ 일부는 손으로 맞춰 주세요</div>' : '<div>✅ 메뉴 맞춤 끝 → 다시 초록 <b>발행</b>을 누르면 실제 값을 확인해 드립니다</div>') +
           '<div style="font-weight:400;font-size:3.3vw;margin-top:1.5vw">' + pr.map(function (x) { return x.replace(/</g, '&lt;'); }).join('<br>') + '</div>');
         await watchReopen(opt, post, show);
         return;
+        }
       }
       var sec = 1;  // 민국 요청(12/10): 3초 → 1초
-      say('✅ 임시저장 완료<div style="font-weight:400;font-size:3.6vw;margin-top:2vw">' + info +
+      say((published ? '✅ ' + published.replace(/^✅\s*/, '') + ' · 새 글쓰기로' : '✅ 임시저장 완료') + '<div style="font-weight:400;font-size:3.6vw;margin-top:2vw">' + info +
         '<br>곧 새 글쓰기 화면을 엽니다.<br><span style="color:#888;font-size:3vw">' + log.join(' / ') + '</span></div>' +
         '<button id="ms-stay" style="font:700 4vw sans-serif;padding:2vw 4vw;margin-top:2vw;border:0.4vw solid #111;border-radius:1.5vw;background:#eee;">이 화면에 머물기</button>');
       var stay = false;
@@ -2106,10 +2228,10 @@
       say('⏳ 새 글쓰기 여는 중… (작성 중인 글 창이 뜨면 자동 취소)');
       var opened = false;
       // ① 편집기가 iframe 안이면 그 iframe만 새로 엽니다 → 스크립트가 살아 있어 창을 취소할 수 있음
-      var fr = editorFrame(d);
+      var fr = editorFrame(d) || (pubFr && pubFr.isConnected ? pubFr : null);
       if (fr) {
         var sd = storageDiag();
-        try { fr.contentWindow.location.href = newFrameUrl(fr); opened = true; } catch (e) { log.push('iframe 새로열기 실패'); }
+        try { fr.contentWindow.location.href = (published && pubFrUrl) || newFrameUrl(fr); opened = true; } catch (e) { log.push('iframe 새로열기 실패'); }
         // v12: 옛 편집기가 닫히면서 '작성 중' 백업을 다시 쓰므로, 새 화면이 뜨는 10초 동안 0.1초마다 지움 → 창이 안 뜨게
         var bkN = 0, bkEnd = Date.now() + 10000;
         var bkIv = setInterval(function () { try { bkN += clearLocalBackup(post); } catch (e) {} if (Date.now() > bkEnd) { clearInterval(bkIv); popSave((popLog || '창 안 뜸(또는 확인 전)') + ' · 백업 지움 ' + (cleared + bkN) + '개 · 저장소 ' + sd); } }, 100);
@@ -2194,7 +2316,7 @@
     }
   }
 
-  if (window.__msTest) { window.__msTest({ publishPrep: publishPrep, makePost: makePost, related: related, guessCat: guessCat, ctx: ctx, showOptions: showOptions, watchReopen: watchReopen, replaceRep: replaceRep, uploadInPlace: uploadInPlace, setRep: setRep, hlDiag: hlDiag, readState: readState, pubDiag: function () { return pubDiag; } }); return; }  // 시험용(평소엔 없음)
+  if (window.__msTest) { window.__msTest({ say: say, autoPublish: autoPublish, publishPrep: publishPrep, makePost: makePost, related: related, guessCat: guessCat, ctx: ctx, showOptions: showOptions, watchReopen: watchReopen, replaceRep: replaceRep, uploadInPlace: uploadInPlace, setRep: setRep, hlDiag: hlDiag, readState: readState, pubDiag: function () { return pubDiag; } }); return; }  // 시험용(평소엔 없음)
   start();
   setTimeout(function () { done('실행됨'); }, 8000);
 })();
