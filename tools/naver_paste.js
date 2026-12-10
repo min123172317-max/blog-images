@@ -1,4 +1,4 @@
-/* 민솜 네이버 붙여넣기 v29 (2026-12-11)
+/* 민솜 네이버 붙여넣기 v30 (2026-12-11)
  * 아이폰 단축어 '웹 페이지에서 JavaScript 실행'으로 네이버 글쓰기 화면 안에서 실행됩니다.
  * 하는 일: 저장소 최신 글 목록 표시 → 고른 글의 제목·본문(사진 포함)을 편집기에 넣기 → 임시저장.
  * 발행은 하지 않습니다(민국이 직접 누름).
@@ -38,6 +38,9 @@
  * v16: 형광펜 번짐이 v15에도 그대로 → 대표 사진에서 나눠 붙이기를 끔(본문 통째, 네이버가 사진을 다시 올리면 그 사진을 대표로).
  *      관련 글은 '함께 읽으면' 줄까지 → 카드 → 유의사항, 나누는 곳 끝에 빈칸(\u00A0). 카테고리는 리액트 처리기 직접 호출 추가. 목록에 '지난 진단 복사'.
  * v17: 카테고리 아래 칸을 칸 전체 글자로 찾기, 링크 창 '확인' 단추를 창 전체에서 찾아 누르기(12/10 진단).
+ * v30: 사파리 서울 아이디(12/11) — 서울 화면이면 서울 글만(본문에 '확인 기준·유의사항'·'한눈에 보기'), 민솜 화면이면 민솜 글만 목록에.
+ *      서울 글은 드문드문 있어 최근 100개 폴더까지 훑음. 예약 시각은 블로그마다 따로 기억(서울 첫 실행은 민솜 시각에서 시작).
+ *      서울도 같은 단축어: 사파리(또는 사파리 '서울' 프로필)에서 https://blog.naver.com/minsadong17/postwrite 를 열고 공유 → 단축어.
  * v29: 민국 요청(12/11) ① 이미 발행한 글은 목록 아래 회색으로 접어 둠('발행한 글 N개 보기') — 이 도구로 발행 단추를 누른 글(예약 시각 함께)과
  *      블로그 최근 150편에 같은·거의 같은 제목이 있는 글. 최근 폴더 20개를 훑어 안 올린 글 8개를 채움. 발행한 글을 고르면 '두 번 올라감' 경고.
  *      ② 발행 시간 '⏰ 예약 / ⚡ 지금 바로 발행' 단추. 지금 바로면 발행 메뉴에서 '현재'를 눌러 확인(✅/❌)한 뒤 발행. 열 때마다 예약이 기본.
@@ -64,7 +67,7 @@
   var API = 'https://api.github.com/repos/' + REPO + '/contents/?ref=main';
   var LIST_MAX = 8;  // 안 올린 글을 이만큼 보여 줌
   var SCAN_MAX = 20;  // v29: 발행한 글이 섞여도 안 올린 글 8개가 차도록 최근 폴더를 더 훑음
-  var VER = 'v29';
+  var VER = 'v30';
   var REP_UPLOAD = false;  // B안 스위치(나눠 붙이기 + 앞부분 끝 줄바꿈 없는 빈칸). 기본은 끔
   var REP_REPLACE = true;  // v18 A안: 통째 붙인 뒤 첫 사진 칸 선택 → 위 도구줄 '교체' → 파일칸에 00.jpg → 그 자리에서 네이버 사진 → '대표'. 형광펜에 손대지 않음
   var REP_UPLOAD_NOTE = '';  // v16: 끔. 대표 사진에서 본문을 나눠 붙이면 커서가 형광펜을 이어받아 번짐(12/9·12/10 위례) → 통째 붙여넣고, 네이버가 사진을 스스로 다시 올린 뒤 대표 지정
@@ -879,6 +882,7 @@
     }
     var post = {
       folder: folder, src: src,
+      seoul: /확인\s*기준\s*·\s*유의사항|한눈에\s*보기/.test(art.textContent || ''),  // v30: 서울 서식 표시(민솜은 '본문 3줄 요약'·'투자 유의사항')
       title: txt(doc.querySelector('title')) || folder,
       html: art.innerHTML,
       plain: (art.innerText || art.textContent || '').trim(),
@@ -945,14 +949,19 @@
     return { on: false, label: '' };
   }
 
-  async function listPosts() {
+  // v30: kind = 'seoul'(서울 아이디 화면) / 'minsom' / ''(아이디 모름: 전부). 서울 글은 드문드문 있어 맞는 글이 SCAN_MAX편 찰 때까지 20개씩 더 훑음(최대 100개)
+  async function listPosts(kind) {
     var r = await fetch(API, { cache: 'no-store' });
     if (!r.ok) throw new Error('GitHub 목록 응답 ' + r.status);
     var items = await r.json();
     var dirs = items.filter(function (x) { return x.type === 'dir' && /^\d{6}-/.test(x.name) && !/-test$/.test(x.name); })
-      .map(function (x) { return x.name; }).sort().reverse().slice(0, SCAN_MAX);
-    var posts = await Promise.all(dirs.map(function (f) { return loadPost(f).catch(function () { return null; }); }));
-    return posts.filter(Boolean);
+      .map(function (x) { return x.name; }).sort().reverse().slice(0, kind ? 100 : SCAN_MAX);
+    var out = [];
+    for (var i = 0; i < dirs.length && out.length < SCAN_MAX; i += 20) {
+      var got = await Promise.all(dirs.slice(i, i + 20).map(function (f) { return loadPost(f).catch(function () { return null; }); }));
+      got.forEach(function (p) { if (p && (!kind || (kind === 'seoul') === !!p.seoul)) out.push(p); });
+    }
+    return out;
   }
 
   // ---------- 대표 사진(v8) ----------
@@ -2116,6 +2125,7 @@
     var big = pool.slice().sort(function (a, b) { return (b.cnt || 0) - (a.cnt || 0); })[0];
     return big ? { name: big.name, why: '가장 많이 쓴 칸' } : { name: '', why: '' };
   }
+  function optKey() { var i = (blogId() || '').toLowerCase(); return i && i !== 'minsoaa' ? 'msPubOpts_' + i : 'msPubOpts'; }  // v30: 예약 시각은 블로그마다 따로 기억
   function nextAt(hm) {
     var p = String(hm || '07:30').split(':'), h = +p[0] || 0, m = Math.floor((+p[1] || 0) / 10) * 10, now = new Date();  // 네이버 예약은 10분 단위
     var t = new Date(now.getFullYear(), now.getMonth(), now.getDate(), h, m);
@@ -2125,7 +2135,7 @@
   function ymd(t) { return t.getFullYear() + '-' + pad2(t.getMonth() + 1) + '-' + pad2(t.getDate()); }
   var IN = 'font:400 3.8vw sans-serif;padding:1.5vw;border:0.3vw solid #111;border-radius:1vw;box-sizing:border-box;';
   function showOptions(post0, back) {
-    var last = {}; try { last = JSON.parse(localStorage.getItem('msPubOpts') || '{}'); } catch (e) {}
+    var last = {}; try { last = JSON.parse(localStorage.getItem(optKey()) || localStorage.getItem('msPubOpts') || '{}'); } catch (e) {}
     var post = makePost(post0.folder, post0.src, {});
     var rel = related(post);
     var gc = guessCat(post, rel);
@@ -2186,7 +2196,7 @@
       opt.auto = opt.publish && !!(document.getElementById('ms-auto') || {}).checked;
       opt.tagField = opt.publish;
       if (!opt.publish) opt.stripTags = false;  // 발행 메뉴를 안 채우면 본문 태그는 그대로(손으로 옮길 수 있게)
-      try { localStorage.setItem('msPubOpts', JSON.stringify({ hm: tv || last.hm, now: !rsv, keepTags: !opt.stripTags, noPub: !opt.publish, noAuto: !opt.auto, at: when ? when.mo + '/' + when.d + ' ' + tv + ' (' + post.folder + ')' : last.at })); } catch (e) {}
+      try { localStorage.setItem(optKey(), JSON.stringify({ hm: tv || last.hm, now: !rsv, keepTags: !opt.stripTags, noPub: !opt.publish, noAuto: !opt.auto, at: when ? when.mo + '/' + when.d + ' ' + tv + ' (' + post.folder + ')' : last.at })); } catch (e) {}
       var p = makePost(post.folder, post.src, opt);
       copyNow(p.html, p.plain);
       run(p, opt);
@@ -2480,14 +2490,13 @@
       // 새 글쓰기 화면에 '작성 중인 글이 있습니다'가 떠 있으면 먼저 취소
       for (var pz = 0; pz < 4; pz++) { if (cancelDraftPopup()) { await sleep(700); } else if (pz) break; else await sleep(400); }
       watchDraftPopup(20000);  // 목록을 보는 사이 늦게 뜨는 창도 취소
-      var posts = postsCache || await listPosts();
+      // v30: 서울 아이디(민솜 minsoaa가 아닌 아이디) 화면이면 서울 글만, 민솜 화면이면 민솜 글만 보여 줌(다른 블로그에 잘못 올리기 방지)
+      var id = blogId();
+      var seoul = !!id && id.toLowerCase() !== 'minsoaa';
+      var posts = postsCache || await listPosts(id ? (seoul ? 'seoul' : 'minsom') : '');
       postsCache = posts;
       await Promise.race([ctxP, sleep(6000)]);
       if (!posts.length) throw new Error('저장소에서 글(index.html)을 찾지 못했습니다');
-      // 민솜(minsoaa)이 아닌 아이디로 로그인한 화면이면 서울 글(폴더 이름에 seoul)을 위로 올립니다
-      var id = blogId();
-      var seoul = !!id && id.toLowerCase() !== 'minsoaa';
-      if (seoul) posts.sort(function (a, b) { return (/seoul/i.test(b.folder) ? 1 : 0) - (/seoul/i.test(a.folder) ? 1 : 0); });
       var h = '<div>올릴 글을 누르세요 (' + VER + (seoul ? ' · 서울 ' + id : id ? ' · 민솜' : '') + ')</div>';
       var last = ''; try { last = localStorage.getItem('msPasteLast') || ''; } catch (e) {}
       var lastPop = ''; try { lastPop = localStorage.getItem('msPopLast') || ''; } catch (e) {}
@@ -2531,7 +2540,7 @@
     }
   }
 
-  if (window.__msTest) { window.__msTest({ say: say, autoPublish: autoPublish, publishPrep: publishPrep, makePost: makePost, related: related, guessCat: guessCat, ctx: ctx, showOptions: showOptions, watchReopen: watchReopen, replaceRep: replaceRep, uploadInPlace: uploadInPlace, setRep: setRep, hlDiag: hlDiag, readState: readState, pubDiag: function () { return pubDiag; }, pubState: pubState, markPubDone: markPubDone, setNowTime: setNowTime, judge: judge }); return; }  // 시험용(평소엔 없음)
+  if (window.__msTest) { window.__msTest({ say: say, autoPublish: autoPublish, publishPrep: publishPrep, makePost: makePost, related: related, guessCat: guessCat, ctx: ctx, showOptions: showOptions, watchReopen: watchReopen, replaceRep: replaceRep, uploadInPlace: uploadInPlace, setRep: setRep, hlDiag: hlDiag, readState: readState, pubDiag: function () { return pubDiag; }, pubState: pubState, markPubDone: markPubDone, setNowTime: setNowTime, judge: judge, listPosts: listPosts, optKey: optKey }); return; }  // 시험용(평소엔 없음)
   start();
   setTimeout(function () { done('실행됨'); }, 8000);
 })();
