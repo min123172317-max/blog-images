@@ -35,6 +35,8 @@
  *      스크립트가 카테고리(여는 방식 8가지)·예약(10분 단위)·태그를 맞추고 메뉴를 닫음. 다시 '발행'을 누르면 실제 값을 읽어 ✅/❌, 틀린 칸만 다시 맞춤.
  * v15: ① 대표 사진 앞부분 끝에 보이지 않는 글자를 붙여 형광펜 번짐 차단(+번짐 검사) ② 카테고리 이름 비교를 한글 완성글자만으로
  *      ③ 관련 글은 툴바 '링크' 단추로 제목 카드(안 되면 주소 글자).
+ * v16: 형광펜 번짐이 v15에도 그대로 → 대표 사진에서 나눠 붙이기를 끔(본문 통째, 네이버가 사진을 다시 올리면 그 사진을 대표로).
+ *      관련 글은 '함께 읽으면' 줄까지 → 카드 → 유의사항, 나누는 곳 끝에 빈칸(\u00A0). 카테고리는 리액트 처리기 직접 호출 추가. 목록에 '지난 진단 복사'.
  * 크롬(서울 아이디)용 북마크릿: 북마크 주소칸에 아래 한 줄 → 크롬 주소창에 북마크 이름 입력 후 눌러 실행.
  *   javascript:fetch('https://raw.githubusercontent.com/min123172317-max/blog-images/main/tools/naver_paste.js?t='+Date.now()).then(r=>r.text()).then(t=>{(0,eval)(t)}).catch(e=>alert('불러오기 실패: '+e));void 0
  */
@@ -44,8 +46,8 @@
   var RAW = 'https://raw.githubusercontent.com/' + REPO + '/main/';
   var API = 'https://api.github.com/repos/' + REPO + '/contents/?ref=main';
   var LIST_MAX = 8;
-  var VER = 'v15';
-  var REP_UPLOAD = true;  // 대표 사진을 네이버에 직접 올리기(끄면 v7처럼 통째 붙여넣기)
+  var VER = 'v16';
+  var REP_UPLOAD = false;  // v16: 끔. 대표 사진에서 본문을 나눠 붙이면 커서가 형광펜을 이어받아 번짐(12/9·12/10 위례) → 통째 붙여넣고, 네이버가 사진을 스스로 다시 올린 뒤 대표 지정
   var REP_RE = /\/00\.(jpe?g|png|webp)(\?|$)/i;
 
   // 단축어에 결과를 한 번만 돌려줍니다(안 돌려주면 단축어가 멈춘 것처럼 보임).
@@ -855,30 +857,31 @@
       tags: tags, tagsStripped: !!(tagP && opt.stripTags), hasRelLine: !!relP, relDone: relDone,
       markChars: Array.prototype.slice.call(art.querySelectorAll('mark')).reduce(function (n, m) { return n + nz(m.textContent).length; }, 0)
     };
-    // 대표 사진: 00.jpg(썸네일 규칙) → 없으면 첫 사진. 그 사진이 든 문단 앞(A)·뒤(B)로 나눕니다
+    var kids = Array.prototype.slice.call(art.childNodes);
+    var ser = function (ns) { return ns.map(function (n) { return n.nodeType === 1 ? n.outerHTML : (n.textContent || ''); }).join(''); };
+    var part = function (ns) { var t = doc.createElement('div'); t.innerHTML = ser(ns); return { html: t.innerHTML, plain: (t.textContent || '').trim() }; };
+    // 나눠 붙이는 곳 앞부분 끝에 형광펜·굵게 없는 글자를 붙여 커서 모양을 끊음(v15의 ​는 편집기가 지워 효과 없음 → 줄바꿈 없는 빈칸  )
+    var plainTail = function (pt) {
+      var t = doc.createElement('div'); t.innerHTML = pt.html;
+      var last = t.lastElementChild;
+      if (last && last.tagName === 'P' && !last.querySelector('img')) {
+        if (!nz(last.textContent)) last.innerHTML = '&nbsp;'; else last.appendChild(doc.createTextNode(' '));
+      } else t.appendChild(Object.assign(doc.createElement('p'), { innerHTML: '&nbsp;' }));
+      return { html: t.innerHTML, plain: pt.plain };
+    };
+    // 대표 사진: 00.jpg(썸네일 규칙) → 없으면 첫 사진. 몇 번째 사진인지 기억(붙인 뒤 네이버 주소로 바뀌어도 찾게)
     var imgs = Array.prototype.slice.call(art.querySelectorAll('img'));
     var ri = imgs.filter(function (im) { return REP_RE.test(im.getAttribute('src') || ''); })[0] || imgs[0];
+    post.repIdx = ri ? imgs.indexOf(ri) : -1;
     if (ri) {
       var top = ri;
       while (top.parentNode && top.parentNode !== art) top = top.parentNode;
-      var kids = Array.prototype.slice.call(art.childNodes), k = kids.indexOf(top);
-      var ser = function (ns) { return ns.map(function (n) { return n.nodeType === 1 ? n.outerHTML : (n.textContent || ''); }).join(''); };
-      var part = function (ns) { var t = doc.createElement('div'); t.innerHTML = ser(ns); return { html: t.innerHTML, plain: (t.textContent || '').trim() }; };
-      // v15: 앞부분 끝이 형광펜이면 커서가 형광펜을 이어받아 뒷부분 전체가 노랗게 번짐(위례 글 12/9) →
-      //      끝에 형광펜 없는 보이지 않는 글자(\u200B, 네이버 편집기도 빈 줄에 쓰는 글자) 하나를 붙여 커서 모양을 끊음
-      var plainTail = function (pt) {
-        var t = doc.createElement('div'); t.innerHTML = pt.html;
-        var last = t.lastElementChild;
-        if (last && last.tagName === 'P' && !last.querySelector('img')) {
-          if (!nz(last.textContent)) last.innerHTML = '\u200B'; else last.appendChild(doc.createTextNode('\u200B'));
-        } else t.appendChild(Object.assign(doc.createElement('p'), { innerHTML: '\u200B' }));
-        return { html: t.innerHTML, plain: pt.plain };
-      };
+      var k = kids.indexOf(top);
       post.rep = { src: ri.getAttribute('src'), html: top.nodeType === 1 ? top.outerHTML : '', A: plainTail(part(kids.slice(0, k))), B: part(kids.slice(k + 1)) };
-      // 관련 글: 뒷부분을 '함께 읽으면' 줄까지(B1)와 그 뒤(B2)로 나누고, 사이에 링크 단추로 제목 카드를 넣음
-      var kb = kids.slice(k + 1), ni = np ? kb.indexOf(np) : -1;
-      if (ni > 0) post.rep.card = { url: opt.relUrl, link: np.outerHTML, B1: plainTail(part(kb.slice(0, ni))), B2: part(kb.slice(ni + 1)) };
     }
+    // 관련 글: '함께 읽으면' 줄까지(P1) → 링크 단추로 제목 카드 → 그 뒤(P2)
+    var ni = np ? kids.indexOf(np) : -1;
+    if (ni > 0) post.card = { url: opt.relUrl, link: np.outerHTML, P1: plainTail(part(kids.slice(0, ni))), P2: part(kids.slice(ni + 1)) };
     return post;
   }
   async function listPosts() {
@@ -1025,7 +1028,7 @@
   // 본문을 '대표 앞 → 대표 사진 올리기 → 대표 뒤' 순서로 넣습니다. 올리기가 안 되면 원래 사진 줄을 붙여넣습니다
   // v15: 툴바 '링크' 단추 → 주소 넣기 → 확인 = 네모난 제목 카드(민국이 손으로 하던 방식)
   async function insertCard(d, url, log) {
-    var cards = function () { return d.querySelectorAll('.se-content [class*="oglink"], .se-content [class*="ogLink"]').length; };
+    var cards = function () { return d.querySelectorAll('.se-content .se-component').length; };  // v16: 카드 칸 이름 대신 칸 개수 증가로 판단(v15는 카드가 생겼는데 ❌로 보고 주소를 한 번 더 넣음)
     var c0 = cards(), btn = null;
     allDocs().forEach(function (doc) { doc.querySelectorAll('button').forEach(function (b) { if (!btn && vis(b) && !b.closest('#ms-paste-box') && /oglink/i.test(String(b.className))) btn = b; }); });
     if (!btn) allDocs().forEach(function (doc) { doc.querySelectorAll('button').forEach(function (b) { if (!btn && vis(b) && !b.closest('#ms-paste-box') && txt(b) === '링크' && b.getBoundingClientRect().height > 30) btn = b; }); });
@@ -1049,7 +1052,7 @@
     log.push('미리보기=' + (ready() ? '있음' : '없음'));
     var cb = confirmBtn();
     if (cb) await pressUntil(cb, function () { return cards() > c0 || !inp(); }, '링크확인', 8);
-    for (var w3 = 0; w3 < 10 && cards() <= c0; w3++) await sleep(300);
+    for (var w3 = 0; w3 < 30 && cards() <= c0; w3++) await sleep(300);
     if (cards() > c0) return how;
     // 실패: 창 닫기(취소·닫기만)
     if (inp()) { var x = null; pop.querySelectorAll('button').forEach(function (b) { if (!x && /^(취소|닫기)$/.test(txt(b)) || (!x && /close|cancel/i.test(String(b.className)))) x = b; }); if (x) x.click(); else keyAll(i, 'Escape', 27); await sleep(500); }
@@ -1067,6 +1070,27 @@
     });
     var m = post.markChars || 0;
     return (n > m * 1.3 + 30 ? '❌ 형광펜 번짐 의심' : '✅ 형광펜 정상') + '(편집기 ' + n + '자/원고 ' + m + '자)';
+  }
+  // v16: 본문을 '함께 읽으면' 줄까지 한 번에 → 제목 카드 → 나머지(유의사항)
+  async function bodyWithCard(d, post, how1, log, res) {
+    var C = post.card, P1 = { html: C.P1.html, plain: C.P1.plain };
+    var how = '';
+    if (how1) how = await bodyAfterTitle(d, P1, log);
+    if (!how) how = await putBody(d, P1, log);
+    if (!how) return '';
+    await sleep(800);
+    var before = bodyStat(d);
+    say('⏳ 관련 글 제목 카드 넣는 중…');
+    var cardHow = '';
+    try { cardHow = await insertCard(d, C.url, log); } catch (e) { log.push('카드 오류:' + e.message); }
+    res.card = cardHow ? '✅ 관련 글 제목 카드(' + cardHow + ')' : '❌ 제목 카드 안 됨 → 주소 글자로 넣음';
+    var el3 = focusedEl() || lastGood;
+    if (!cardHow && el3) { pasteOnly(el3, C.link, C.url); await sleep(800); el3 = focusedEl() || lastGood; }
+    say('⏳ 본문 끝(유의사항) 넣는 중…');
+    var ok2 = function () { return has(d.querySelector('.se-content') || d.body, C.P2.plain); };
+    if (el3) { pasteOnly(el3, C.P2.html, C.P2.plain); for (var k2 = 0; k2 < 20 && !ok2(); k2++) await sleep(300); }
+    if (!ok2()) { var h2 = await putBody(d, C.P2, log); if (!h2) res.card += ' · ❌ 유의사항 붙이기 확인 필요'; }
+    return how + '+카드';
   }
   async function bodyWithRep(d, post, how1, log, fileP, res) {
     var R = post.rep;
@@ -1224,6 +1248,22 @@
     ['아래키', function (el) { try { el.focus(); } catch (e) {} keyAll(el, 'ArrowDown', 40); }],
     ['터치', function (el) { PRESS[2][1](el); }]
   ];
+  function reactProps(el) { for (var k in el) if (/^__reactProps|^__reactEventHandlers/.test(k)) return el[k]; return null; }
+  async function reactPress(el, okFn) {
+    var tried = [];
+    for (var n = el, up = 0; n && up < 5; n = n.parentElement, up++) {
+      var pr = reactProps(n); if (!pr) continue;
+      var names = ['onClick', 'onMouseDown', 'onMouseUp', 'onChange', 'onSelect'].filter(function (f) { return typeof pr[f] === 'function'; });
+      for (var i = 0; i < names.length; i++) {
+        tried.push(n.tagName + '.' + names[i]);
+        var ev = { type: names[i].slice(2).toLowerCase(), target: el, currentTarget: n, button: 0, nativeEvent: {}, preventDefault: function () {}, stopPropagation: function () {}, persist: function () {}, isDefaultPrevented: function () { return false; }, isPropagationStopped: function () { return false; } };
+        try { pr[names[i]](ev); } catch (e) { tried.push('오류'); }
+        for (var q = 0; q < 4; q++) { await sleep(150); if (okFn()) return '리액트' + n.tagName + names[i]; }
+      }
+    }
+    pd('리액트 처리기: ' + (tried.join(',') || '없음'));
+    return '';
+  }
   function catNameSet() { var o = {}; (ctx.cats || []).forEach(function (c) { o[ncat(c.name)] = 1; }); ['부동산인사이트', '내집마련실전기', '정책대출세금', '지역단지분석', '시장신호읽기'].forEach(function (k) { o[k] = 1; }); return o; }
   function catBtn() { var p = findPanel(); if (!p) return null; var r = rowOf(p, /^카테고리$/); return r ? r.querySelector('button, [role="button"], [role="combobox"], [aria-haspopup]') : null; }
   function catItems(btn) {
@@ -1251,6 +1291,12 @@
     pd('목록 열림(' + opened + ') 보이는 이름: ' + catItems(btn).map(txt).join('/') + ' · 고를 칸: ' + its.map(brief2).join(','));
     if (!its.length) return '❌ 목록에 "' + name + '" 없음';
     var it = its[its.length - 1];
+    pd('고를 칸 모양: ' + brief(it.closest('li') || it.parentElement));
+    // v16: 리액트 처리기를 직접 부르기 → 안쪽 동그라미(input) → 누르기 흉내
+    var rx = await reactPress(it, function () { return cur() === ncat(name); });
+    if (rx) return '✅ ' + name + '(' + opened + '→' + rx + ')';
+    var rin = (it.closest('li') || it.parentElement).querySelector('input');
+    if (rin) { try { rin.click(); } catch (e) {} await sleep(500); if (cur() === ncat(name)) return '✅ ' + name + '(' + opened + '→input)'; pd('input 눌러도 지금 ' + cur()); }
     var targets = [it.closest('li, [role="option"], button, label, a'), it].filter(Boolean);
     for (var t = 0; t < targets.length; t++) {
       for (var m = 0; m < 4; m++) {
@@ -1628,6 +1674,11 @@
         step = '본문 넣기(대표 사진)'; say('⏳ 본문 앞부분 넣는 중…');
         how2 = await bodyWithRep(d, post, how1, log, fileP, res);
       }
+      if (!how2 && post.card) {
+        await sleep(500);
+        step = '본문 넣기(관련 글 카드)'; say('⏳ 본문·사진 ' + post.imgs + '장 넣는 중…');
+        how2 = await bodyWithCard(d, post, how1, log, res);
+      }
       if (!how2 && how1) {
         await sleep(500);
         step = '본문 넣기'; say('⏳ 본문·사진 ' + post.imgs + '장 넣는 중…');
@@ -1643,6 +1694,16 @@
       // 대표 지정: 올린 사진(없으면 00.jpg·첫 사진)
       step = '대표 사진 지정'; say('⏳ 대표 사진 지정 중…');
       var repImg = res.img;
+      if (!repImg && post.repIdx >= 0) {
+        // v16: 통째 붙인 사진은 네이버가 스스로 다시 올림 → 대표 사진(몇 번째)이 네이버 주소가 될 때까지 최대 60초
+        for (var rw = 0; rw < 120; rw++) {
+          repImg = contentImgs(d).filter(function (x) { return !x.closest('[class*="oglink"]'); })[post.repIdx] || null;
+          if (repImg && hostOf(imgSrc(repImg)) === '네이버') break;
+          if (rw % 4 === 0) say('⏳ 대표 사진이 네이버에 올라가길 기다리는 중… (' + Math.round(rw / 2) + '초, 지금 ' + (repImg ? hostOf(imgSrc(repImg)) : '없음') + ')');
+          await sleep(500);
+        }
+        res.up = repImg && hostOf(imgSrc(repImg)) === '네이버' ? '✅ 대표 사진 네이버 주소' : '❌ 대표 사진 아직 ' + (repImg ? hostOf(imgSrc(repImg)) : '없음') + ' → 대표는 손으로';
+      }
       if (!repImg) { var ci = contentImgs(d); repImg = ci.filter(function (x) { return REP_RE.test(imgSrc(x)); })[0] || ci[0] || null; }
       if (repImg && !repImg.isConnected) repImg = contentImgs(d)[0] || null;
       res.rep = await setRep(d, repImg ? compOf(repImg) : null, log);
@@ -1791,6 +1852,8 @@
       var lastPop = ''; try { lastPop = localStorage.getItem('msPopLast') || ''; } catch (e) {}
       var lastPub = ''; try { lastPub = localStorage.getItem('msPubLast') || ''; } catch (e) {}
       if (lastPub) h += '<div style="font-weight:400;font-size:2.8vw;color:#888;margin-top:1vw">지난 발행 준비: ' + lastPub.replace(/</g, '&lt;') + '</div>';
+      var lastDiag = ''; try { lastDiag = localStorage.getItem('msPubDiag') || ''; } catch (e) {}
+      if (lastDiag) h += '<button id="ms-lastdiag" style="font:700 3.2vw sans-serif;padding:1.5vw 3vw;margin-top:1.5vw;border:0.4vw solid #111;border-radius:1.5vw;background:#fff;">지난 진단 복사</button>';
       if (lastPop) h += '<div style="font-weight:400;font-size:2.8vw;color:#888;margin-top:1vw">지난 작성 중 창: ' + lastPop.replace(/</g, '&lt;') + '</div>';
       if (last) h += '<div style="font-weight:400;font-size:2.8vw;color:#888;margin-top:1vw">지난 사진 진단: ' + last.replace(/</g, '&lt;') + '</div>';
       posts.forEach(function (p, i) {
@@ -1801,6 +1864,8 @@
       });
       say(h + closeBtn());
       bindClose();
+      var ldb = document.getElementById('ms-lastdiag');
+      if (ldb) ldb.onclick = function () { try { navigator.clipboard.writeText(lastDiag).then(function () { ldb.textContent = '복사됨 ✅ 채팅에 붙여 주세요'; }, function () { ldb.textContent = '복사 실패'; }); } catch (e) { ldb.textContent = '복사 실패'; } };
       ui().querySelectorAll('button[data-i]').forEach(function (b) {
         b.onclick = function () { var p = posts[+b.getAttribute('data-i')]; showOptions(p, function () { start(true); }); };
       });
