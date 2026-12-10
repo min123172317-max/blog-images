@@ -1,4 +1,4 @@
-/* 민솜 네이버 붙여넣기 v7 (2026-12-10)
+/* 민솜 네이버 붙여넣기 v29 (2026-12-11)
  * 아이폰 단축어 '웹 페이지에서 JavaScript 실행'으로 네이버 글쓰기 화면 안에서 실행됩니다.
  * 하는 일: 저장소 최신 글 목록 표시 → 고른 글의 제목·본문(사진 포함)을 편집기에 넣기 → 임시저장.
  * 발행은 하지 않습니다(민국이 직접 누름).
@@ -38,6 +38,9 @@
  * v16: 형광펜 번짐이 v15에도 그대로 → 대표 사진에서 나눠 붙이기를 끔(본문 통째, 네이버가 사진을 다시 올리면 그 사진을 대표로).
  *      관련 글은 '함께 읽으면' 줄까지 → 카드 → 유의사항, 나누는 곳 끝에 빈칸(\u00A0). 카테고리는 리액트 처리기 직접 호출 추가. 목록에 '지난 진단 복사'.
  * v17: 카테고리 아래 칸을 칸 전체 글자로 찾기, 링크 창 '확인' 단추를 창 전체에서 찾아 누르기(12/10 진단).
+ * v29: 민국 요청(12/11) ① 이미 발행한 글은 목록 아래 회색으로 접어 둠('발행한 글 N개 보기') — 이 도구로 발행 단추를 누른 글(예약 시각 함께)과
+ *      블로그 최근 150편에 같은·거의 같은 제목이 있는 글. 최근 폴더 20개를 훑어 안 올린 글 8개를 채움. 발행한 글을 고르면 '두 번 올라감' 경고.
+ *      ② 발행 시간 '⏰ 예약 / ⚡ 지금 바로 발행' 단추. 지금 바로면 발행 메뉴에서 '현재'를 눌러 확인(✅/❌)한 뒤 발행. 열 때마다 예약이 기본.
  * v28: 글쓰기 칸 아래 블로그 왼쪽 카테고리를 잘못 누르던 것 → 편집기 문서 안에서만 찾음. 목록 열림은 aria-expanded로 판단, mouseup 먼저.
  *      진단 목록은 실패할 때만. 임시저장 확인 3초, 발행 셈 3초.
  * v27: 블로그에서 실행해도 안 열림(12/10) → 글 보기 화면(댓글칸)을 편집기로 착각 못 하게, 글쓰기 칸 실패 시 '뒤로 가기'(민국 꼼수, 발행 1시간 안)
@@ -59,8 +62,9 @@
   var REPO = 'min123172317-max/blog-images';
   var RAW = 'https://raw.githubusercontent.com/' + REPO + '/main/';
   var API = 'https://api.github.com/repos/' + REPO + '/contents/?ref=main';
-  var LIST_MAX = 8;
-  var VER = 'v28';
+  var LIST_MAX = 8;  // 안 올린 글을 이만큼 보여 줌
+  var SCAN_MAX = 20;  // v29: 발행한 글이 섞여도 안 올린 글 8개가 차도록 최근 폴더를 더 훑음
+  var VER = 'v29';
   var REP_UPLOAD = false;  // B안 스위치(나눠 붙이기 + 앞부분 끝 줄바꿈 없는 빈칸). 기본은 끔
   var REP_REPLACE = true;  // v18 A안: 통째 붙인 뒤 첫 사진 칸 선택 → 위 도구줄 '교체' → 파일칸에 00.jpg → 그 자리에서 네이버 사진 → '대표'. 형광펜에 손대지 않음
   var REP_UPLOAD_NOTE = '';  // v16: 끔. 대표 사진에서 본문을 나눠 붙이면 커서가 형광펜을 이어받아 번짐(12/9·12/10 위례) → 통째 붙여넣고, 네이버가 사진을 스스로 다시 올린 뒤 대표 지정
@@ -909,14 +913,46 @@
     if (ni > 0) post.card = { url: opt.relUrl, link: np.outerHTML, P1: plainTail(part(kids.slice(0, ni))), P2: part(kids.slice(ni + 1)) };
     return post;
   }
+  // ---------- v29: 이미 발행한 글 표시 ----------
+  // ① 이 도구로 발행 단추를 누른 글(브라우저 기록 msPubDone) ② 블로그 글 목록(최근 150편)에 같은(거의 같은) 제목이 있는 글
+  function pubDoneMap() { try { return JSON.parse(localStorage.getItem('msPubDone') || '{}') || {}; } catch (e) { return {}; } }
+  function markPubDone(post, opt) {
+    try {
+      var m = pubDoneMap(), w = opt && opt.when;
+      m[post.folder] = { t: Date.now(), title: post.title, when: w ? w.mo + '/' + w.d + ' ' + pad2(w.h) + ':' + pad2(w.m) : '' };
+      var ks = Object.keys(m).sort(function (a, b) { return m[b].t - m[a].t; });
+      ks.slice(80).forEach(function (k) { delete m[k]; });  // 오래된 기록은 80개까지만
+      localStorage.setItem('msPubDone', JSON.stringify(m));
+    } catch (e) {}
+  }
+  function unmarkPubDone(folder) { try { var m = pubDoneMap(); delete m[folder]; localStorage.setItem('msPubDone', JSON.stringify(m)); } catch (e) {} }
+  function tkey(s) { return nz(s).replace(/[^가-힣A-Za-z0-9]/g, ''); }
+  function titleSim(a, b) {
+    a = tkey(a); b = tkey(b);
+    if (!a || !b) return 0;
+    if (a === b) return 1;
+    if (a.length >= 10 && b.length >= 10 && (a.indexOf(b) >= 0 || b.indexOf(a) >= 0)) return 0.95;
+    var ga = grams(a), gb = grams(b), n = 0, ka = Object.keys(ga), kb = Object.keys(gb);
+    ka.forEach(function (k) { if (gb[k]) n++; });
+    return n / Math.max(1, ka.length + kb.length - n);
+  }
+  function pubState(p) {
+    var m = pubDoneMap()[p.folder];
+    var hit = null, best = 0;
+    (ctx.mine || []).forEach(function (x) { var s = titleSim(p.title, x.title); if (s > best) { best = s; hit = x; } });
+    if (hit && best >= 0.72) return { on: true, label: '✅ 블로그에 있음' + (hit.date ? ' · ' + String(hit.date).replace(/\s+/g, ' ').trim() : '') };
+    if (m) return { on: true, label: m.when ? '⏰ 예약 발행 ' + m.when : '✅ 발행함' };
+    return { on: false, label: '' };
+  }
+
   async function listPosts() {
     var r = await fetch(API, { cache: 'no-store' });
     if (!r.ok) throw new Error('GitHub 목록 응답 ' + r.status);
     var items = await r.json();
     var dirs = items.filter(function (x) { return x.type === 'dir' && /^\d{6}-/.test(x.name) && !/-test$/.test(x.name); })
-      .map(function (x) { return x.name; }).sort().reverse().slice(0, LIST_MAX + 4);
+      .map(function (x) { return x.name; }).sort().reverse().slice(0, SCAN_MAX);
     var posts = await Promise.all(dirs.map(function (f) { return loadPost(f).catch(function () { return null; }); }));
-    return posts.filter(Boolean).slice(0, LIST_MAX);
+    return posts.filter(Boolean);
   }
 
   // ---------- 대표 사진(v8) ----------
@@ -1705,6 +1741,20 @@
   }
   function pad2(n) { return (n < 10 ? '0' : '') + n; }
   function numOf(o) { var m = String(o.value || '').match(/\d+/) || String(o.text || '').match(/\d+/); return m ? parseInt(m[0], 10) : NaN; }
+  // v29: 발행 메뉴 '발행 시간'에서 '현재'를 고름(예약이 켜져 있던 임시저장 글이어도 바로 발행으로 바꿈)
+  async function setNowTime() {
+    var panel = findPanel(); if (!panel) return '❌ 메뉴 없음';
+    var row = rowOf(panel, /^발행\s*시간$/) || panel;
+    var isNow = function () { var p = findPanel() || panel, tr = p.ownerDocument.getElementById('radio_time2'), t1 = p.ownerDocument.getElementById('radio_time1'); if (t1) return t1.checked; if (tr) return !tr.checked; return !Array.prototype.slice.call(p.querySelectorAll('select')).filter(vis).length; };
+    if (isNow()) return '✅ 현재(바로 발행)';
+    var lab = leaves(row, /^현재$/).filter(vis)[0];
+    var lb = lab ? (lab.closest('label') || lab) : null;
+    var radio = (lb && lb.htmlFor && lb.ownerDocument.getElementById(lb.htmlFor)) || (lb && lb.querySelector('input')) || panel.ownerDocument.getElementById('radio_time1');
+    var how = lb ? await pressUntil(lb, isNow, '현재', 6) : '';
+    if (!how && radio) how = await pressUntil(radio, isNow, '현재동그라미', 6);
+    pd('현재=' + (how || '실패') + ' 글자 ' + (lab ? brief2(lab) : '없음') + ' 동그라미 ' + (radio ? brief2(radio) : '없음'));
+    return how ? '✅ 현재(바로 발행)' : '❌ \'현재\'를 못 누름';
+  }
   async function setReserve(when) {
     var panel = findPanel(); if (!panel) return '❌ 메뉴 없음';
     var row = rowOf(panel, /^발행\s*시간$/) || panel;
@@ -1792,6 +1842,7 @@
     var out = [];
     if (opt.cat) out.push((catIs(st.cat, opt.cat) ? '✅' : '❌') + ' 카테고리 ' + st.cat);
     if (opt.when) { var w = opt.when; out.push((st.rsv && sameDay(st.date, w) && st.h === w.h && st.m === w.m ? '✅' : '❌') + ' 예약 ' + (st.rsv ? st.date + ' ' + pad2(st.h) + ':' + pad2(st.m) : '안 됨(현재)')); }
+    else if (opt.now) out.push((!st.rsv ? '✅' : '❌') + ' 발행 시간 ' + (st.rsv ? '예약으로 돼 있음(' + st.date + ' ' + pad2(st.h) + ':' + pad2(st.m) + ')' : '현재(바로 발행)'));
     if (opt.tagField && post.tags.length) out.push((st.tags >= post.tags.length ? '✅' : '❌') + ' 태그 ' + st.tags + '/' + post.tags.length);
     return out;
   }
@@ -1810,7 +1861,7 @@
   async function applyAll(opt, post) {
     var res = [];
     try { if (opt.cat) res.push('카테고리: ' + await setCategory(opt.cat)); } catch (e) { res.push('카테고리: ❌ 오류 ' + e.message); }
-    try { if (opt.when) res.push('예약: ' + await setReserve(opt.when)); } catch (e) { res.push('예약: ❌ 오류 ' + e.message); }
+    try { if (opt.when) res.push('예약: ' + await setReserve(opt.when)); else if (opt.now) res.push('발행 시간: ' + await setNowTime()); } catch (e) { res.push('발행 시간: ❌ 오류 ' + e.message); }
     try { if (post.tags.length && opt.tagField) res.push('태그: ' + await setTags(post.tags)); } catch (e) { res.push('태그: ❌ 오류 ' + e.message); }
     return res;
   }
@@ -1849,7 +1900,7 @@
             fixed++;
             var jj = j.join(' ');
             show('<div>⏳ 다시 연 메뉴에서 틀린 칸 맞추는 중…</div><div style="font-weight:400;font-size:3.2vw">' + j.join('<br>') + '</div>');
-            var r2 = await applyAll({ cat: /❌ 카테고리/.test(jj) ? opt.cat : '', when: /❌ 예약/.test(jj) ? opt.when : null, tagField: /❌ 태그/.test(jj) && opt.tagField }, post);
+            var r2 = await applyAll({ cat: /❌ 카테고리/.test(jj) ? opt.cat : '', when: /❌ 예약/.test(jj) ? opt.when : null, now: /❌ 발행 시간/.test(jj) && opt.now, tagField: /❌ 태그/.test(jj) && opt.tagField }, post);
             pd('다시 맞춤: ' + r2.join(' / '));
             st = readState() || st; j = judge(st, opt, post);
           }
@@ -1891,7 +1942,7 @@
     for (var n = 0; n < 2 && j.some(function (x) { return /❌/.test(x); }); n++) {
       var jj = j.join(' ');
       pd(label + ' 다시 맞춤: ' + jj);
-      await applyAll({ cat: /❌ 카테고리/.test(jj) ? opt.cat : '', when: /❌ 예약/.test(jj) ? opt.when : null, tagField: /❌ 태그/.test(jj) && opt.tagField }, post);
+      await applyAll({ cat: /❌ 카테고리/.test(jj) ? opt.cat : '', when: /❌ 예약/.test(jj) ? opt.when : null, now: /❌ 발행 시간/.test(jj) && opt.now, tagField: /❌ 태그/.test(jj) && opt.tagField }, post);
       await sleep(400);
       st = readState(); j = st ? judge(st, opt, post) : ['❌ 메뉴 못 읽음'];
     }
@@ -1961,7 +2012,7 @@
     // 5초 기다림(멈추기 가능)
     var stop = false;
     for (var sec = 3; sec > 0 && !stop; sec--) {  // v28: 5초 → 3초
-      show('<div>🚀 ' + sec + '초 뒤 발행합니다</div><div style="font-weight:400;font-size:3.3vw;margin-top:1vw">' + j.join('<br>') + '</div>' +
+      show('<div>🚀 ' + sec + '초 뒤 ' + (opt.when ? '예약 발행' : '<b>지금 바로</b> 발행') + '합니다</div><div style="font-weight:400;font-size:3.3vw;margin-top:1vw">' + j.join('<br>') + '</div>' +
         '<button id="ms-stop" style="font:700 4.2vw sans-serif;padding:2.5vw 6vw;margin-top:2vw;border:0.5vw solid #c00;border-radius:1.5vw;background:#fff0f0;color:#c00;">멈추기</button>');
       var sb = document.getElementById('ms-stop'); if (sb) sb.onclick = function () { stop = true; };
       for (var t = 0; t < 10 && !stop; t++) { await sleep(100); if (!(box && box.isConnected)) stop = true; }
@@ -1980,6 +2031,7 @@
       localStorage.setItem('msPubLast', new Date().toLocaleString() + ' ' + post.folder + ': 발행 누름 · ' + lines.filter(function (x) { return /예약|카테고리/.test(x); }).join(' / '));
       localStorage.setItem('msAfterPub', String(Date.now()));
     } catch (e) {}
+    markPubDone(post, opt);  // v29: 발행 뒤 스크립트가 꺼져도 다음 목록에서 '발행함'으로 보이게 누르기 직전에 적어 둠
     try { fb.click(); } catch (e) { pd('발행 click 오류 ' + e.message); }
     var gone = false, okPop = false;
     for (var w = 0; w < 50 && !gone; w++) {
@@ -1998,7 +2050,7 @@
       if (!gone && w > 8 && !findPanel()) { var ed = editorDoc(); gone = !ed || !titleOk(ed, post.title); }
     }
     pd('발행 뒤: 편집기 ' + (gone ? '사라짐(발행됨)' : '그대로') + ' 메뉴 ' + (findPanel() ? '열림' : '닫힘') + ' · 요청: ' + net.filter(function (r) { return r.t >= clickT; }).map(function (r) { return r.m + ' ' + String(r.u).replace(/^https?:\/\/[^/]+/, '').slice(0, 50) + ' ' + (r.s == null ? '…' : r.s); }).slice(0, 8).join(', '));
-    if (!gone) return { ok: false, lines: lines.concat(['❌ 발행 단추를 눌렀는데 화면이 안 바뀜 — 확인해 주세요']) };
+    if (!gone) { unmarkPubDone(post.folder); return { ok: false, lines: lines.concat(['❌ 발행 단추를 눌렀는데 화면이 안 바뀜 — 확인해 주세요']) }; }
     lines.push('✅ 발행됨' + (opt.when ? '(예약 ' + opt.when.mo + '/' + opt.when.d + ' ' + pad2(opt.when.h) + ':' + pad2(opt.when.m) + ')' : '(바로)'));
     try { localStorage.setItem('msPubLast', new Date().toLocaleString() + ' ' + post.folder + ': ' + lines.join(' / ')); } catch (e) {}
     return { ok: true, lines: lines };
@@ -2083,10 +2135,17 @@
     var h = '<div>' + post.title.replace(/</g, '&lt;') + '</div><div style="font-weight:400;font-size:3vw;color:#555">' + post.folder + ' · 사진 ' + post.imgs + '장 · 태그 ' + post.tags.length + '개</div>';
     h += '<div style="margin-top:2.5vw">카테고리 <span style="font-weight:400;font-size:3vw;color:#888">(' + (gc.why || '목록 못 읽음 ' + ctx.catErr) + ')</span></div><select id="ms-cat" style="' + IN + 'width:100%">' +
       catNames.map(function (c) { return '<option' + (c.n === gc.name ? ' selected' : '') + '>' + (c.sub ? 'ㄴ ' : '') + c.n.replace(/</g, '&lt;') + '</option>'; }).join('') + '</select>';
-    h += '<div style="margin-top:2.5vw">발행 시간</div><label style="font-weight:400"><input type="checkbox" style="width:5vw;height:5vw;vertical-align:middle" id="ms-rsv"' + (last.now ? '' : ' checked') + '> 예약</label> ' +
+    if (post0.pub && post0.pub.on) h += '<div style="font-weight:400;font-size:3.2vw;color:#c00;margin-top:1.5vw">⚠️ 이미 발행한 글로 보입니다(' + post0.pub.label + '). 다시 올리면 같은 글이 두 번 올라갑니다.</div>';
+    // v29: 발행 시간 = '예약' 또는 '지금 바로'(네이버 발행 메뉴의 '현재'). 실수로 바로 올라가지 않게 열 때마다 예약이 기본
+    var RB = 'font:700 3.8vw sans-serif;padding:2vw 3vw;margin:1vw 2vw 1vw 0;border:0.4vw solid #111;border-radius:1.5vw;';
+    h += '<div style="margin-top:2.5vw">발행 시간</div>' +
+      '<button id="ms-mode-rsv" style="' + RB + '">⏰ 예약</button><button id="ms-mode-now" style="' + RB + '">⚡ 지금 바로 발행</button>' +
+      '<input type="checkbox" id="ms-rsv" checked style="display:none">' +
+      '<div id="ms-rsvbox">' +
       '<input type="date" id="ms-date" value="' + ymd(t) + '" style="' + IN + 'width:40vw"> ' + '<select id="ms-hh" style="' + IN + 'width:17vw">' + Array.from({ length: 24 }, function (_, i) { return '<option' + (i === t.getHours() ? ' selected' : '') + '>' + pad2(i) + '</option>'; }).join('') + '</select> : ' +
       '<select id="ms-mm" style="' + IN + 'width:17vw">' + [0, 10, 20, 30, 40, 50].map(function (m) { return '<option' + (m === t.getMinutes() ? ' selected' : '') + '>' + pad2(m) + '</option>'; }).join('') + '</select>' +
-      (last.at ? '<div style="font-weight:400;font-size:3vw;color:#888">지난 예약: ' + last.at + '</div>' : '');
+      (last.at ? '<div style="font-weight:400;font-size:3vw;color:#888">지난 예약: ' + last.at + '</div>' : '') + '</div>' +
+      '<div id="ms-nowbox" style="display:none;font-weight:400;font-size:3.3vw;color:#c00">시작을 누르면 저장 뒤 발행 메뉴에서 \'현재\'를 골라 <b>누르는 그 시각에 바로</b> 올립니다.</div>';
     h += '<div style="margin-top:2.5vw">함께 읽으면 좋은 글</div>';
     if (!post.hasRelLine) h += '<div style="font-weight:400;font-size:3vw;color:#b35c00">원고에 \'함께 읽으면 좋은 글입니다.\' 줄이 없어 링크를 넣지 않습니다.</div>';
     else {
@@ -2100,6 +2159,17 @@
       '<button id="ms-back" style="font:700 4vw sans-serif;padding:2vw 4vw;border:0.4vw solid #111;border-radius:1.5vw;background:#eee;">목록</button>';
     say(h);
     document.getElementById('ms-back').onclick = back;
+    var setMode = function (now) {
+      document.getElementById('ms-rsv').checked = !now;
+      document.getElementById('ms-rsvbox').style.display = now ? 'none' : 'block';
+      document.getElementById('ms-nowbox').style.display = now ? 'block' : 'none';
+      document.getElementById('ms-mode-rsv').style.background = now ? '#fff' : '#e5f8cd';
+      document.getElementById('ms-mode-now').style.background = now ? '#ffe3dc' : '#fff';
+      document.getElementById('ms-go').textContent = now ? '시작(바로 발행)' : '시작';
+    };
+    document.getElementById('ms-mode-rsv').onclick = function () { setMode(false); };
+    document.getElementById('ms-mode-now').onclick = function () { setMode(true); };
+    setMode(false);
     document.getElementById('ms-go').onclick = function () {
       var cat = ncat(document.getElementById('ms-cat').value).replace(/^ㄴ/, '');
       cat = (catNames.filter(function (c) { return ncat(c.n) === cat; })[0] || {}).n || document.getElementById('ms-cat').value.replace(/^ㄴ\s*/, '');
@@ -2112,7 +2182,7 @@
       var no = manual ? ((manual.match(/(\d{9,})/) || [])[1] || '') : (rs ? rs.value : '');
       if (manual && /^https?:\/\//.test(manual) && !no) relUrl = manual;
       else if (no) relUrl = 'https://m.blog.naver.com/' + (ctx.id || 'minsoaa') + '/' + no;
-      var opt = { cat: cat, when: when, relUrl: relUrl, stripTags: document.getElementById('ms-strip').checked, publish: document.getElementById('ms-pub').checked };
+      var opt = { cat: cat, when: when, now: !rsv, relUrl: relUrl, stripTags: document.getElementById('ms-strip').checked, publish: document.getElementById('ms-pub').checked };
       opt.auto = opt.publish && !!(document.getElementById('ms-auto') || {}).checked;
       opt.tagField = opt.publish;
       if (!opt.publish) opt.stripTags = false;  // 발행 메뉴를 안 채우면 본문 태그는 그대로(손으로 옮길 수 있게)
@@ -2427,16 +2497,30 @@
       if (lastDiag) h += '<button id="ms-lastdiag" style="font:700 3.2vw sans-serif;padding:1.5vw 3vw;margin-top:1.5vw;border:0.4vw solid #111;border-radius:1.5vw;background:#fff;">지난 진단 복사</button>';
       if (lastPop) h += '<div style="font-weight:400;font-size:2.8vw;color:#888;margin-top:1vw">지난 작성 중 창: ' + lastPop.replace(/</g, '&lt;') + '</div>';
       if (last) h += '<div style="font-weight:400;font-size:2.8vw;color:#888;margin-top:1vw">지난 사진 진단: ' + last.replace(/</g, '&lt;') + '</div>';
-      posts.forEach(function (p, i) {
-        h += '<button data-i="' + i + '" style="display:block;width:100%;text-align:left;font:700 3.8vw/1.35 sans-serif;' +
-          'margin-top:2vw;padding:2.5vw;border:0.4vw solid #111;border-radius:1.5vw;background:' + (i ? '#fff' : '#e5f8cd') + ';">' +
-          (i ? '' : '🆕 ') + p.title.replace(/</g, '&lt;') + '<br><span style="font-weight:400;font-size:3vw;color:#555">' +
-          p.folder + ' · 사진 ' + p.imgs + '장</span></button>';
-      });
+      // v29: 이미 발행한 글은 아래로 접어 둠(회색). '발행한 글 보기'를 누르면 펼쳐짐
+      posts.forEach(function (p) { p.pub = pubState(p); });
+      var fresh = posts.filter(function (p) { return !p.pub.on; }).slice(0, LIST_MAX);
+      var olds = posts.filter(function (p) { return p.pub.on; }).slice(0, 12);
+      var btnOf = function (p, i, first) {
+        var gray = p.pub.on;
+        return '<button data-i="' + i + '" style="display:block;width:100%;text-align:left;font:700 3.8vw/1.35 sans-serif;' +
+          'margin-top:2vw;padding:2.5vw;border:0.4vw solid ' + (gray ? '#bbb' : '#111') + ';border-radius:1.5vw;background:' + (gray ? '#eee' : first ? '#e5f8cd' : '#fff') + ';color:' + (gray ? '#888' : '#111') + ';">' +
+          (first ? '🆕 ' : '') + p.title.replace(/</g, '&lt;') + '<br><span style="font-weight:400;font-size:3vw;color:' + (gray ? '#999' : '#555') + '">' +
+          (gray ? p.pub.label + ' · ' : '') + p.folder + ' · 사진 ' + p.imgs + '장</span></button>';
+      };
+      if (!fresh.length) h += '<div style="font-weight:400;font-size:3.4vw;margin-top:2vw;color:#555">안 올린 글이 없습니다. 최근 글은 모두 발행했어요.</div>';
+      fresh.forEach(function (p, i) { h += btnOf(p, posts.indexOf(p), i === 0); });
+      if (olds.length) {
+        h += '<button id="ms-oldtog" style="display:block;width:100%;font:700 3.4vw sans-serif;margin-top:3vw;padding:2vw;border:0.3vw dashed #999;border-radius:1.5vw;background:#fafafa;color:#666;">발행한 글 ' + olds.length + '개 보기 ▾</button>' +
+          '<div id="ms-olds" style="display:none">' + olds.map(function (p) { return btnOf(p, posts.indexOf(p), false); }).join('') + '</div>';
+      }
+      if (ctx.listErr && !ctx.mine.length) h += '<div style="font-weight:400;font-size:2.8vw;color:#b35c00;margin-top:1vw">블로그 글 목록을 못 읽어 이 도구로 발행한 글만 표시했습니다(' + String(ctx.listErr).replace(/</g, '&lt;') + ')</div>';
       say(h + closeBtn());
       bindClose();
       var ldb = document.getElementById('ms-lastdiag');
       if (ldb) ldb.onclick = function () { try { navigator.clipboard.writeText(lastDiag).then(function () { ldb.textContent = '복사됨 ✅ 채팅에 붙여 주세요'; }, function () { ldb.textContent = '복사 실패'; }); } catch (e) { ldb.textContent = '복사 실패'; } };
+      var tog = document.getElementById('ms-oldtog');
+      if (tog) tog.onclick = function () { var o = document.getElementById('ms-olds'), open = o.style.display !== 'none'; o.style.display = open ? 'none' : 'block'; tog.textContent = '발행한 글 ' + olds.length + '개 ' + (open ? '보기 ▾' : '접기 ▴'); };
       ui().querySelectorAll('button[data-i]').forEach(function (b) {
         b.onclick = function () { var p = posts[+b.getAttribute('data-i')]; showOptions(p, function () { start(true); }); };
       });
@@ -2447,7 +2531,7 @@
     }
   }
 
-  if (window.__msTest) { window.__msTest({ say: say, autoPublish: autoPublish, publishPrep: publishPrep, makePost: makePost, related: related, guessCat: guessCat, ctx: ctx, showOptions: showOptions, watchReopen: watchReopen, replaceRep: replaceRep, uploadInPlace: uploadInPlace, setRep: setRep, hlDiag: hlDiag, readState: readState, pubDiag: function () { return pubDiag; } }); return; }  // 시험용(평소엔 없음)
+  if (window.__msTest) { window.__msTest({ say: say, autoPublish: autoPublish, publishPrep: publishPrep, makePost: makePost, related: related, guessCat: guessCat, ctx: ctx, showOptions: showOptions, watchReopen: watchReopen, replaceRep: replaceRep, uploadInPlace: uploadInPlace, setRep: setRep, hlDiag: hlDiag, readState: readState, pubDiag: function () { return pubDiag; }, pubState: pubState, markPubDone: markPubDone, setNowTime: setNowTime, judge: judge }); return; }  // 시험용(평소엔 없음)
   start();
   setTimeout(function () { done('실행됨'); }, 8000);
 })();
