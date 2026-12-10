@@ -47,8 +47,10 @@
   var RAW = 'https://raw.githubusercontent.com/' + REPO + '/main/';
   var API = 'https://api.github.com/repos/' + REPO + '/contents/?ref=main';
   var LIST_MAX = 8;
-  var VER = 'v17';
-  var REP_UPLOAD = false;  // v16: 끔. 대표 사진에서 본문을 나눠 붙이면 커서가 형광펜을 이어받아 번짐(12/9·12/10 위례) → 통째 붙여넣고, 네이버가 사진을 스스로 다시 올린 뒤 대표 지정
+  var VER = 'v18';
+  var REP_UPLOAD = false;  // B안 스위치(나눠 붙이기 + 앞부분 끝 줄바꿈 없는 빈칸). 기본은 끔
+  var REP_REPLACE = true;  // v18 A안: 통째 붙인 뒤 첫 사진 칸 선택 → 위 도구줄 '교체' → 파일칸에 00.jpg → 그 자리에서 네이버 사진 → '대표'. 형광펜에 손대지 않음
+  var REP_UPLOAD_NOTE = '';  // v16: 끔. 대표 사진에서 본문을 나눠 붙이면 커서가 형광펜을 이어받아 번짐(12/9·12/10 위례) → 통째 붙여넣고, 네이버가 사진을 스스로 다시 올린 뒤 대표 지정
   var REP_RE = /\/00\.(jpe?g|png|webp)(\?|$)/i;
 
   // 단축어에 결과를 한 번만 돌려줍니다(안 돌려주면 단축어가 멈춘 것처럼 보임).
@@ -966,6 +968,87 @@
     }
     return null;
   }
+  // v18 A안: 사진 칸 '교체' 단추로 그 자리에서 네이버 사진으로 바꾸기
+  // 교체 단추가 파일칸을 누르면 사진첩이 뜨므로, 그 순간 파일칸만 붙잡고(사진첩은 막음) 00.jpg 파일을 직접 넣습니다
+  function replaceBtns() {
+    var out = [];
+    allDocs().forEach(function (doc) {
+      doc.querySelectorAll('button, a, [role="button"], label').forEach(function (b) {
+        if (b.closest('#ms-paste-box') || !vis(b)) return;
+        var t = txt(b), al = (b.getAttribute('aria-label') || '') + (b.getAttribute('title') || ''), cls = String(b.className && b.className.baseVal == null ? b.className : '');
+        if (/^(사진\s*|이미지\s*)?교체$/.test(t) || /교체/.test(al) || /replace|image-change|change-image|exchange/i.test(cls)) { if (out.indexOf(b) < 0) out.push(b); }
+      });
+    });
+    return out;
+  }
+  function trapFile() {
+    var got = { inp: null, how: '' }, undo = [];
+    allDocs().forEach(function (doc) {
+      var w = doc.defaultView;
+      if (!w || !w.HTMLInputElement) return;
+      var P = w.HTMLInputElement.prototype, oc = P.click, osp = P.showPicker;
+      P.click = function () { if (this.type === 'file') { if (!got.inp) { got.inp = this; got.how = 'click'; } return; } return oc.apply(this, arguments); };
+      if (osp) P.showPicker = function () { if (this.type === 'file') { if (!got.inp) { got.inp = this; got.how = 'showPicker'; } return; } return osp.apply(this, arguments); };
+      var lis = function (e) {
+        var t = e.target, inp = null;
+        if (t && t.tagName === 'INPUT' && t.type === 'file') inp = t;
+        else { var lb = t && t.closest && t.closest('label'); if (lb && lb.control && lb.control.type === 'file') inp = lb.control; }
+        if (inp) { e.preventDefault(); if (!got.inp) { got.inp = inp; got.how = 'label'; } }
+      };
+      doc.addEventListener('click', lis, true);
+      undo.push(function () { P.click = oc; if (osp) P.showPicker = osp; doc.removeEventListener('click', lis, true); });
+    });
+    got.release = function () { undo.forEach(function (f) { try { f(); } catch (e) {} }); };
+    return got;
+  }
+  function fileInputs() { var a = []; allDocs().forEach(function (x) { x.querySelectorAll('input[type="file"]').forEach(function (i) { a.push(i); }); }); return a; }
+  function nthImg(d, idx) { return contentImgs(d).filter(function (x) { return !x.closest('[class*="oglink"]'); })[idx] || null; }
+  async function replaceRep(d, repImg, idx, fileP, log) {
+    var file = null;
+    try { file = await fileP; } catch (e) { log.push('교체: 00.jpg 받기 실패 ' + e.message); return null; }
+    var n0 = contentImgs(d).length, inputs0 = fileInputs();
+    var btns = [];
+    for (var s = 0; s < 3 && !btns.length; s++) {
+      var im = nthImg(d, idx) || repImg;
+      if (!im) break;
+      try { compOf(im).scrollIntoView({ block: 'center' }); } catch (e) {}
+      clickEl(im); if (s) { try { im.click(); } catch (e) {} }
+      for (var w0 = 0; w0 < 6 && !btns.length; w0++) { await sleep(250); btns = replaceBtns(); }
+    }
+    if (!btns.length) { log.push('교체: 단추 못 찾음(사진칸 단추 ' + Array.prototype.slice.call(compOf(repImg).querySelectorAll('button')).map(function (b) { return txt(b) || String(b.className).slice(0, 20); }).join(',') + ')'); return null; }
+    log.push('교체단추: ' + brief2(btns[0]));
+    var trap = trapFile(), inp = null, how = '';
+    try {
+      var pushes = [['포인터', function (b) { clickEl(b); }], ['click', function (b) { b.click(); }]];
+      for (var q = 0; q < pushes.length && !trap.inp; q++) {
+        try { pushes[q][1](btns[0]); } catch (e) {}
+        for (var k = 0; k < 10 && !trap.inp; k++) await sleep(200);
+        how = pushes[q][0];
+      }
+      inp = trap.inp;
+      if (inp) how += '→' + trap.how;
+      else {  // 붙잡지 못했으면 새로 생긴 파일칸이나 교체 단추 안·옆 파일칸
+        inp = fileInputs().filter(function (i) { return inputs0.indexOf(i) < 0; })[0] || btns[0].querySelector('input[type="file"]') || (btns[0].parentElement && btns[0].parentElement.querySelector('input[type="file"]')) || null;
+        if (inp) how += '→새파일칸';
+      }
+    } finally { trap.release(); }
+    if (!inp) { log.push('교체: 파일칸 못 찾음'); try { keyAll(btns[0], 'Escape', 27); } catch (e) {} return null; }
+    try { inp.files = fileDT(inp.ownerDocument.defaultView, file).files; } catch (e) { log.push('교체: 파일 넣기 실패 ' + e.message); return null; }
+    var iw = inp.ownerDocument.defaultView;
+    inp.dispatchEvent(new iw.Event('input', { bubbles: true }));
+    inp.dispatchEvent(new iw.Event('change', { bubbles: true }));
+    // 그 자리(같은 순번) 사진이 네이버 주소가 될 때까지 최대 30초
+    var got = null;
+    for (var r = 0; r < 60; r++) {
+      await sleep(500);
+      var cur = nthImg(d, idx);
+      if (cur && hostOf(imgSrc(cur)) === '네이버') { got = cur; break; }
+      if (r % 4 === 0) say('⏳ 대표 사진 교체 중… (' + Math.round(r / 2) + '초, 지금 ' + (cur ? hostOf(imgSrc(cur)) : '없음') + ')');
+    }
+    if (!got) { log.push('교체: 30초 안에 네이버 주소 안 됨(지금 ' + (nthImg(d, idx) ? hostOf(imgSrc(nthImg(d, idx))) : '없음') + ', 사진 ' + n0 + '→' + contentImgs(d).length + '장)'); return null; }
+    if (contentImgs(d).length > n0) log.push('교체: 사진 수 ' + n0 + '→' + contentImgs(d).length + '(교체가 아니라 추가됐을 수 있음)');
+    return { how: how, img: got, added: contentImgs(d).length > n0 };
+  }
   // 대표 버튼: 사진을 고른 뒤 '대표' 글자·aria·rep 이름의 단추를 찾습니다(이미 대표면 누르지 않음: 눌러서 꺼지는 것 방지)
   function isRep(comp) {
     if (!comp) return false;
@@ -1710,14 +1793,22 @@
       step = '대표 사진 지정'; say('⏳ 대표 사진 지정 중…');
       var repImg = res.img;
       if (!repImg && post.repIdx >= 0) {
-        // v16: 통째 붙인 사진은 네이버가 스스로 다시 올림 → 대표 사진(몇 번째)이 네이버 주소가 될 때까지 최대 60초
-        for (var rw = 0; rw < 120; rw++) {
+        // v16: 통째 붙인 사진은 네이버가 스스로 다시 올림 → 대표 사진(몇 번째)이 네이버 주소가 될 때까지 기다림(v18: A안이 있으면 8초만)
+        var rwMax = REP_REPLACE && post.rep ? 16 : 120;
+        for (var rw = 0; rw < rwMax; rw++) {
           repImg = contentImgs(d).filter(function (x) { return !x.closest('[class*="oglink"]'); })[post.repIdx] || null;
           if (repImg && hostOf(imgSrc(repImg)) === '네이버') break;
           if (rw % 4 === 0) say('⏳ 대표 사진이 네이버에 올라가길 기다리는 중… (' + Math.round(rw / 2) + '초, 지금 ' + (repImg ? hostOf(imgSrc(repImg)) : '없음') + ')');
           await sleep(500);
         }
-        res.up = repImg && hostOf(imgSrc(repImg)) === '네이버' ? '✅ 대표 사진 네이버 주소' : '❌ 대표 사진 아직 ' + (repImg ? hostOf(imgSrc(repImg)) : '없음') + ' → 대표는 손으로';
+        if (repImg && hostOf(imgSrc(repImg)) !== '네이버' && REP_REPLACE && post.rep) {
+          step = '대표 사진 교체'; say('⏳ 첫 사진을 네이버 사진으로 교체하는 중…');
+          var rp = null;
+          try { rp = await replaceRep(d, repImg, post.repIdx, repFile(post), log); } catch (e) { log.push('교체 오류:' + e.message); }
+          if (rp) { repImg = rp.img; res.order = rp.added ? '❌ 사진이 하나 더 생김(첫 사진 확인)' : '✅ 사진 자리 맞음(교체)'; }
+          res.up = rp ? '✅ 대표 사진 교체됨(' + rp.how + ')' : null;
+        }
+        if (!res.up) res.up = repImg && hostOf(imgSrc(repImg)) === '네이버' ? '✅ 대표 사진 네이버 주소' : '❌ 대표 사진 아직 ' + (repImg ? hostOf(imgSrc(repImg)) : '없음') + ' → 대표는 손으로';
       }
       if (!repImg) { var ci = contentImgs(d); repImg = ci.filter(function (x) { return REP_RE.test(imgSrc(x)); })[0] || ci[0] || null; }
       if (repImg && !repImg.isConnected) repImg = contentImgs(d)[0] || null;
@@ -1891,7 +1982,7 @@
     }
   }
 
-  if (window.__msTest) { window.__msTest({ publishPrep: publishPrep, makePost: makePost, related: related, guessCat: guessCat, ctx: ctx, showOptions: showOptions, watchReopen: watchReopen, readState: readState, pubDiag: function () { return pubDiag; } }); return; }  // 시험용(평소엔 없음)
+  if (window.__msTest) { window.__msTest({ publishPrep: publishPrep, makePost: makePost, related: related, guessCat: guessCat, ctx: ctx, showOptions: showOptions, watchReopen: watchReopen, replaceRep: replaceRep, setRep: setRep, hlDiag: hlDiag, readState: readState, pubDiag: function () { return pubDiag; } }); return; }  // 시험용(평소엔 없음)
   start();
   setTimeout(function () { done('실행됨'); }, 8000);
 })();
