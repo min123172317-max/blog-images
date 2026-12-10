@@ -38,6 +38,8 @@
  * v16: 형광펜 번짐이 v15에도 그대로 → 대표 사진에서 나눠 붙이기를 끔(본문 통째, 네이버가 사진을 다시 올리면 그 사진을 대표로).
  *      관련 글은 '함께 읽으면' 줄까지 → 카드 → 유의사항, 나누는 곳 끝에 빈칸(\u00A0). 카테고리는 리액트 처리기 직접 호출 추가. 목록에 '지난 진단 복사'.
  * v17: 카테고리 아래 칸을 칸 전체 글자로 찾기, 링크 창 '확인' 단추를 창 전체에서 찾아 누르기(12/10 진단).
+ * v27: 블로그에서 실행해도 안 열림(12/10) → 글 보기 화면(댓글칸)을 편집기로 착각 못 하게, 글쓰기 칸 실패 시 '뒤로 가기'(민국 꼼수, 발행 1시간 안)
+ *      → '글쓰기' 단추 순. 진단은 줄마다 바로 저장(발행 뒤 끊김 방지). 임시저장 변화 없음은 ⚠️.
  * v26: 블로그 메인(PC 화면)에서 단축어 → 화면 위 '글쓰기 칸'(바깥 이동 금지)에서 글쓰기·발행 → 같은 칸에 새 글쓰기 → 글 목록 자동.
  *      발행된 글 보기 화면을 편집기로 잘못 알던 것 고침. 발행 확인은 화면 이동 또는 발행 요청 성공으로.
  * v25: 발행 뒤 블로그로 넘어가 새 글쓰기가 안 됨(12/10) → 블로그 화면에서 단축어를 실행하면 안쪽 칸에 글쓰기를 띄우고 바로 글 목록까지.
@@ -56,7 +58,7 @@
   var RAW = 'https://raw.githubusercontent.com/' + REPO + '/main/';
   var API = 'https://api.github.com/repos/' + REPO + '/contents/?ref=main';
   var LIST_MAX = 8;
-  var VER = 'v26';
+  var VER = 'v27';
   var REP_UPLOAD = false;  // B안 스위치(나눠 붙이기 + 앞부분 끝 줄바꿈 없는 빈칸). 기본은 끔
   var REP_REPLACE = true;  // v18 A안: 통째 붙인 뒤 첫 사진 칸 선택 → 위 도구줄 '교체' → 파일칸에 00.jpg → 그 자리에서 네이버 사진 → '대표'. 형광펜에 손대지 않음
   var REP_UPLOAD_NOTE = '';  // v16: 끔. 대표 사진에서 본문을 나눠 붙이면 커서가 형광펜을 이어받아 번짐(12/9·12/10 위례) → 통째 붙여넣고, 네이버가 사진을 스스로 다시 올린 뒤 대표 지정
@@ -128,7 +130,9 @@
     var u = ''; try { u = d.location.href; } catch (e) {}
     if (/PostWriteForm|postwrite|Redirect=Write|GoBlogWrite/i.test(u)) return true;
     if (/PostView|PostList|logNo=|\/\d{9,}/i.test(u)) return false;
-    return !!d.querySelector('[contenteditable="true"]');
+    // v27: 글 보기 화면의 댓글 입력칸도 contenteditable이라 편집기로 착각할 수 있음 → 보기 화면 표시가 있으면 편집기 아님
+    if (d.querySelector('.se-main-container, .se-viewer, #postListBody, #printPost1, .u_cbox, [class*="post_view"], [id^="post-view"]')) return false;
+    return !!d.querySelector('.se-content [contenteditable="true"], .se-documentTitle [contenteditable="true"], [contenteditable="true"].se-content');
   }
   function clickEl(el) {
     var w = el.ownerDocument.defaultView;
@@ -1369,7 +1373,8 @@
   // v13: 발행 메뉴 준비(카테고리·태그·예약). 초록 '발행'(최종) 단추는 절대 누르지 않습니다.
   // ======================================================================
   var pubDiag = [];
-  function pd(s) { pubDiag.push(s); }
+  // v27: 발행 뒤 페이지가 바뀌면 진단이 끊겼음 → 줄마다 바로 저장('지난 진단 복사'로 끝까지 보임)
+  function pd(s) { pubDiag.push(s); try { localStorage.setItem('msPubDiag', VER + ' ' + new Date().toLocaleTimeString() + '\n' + pubDiag.join('\n')); } catch (e) {} }
   function vis(el) { if (!el || !el.isConnected) return false; var r = el.getClientRects(); if (!r.length) return false; var cs = el.ownerDocument.defaultView.getComputedStyle(el); return cs.visibility !== 'hidden' && cs.display !== 'none'; }
   function leaves(root, re) {
     var out = [];
@@ -1867,7 +1872,7 @@
         if ((c0 != null && c1 != null && c1 > c0) || (s1 && s1 !== s0) || savedToast()) return '✅ 임시저장(' + c0 + '→' + c1 + ')';
       }
     }
-    return '❌ 임시저장 확인 안 됨';
+    return '⚠️ 임시저장 표시 변화 없음(바뀐 게 없으면 정상)';
   }
   function finalBtn() {
     var p = findPanel(); if (!p) return null;
@@ -1921,7 +1926,7 @@
     return r ? String(r.u).replace(/^https?:\/\/[^/]+/, '').slice(0, 60) : '';
   }
   async function autoPublish(opt, post, show, d) {
-    pubDiag = [];
+    pubDiag = pubDiag.filter(function (x) { return /^(글쓰기|시작 화면)/.test(x); });
     var lines = [];
     show('<div>⏳ 발행 메뉴 여는 중… (손대지 말아 주세요)</div>');
     if (!(await openPanelOrAsk(show))) return { ok: false, lines: ['❌ 발행 메뉴가 안 열림'] };
@@ -2332,7 +2337,10 @@
   }
   function ownFrame() { return document.getElementById('ms-ed-frame'); }
   async function openWriteFromBlog() {
-    var id = blogId() || 'minsoaa', urls = writeUrls(id), tried = [];
+    var id = blogId() || 'minsoaa', urls = writeUrls(id).slice(0, 2), tried = [];
+    var tu = ''; try { tu = top.location.href; } catch (e) { tu = location.href; }
+    pd('시작 화면: ' + tu.replace(/^https:\/\/blog\.naver\.com/, '').slice(0, 80) + ' · 칸 ' + allDocs().map(function (x) { try { return x.location.pathname.slice(0, 25); } catch (e) { return '?'; } }).join(','));
+    // ① 화면 위 글쓰기 칸(스크립트가 꺼지지 않아 끝까지 이어짐)
     var f = ownFrame();
     if (!f) {
       f = document.createElement('iframe');
@@ -2343,25 +2351,40 @@
     }
     for (var i = 0; i < urls.length; i++) {
       say('⏳ 글쓰기 화면 여는 중… (' + (i + 1) + '/' + urls.length + ')');
-      f.src = urls[i] + (urls[i].indexOf('?') >= 0 ? '&' : '?') + 'msn=' + Date.now();
-      for (var k = 0; k < 40; k++) {
+      var fu = urls[i] + (urls[i].indexOf('?') >= 0 ? '&' : '?') + 'msn=' + Date.now();
+      // 칸 이동이 '뒤로 가기' 기록에 쌓이면 꼼수가 막힘 → 두 번째부터는 replace
+      if (i === 0) f.src = fu; else { try { f.contentWindow.location.replace(fu); } catch (e) { f.src = fu; } }
+      for (var k = 0; k < 30; k++) {
         await sleep(500);
-        var ed = editorDoc();
-        if (ed) { f._msUrl = urls[i]; try { localStorage.setItem('msWriteUrl', urls[i]); } catch (e) {} pd('글쓰기 칸: ' + urls[i]); return '글쓰기 칸'; }
+        if (editorDoc()) { f._msUrl = urls[i]; try { localStorage.setItem('msWriteUrl', urls[i]); } catch (e) {} pd('글쓰기 칸 ✅ ' + urls[i]); return '글쓰기 칸'; }
       }
-      var now = ''; try { now = f.contentWindow.location.href; } catch (e) { now = '읽기 막힘'; }
-      tried.push(urls[i].replace(/^https:\/\/blog\.naver\.com/, '') + ' → ' + String(now).replace(/^https:\/\/blog\.naver\.com/, '').slice(0, 80));
+      var now = '', has = ''; try { now = f.contentWindow.location.href; has = (f.contentDocument.body.innerText || '').replace(/\s+/g, ' ').slice(0, 40); } catch (e) { now = '읽기 막힘 ' + e.message; }
+      tried.push(urls[i].replace(/^https:\/\/blog\.naver\.com/, '').slice(0, 40) + ' → ' + String(now).replace(/^https:\/\/blog\.naver\.com/, '').slice(0, 60) + ' "' + has + '"');
     }
     f.remove();
-    diag = '글쓰기 칸 실패: ' + tried.join(' | ');
-    try { localStorage.setItem('msPubDiag', VER + ' ' + diag); } catch (e) {}
-    // 마지막: 화면의 '글쓰기' 단추(페이지가 바뀌면 스크립트가 꺼지므로 안내 먼저)
+    pd('글쓰기 칸 ❌ ' + tried.join(' | '));
+    // ② 민국 꼼수: 발행 직후라면 뒤로 가기 = 새 글쓰기 화면(2분 안에 두 번은 안 함)
+    var ap = 0, bt = 0; try { ap = +localStorage.getItem('msAfterPub') || 0; bt = +localStorage.getItem('msBackTried') || 0; } catch (e) {}
+    if (ap && Date.now() - ap < 3600000 && Date.now() - bt > 120000 && history.length > 1) {
+      try { localStorage.setItem('msBackTried', String(Date.now())); } catch (e) {}
+      pd('뒤로 가기 시도');
+      say('<div>⏳ 뒤로 가기로 글쓰기 화면을 엽니다</div><div style="font-weight:400;font-size:3.4vw;margin-top:1vw">글쓰기 화면이 뜨면 <b>단축어를 한 번 더</b> 실행해 주세요.</div>');
+      await sleep(1200);
+      try { top.history.back(); } catch (e) { history.back(); }
+      for (var q0 = 0; q0 < 20; q0++) { await sleep(500); if (editorDoc()) return '뒤로 가기'; }
+    }
+    // ③ 화면의 '글쓰기' 단추
     var w = null;
     allDocs().forEach(function (dd) { dd.querySelectorAll('a, button').forEach(function (b) { if (!w && !b.closest('#ms-paste-box') && visible(b) && /^글\s*쓰기$/.test(txt(b))) w = b; }); });
-    say('<div>⏳ 글쓰기 화면으로 갑니다</div><div style="font-weight:400;font-size:3.4vw;margin-top:1vw">새 화면이 뜨면 단축어를 한 번 더 실행해 주세요.<br><span style="color:#888">' + diag + '</span></div>');
-    await sleep(1500);
-    if (w) { try { w.click(); } catch (e) {} } else { try { top.location.href = newWriteUrl(); } catch (e) { location.href = newWriteUrl(); } }
-    for (var q = 0; q < 30; q++) { await sleep(500); if (editorDoc()) return '글쓰기 단추'; }
+    pd('글쓰기 단추: ' + (w ? brief2(w) + ' href=' + String(w.getAttribute('href') || '').slice(0, 60) + ' target=' + (w.target || '') : '없음'));
+    say('<div>⏳ 글쓰기 화면으로 갑니다</div><div style="font-weight:400;font-size:3.4vw;margin-top:1vw">글쓰기 화면이 뜨면 <b>단축어를 한 번 더</b> 실행해 주세요.</div>');
+    await sleep(1200);
+    if (w) { try { clickEl(w); } catch (e) {} try { w.click(); } catch (e) {} } else { try { top.location.href = newWriteUrl(); } catch (e) { location.href = newWriteUrl(); } }
+    for (var q = 0; q < 20; q++) { await sleep(500); if (editorDoc()) return '글쓰기 단추'; }
+    say('<div style="color:#c00">❌ 글쓰기 화면을 못 열었습니다</div><div style="font-weight:400;font-size:3.3vw;margin-top:1vw">아래 <b>진단 복사</b>를 채팅에 붙여 주세요.</div><button id="ms-odiag" style="font:700 3.8vw sans-serif;padding:2vw 4vw;margin-top:2vw;margin-right:2vw;border:0.4vw solid #111;border-radius:1.5vw;background:#fff;">진단 복사</button>' + closeBtn());
+    bindClose();
+    var ob = document.getElementById('ms-odiag');
+    if (ob) ob.onclick = function () { try { navigator.clipboard.writeText(VER + '\n' + pubDiag.join('\n')).then(function () { ob.textContent = '복사됨 ✅'; }); } catch (e) {} };
     return '';
   }
   async function start(again) {
