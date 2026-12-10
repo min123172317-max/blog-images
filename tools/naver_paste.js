@@ -38,6 +38,8 @@
  * v16: 형광펜 번짐이 v15에도 그대로 → 대표 사진에서 나눠 붙이기를 끔(본문 통째, 네이버가 사진을 다시 올리면 그 사진을 대표로).
  *      관련 글은 '함께 읽으면' 줄까지 → 카드 → 유의사항, 나누는 곳 끝에 빈칸(\u00A0). 카테고리는 리액트 처리기 직접 호출 추가. 목록에 '지난 진단 복사'.
  * v17: 카테고리 아래 칸을 칸 전체 글자로 찾기, 링크 창 '확인' 단추를 창 전체에서 찾아 누르기(12/10 진단).
+ * v25: 발행 뒤 블로그로 넘어가 새 글쓰기가 안 됨(12/10) → 블로그 화면에서 단축어를 실행하면 안쪽 칸에 글쓰기를 띄우고 바로 글 목록까지.
+ *      안 되면 '글쓰기' 단추를 누름. 태그: 쉼표 방식(특수문자 경고)을 맨 뒤로, 한 번 안 먹은 태그는 같은 방식 한 번 더.
  * v24: 발행까지 자동(민국 12/10): 스크립트가 '발행'을 눌러 메뉴 열기 → 카테고리·예약·태그 → 메뉴 닫고 임시저장 → 다시 열어 전부 ✅면
  *      5초 뒤(멈추기 단추) 초록 '발행' → 새 글쓰기. ❌가 하나라도 있거나 예약이 안 들어갔으면 발행하지 않음. 글 고르는 칸에서 끌 수 있음.
  * v23: 카테고리 아래 칸(ㄴ 지역 단지 분석 등)은 이름 옆 숨은 글자('하위 카테고리'·글 수)와 섞여 '글자=이름'이 안 맞던 것으로 봄 →
@@ -52,7 +54,7 @@
   var RAW = 'https://raw.githubusercontent.com/' + REPO + '/main/';
   var API = 'https://api.github.com/repos/' + REPO + '/contents/?ref=main';
   var LIST_MAX = 8;
-  var VER = 'v24';
+  var VER = 'v25';
   var REP_UPLOAD = false;  // B안 스위치(나눠 붙이기 + 앞부분 끝 줄바꿈 없는 빈칸). 기본은 끔
   var REP_REPLACE = true;  // v18 A안: 통째 붙인 뒤 첫 사진 칸 선택 → 위 도구줄 '교체' → 파일칸에 00.jpg → 그 자리에서 네이버 사진 → '대표'. 형광펜에 손대지 않음
   var REP_UPLOAD_NOTE = '';  // v16: 끔. 대표 사진에서 본문을 나눠 붙이면 커서가 형광펜을 이어받아 번짐(12/9·12/10 위례) → 통째 붙여넣고, 네이버가 사진을 스스로 다시 올린 뒤 대표 지정
@@ -1649,9 +1651,10 @@
   }
   var TAG_WAYS = [
     ['Enter', function (inp, t) { setNative(inp, t); keyAll(inp, 'Enter', 13); }],
-    ['쉼표', function (inp, t) { setNative(inp, t + ','); keyAll(inp, ',', 188); }],
     ['빈칸', function (inp, t) { setNative(inp, t + ' '); keyAll(inp, ' ', 32); }],
-    ['blur', function (inp, t) { setNative(inp, t); inp.blur(); inp.dispatchEvent(new inp.ownerDocument.defaultView.FocusEvent('focusout', { bubbles: true })); }]
+    ['blur', function (inp, t) { setNative(inp, t); inp.blur(); inp.dispatchEvent(new inp.ownerDocument.defaultView.FocusEvent('focusout', { bubbles: true })); }],
+    // v25: 쉼표는 네이버가 '특수문자' 경고를 띄워 맨 뒤로(12/10 평택 글)
+    ['쉼표', function (inp, t) { setNative(inp, t + ','); keyAll(inp, ',', 188); }]
   ];
   async function setTags(tags) {
     var a = tagArea();
@@ -1665,12 +1668,13 @@
       a = tagArea() || a;
       if (tagHas(a, t)) { ok++; continue; }
       var got = false;
-      var order = way >= 0 ? [way] : TAG_WAYS.map(function (_, k) { return k; });
+      // v25: 정해진 방식이 한 번 안 먹으면(12/10 14/15) 같은 방식 한 번 더 → 나머지 방식
+      var order = way >= 0 ? [way, way].concat(TAG_WAYS.map(function (_, k) { return k; }).filter(function (k) { return k !== way; })) : TAG_WAYS.map(function (_, k) { return k; });
       for (var m = 0; m < order.length && !got; m++) {
         try { a.inp.focus(); } catch (e) {}
         try { TAG_WAYS[order[m]][1](a.inp, t); } catch (e) { pd('태그 ' + TAG_WAYS[order[m]][0] + ' 오류'); }
-        for (var k = 0; k < 4 && !got; k++) { await sleep(150); a = tagArea() || a; got = tagHas(a, t); }
-        if (got) way = order[m];
+        for (var k = 0; k < (m ? 8 : 4) && !got; k++) { await sleep(m ? 200 : 150); a = tagArea() || a; got = tagHas(a, t); }
+        if (got && way < 0) way = order[m];
         else { try { setNative(a.inp, ''); } catch (e) {} }
       }
       if (got) ok++; else { miss.push(t); if (way < 0 && i >= 1) break; }  // 두 개 연속 실패면 멈춤
@@ -1923,6 +1927,13 @@
     if (j2.some(function (x) { return /❌/.test(x); })) return { ok: false, lines: lines.concat(['❌ 발행 직전 값이 바뀜 — 발행 안 함']).concat(j2) };
     fb = finalBtn() || fb;
     show('<div>⏳ 발행 중…</div>');
+    // v25: 발행하면 블로그 화면으로 넘어가며 스크립트가 꺼짐(12/10) → 결과·새 글쓰기 주소를 미리 적어 둠. 다음 실행 때 글쓰기를 엶
+    try {
+      var fr0 = editorFrame(d);
+      localStorage.setItem('msWriteUrl', fr0 ? newFrameUrl(fr0).replace(/[?&]msn=\d+/, '') : '');
+      localStorage.setItem('msPubLast', new Date().toLocaleString() + ' ' + post.folder + ': 발행 누름 · ' + lines.filter(function (x) { return /예약|카테고리/.test(x); }).join(' / '));
+      localStorage.setItem('msAfterPub', String(Date.now()));
+    } catch (e) {}
     try { fb.click(); } catch (e) { pd('발행 click 오류 ' + e.message); }
     var gone = false, okPop = false;
     for (var w = 0; w < 50 && !gone; w++) {
@@ -2269,11 +2280,39 @@
   }
 
   var ctxP = null, postsCache = null;
+  // v25: 발행 뒤 블로그 화면에서 단축어를 실행하면 글쓰기 화면을 엶.
+  //      블로그 화면 안쪽 칸(mainFrame)에 글쓰기를 띄우면 스크립트가 꺼지지 않아 바로 글 목록까지 이어짐. 안 되면 '글쓰기' 단추를 누름.
+  async function openWriteFromBlog() {
+    var id = blogId() || 'minsoaa';
+    var saved = ''; try { saved = localStorage.getItem('msWriteUrl') || ''; } catch (e) {}
+    var url = /PostWriteForm|postwrite/i.test(saved) ? saved : 'https://blog.naver.com/PostWriteForm.naver?blogId=' + id + '&Redirect=Write&redirect=Write&widgetTypeCall=true&directAccess=false';
+    var mf = document.querySelector('iframe#mainFrame, iframe[name="mainFrame"]');
+    if (mf) {
+      say('⏳ 글쓰기 화면 여는 중…');
+      try { mf.contentWindow.location.href = url + (url.indexOf('?') >= 0 ? '&' : '?') + 'msn=' + Date.now(); } catch (e) { mf.src = url; }
+      for (var i = 0; i < 60; i++) { await sleep(500); if (editorDoc()) return '안쪽 칸'; }
+    }
+    // 화면에 보이는 '글쓰기' 단추(페이지가 바뀌면 스크립트가 꺼지므로 안내를 먼저 띄움)
+    var w = null;
+    allDocs().forEach(function (dd) { dd.querySelectorAll('a, button').forEach(function (b) { if (!w && !b.closest('#ms-paste-box') && visible(b) && /^글\s*쓰기$/.test(txt(b))) w = b; }); });
+    say('<div>⏳ 글쓰기 화면으로 갑니다</div><div style="font-weight:400;font-size:3.4vw;margin-top:1vw">새 화면이 뜨면 단축어를 한 번 더 실행해 주세요.</div>');
+    await sleep(600);
+    if (w) { try { w.click(); } catch (e) {} } else { try { top.location.href = newWriteUrl(); } catch (e) { location.href = newWriteUrl(); } }
+    for (var k = 0; k < 30; k++) { await sleep(500); if (editorDoc()) return '글쓰기 단추'; }
+    return '';
+  }
   async function start(again) {
     done('실행됨');  // v10: 단축어는 바로 끝냄(그 뒤 일은 페이지에서 계속)
     if (!again) await sleep(300);
     lowBox(false);
     try {
+      if (!again) for (var ew = 0; ew < 6 && !editorDoc(); ew++) await sleep(500);  // 편집기가 늦게 뜨는 중이면 잠깐 기다림
+      if (!again && !editorDoc()) {
+        var ow = await openWriteFromBlog();
+        if (!ow) return;  // 페이지가 바뀌는 중(다음 실행에서 이어감)
+        try { localStorage.removeItem('msAfterPub'); } catch (e) {}
+        await sleep(800);
+      }
       say('⏳ 최근 글 불러오는 중…');
       if (!ctxP) ctxP = loadCtx(blogId()).catch(function () {});
       // 새 글쓰기 화면에 '작성 중인 글이 있습니다'가 떠 있으면 먼저 취소
