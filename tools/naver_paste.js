@@ -47,7 +47,7 @@
   var RAW = 'https://raw.githubusercontent.com/' + REPO + '/main/';
   var API = 'https://api.github.com/repos/' + REPO + '/contents/?ref=main';
   var LIST_MAX = 8;
-  var VER = 'v18';
+  var VER = 'v19';
   var REP_UPLOAD = false;  // B안 스위치(나눠 붙이기 + 앞부분 끝 줄바꿈 없는 빈칸). 기본은 끔
   var REP_REPLACE = true;  // v18 A안: 통째 붙인 뒤 첫 사진 칸 선택 → 위 도구줄 '교체' → 파일칸에 00.jpg → 그 자리에서 네이버 사진 → '대표'. 형광펜에 손대지 않음
   var REP_UPLOAD_NOTE = '';  // v16: 끔. 대표 사진에서 본문을 나눠 붙이면 커서가 형광펜을 이어받아 번짐(12/9·12/10 위례) → 통째 붙여넣고, 네이버가 사진을 스스로 다시 올린 뒤 대표 지정
@@ -970,16 +970,48 @@
   }
   // v18 A안: 사진 칸 '교체' 단추로 그 자리에서 네이버 사진으로 바꾸기
   // 교체 단추가 파일칸을 누르면 사진첩이 뜨므로, 그 순간 파일칸만 붙잡고(사진첩은 막음) 00.jpg 파일을 직접 넣습니다
+  // v19: v18은 '교체' 글자만 딱 맞는 단추를 찾아 놓침(12/10 위례: 도구줄에 보이는데 '단추 못 찾음') → 글자에 '교체'가 들어가기만 해도,
+  // 그래도 없으면 '크기' 단추 바로 앞 단추(캡처상 '교체 | 크기' 순서)를 씁니다
   function replaceBtns() {
-    var out = [];
+    var out = [], push = function (b) { b = b.closest('button, a, [role="button"], label') || b; if (out.indexOf(b) < 0 && !b.closest('#ms-paste-box') && vis(b)) out.push(b); };
     allDocs().forEach(function (doc) {
-      doc.querySelectorAll('button, a, [role="button"], label').forEach(function (b) {
-        if (b.closest('#ms-paste-box') || !vis(b)) return;
-        var t = txt(b), al = (b.getAttribute('aria-label') || '') + (b.getAttribute('title') || ''), cls = String(b.className && b.className.baseVal == null ? b.className : '');
-        if (/^(사진\s*|이미지\s*)?교체$/.test(t) || /교체/.test(al) || /replace|image-change|change-image|exchange/i.test(cls)) { if (out.indexOf(b) < 0) out.push(b); }
+      doc.querySelectorAll('button, a, [role="button"], label, li, span').forEach(function (b) {
+        if (b.closest('#ms-paste-box') || b.closest('.se-content') || !vis(b)) return;
+        var t = nz(txt(b)), al = (b.getAttribute('aria-label') || '') + (b.getAttribute('title') || '') + (b.getAttribute('data-name') || '') + (b.getAttribute('data-log') || ''), cls = String(b.className && b.className.baseVal == null ? b.className : '');
+        if ((/교체/.test(t) && t.length <= 12) || /교체|replace|change/i.test(al) || /replace|image-change|change-image|exchange|image-edit-change/i.test(cls)) push(b);
+      });
+    });
+    if (!out.length) allDocs().forEach(function (doc) {
+      doc.querySelectorAll('button, [role="button"]').forEach(function (b) {
+        if (out.length || b.closest('#ms-paste-box') || b.closest('.se-content') || !vis(b) || nz(txt(b)) !== '크기') return;
+        var all = Array.prototype.slice.call(doc.querySelectorAll('button, [role="button"]')).filter(vis), k = all.indexOf(b);
+        if (k > 0) push(all[k - 1]);
       });
     });
     return out;
+  }
+  function toolbarDiag() {
+    var o = [];
+    allDocs().forEach(function (doc) {
+      doc.querySelectorAll('button, [role="button"], label').forEach(function (b) {
+        if (o.length > 14 || b.closest('#ms-paste-box') || b.closest('.se-content') || !vis(b)) return;
+        var r = b.getBoundingClientRect();
+        if (r.top < 400 && /교체|크기|image|property|change|replace/i.test(txt(b) + String(b.className) + (b.getAttribute('aria-label') || ''))) o.push(brief2(b));
+      });
+    });
+    return o.join(', ') || '없음';
+  }
+  // 교체 단추가 바로 파일칸을 열지 않고 작은 메뉴(내 PC·사진 등)를 띄우는 경우 그 항목을 누릅니다
+  function replaceMenuItem() {
+    var r = null;
+    allDocs().forEach(function (doc) {
+      doc.querySelectorAll('button, a, [role="button"], [role="menuitem"], li, label').forEach(function (b) {
+        if (r || b.closest('#ms-paste-box') || b.closest('.se-content') || !vis(b)) return;
+        var t = nz(txt(b));
+        if (t.length <= 10 && /^(내PC|PC|내컴퓨터|사진|사진첨부|사진업로드|파일|파일선택|업로드|기기에서)/.test(t)) r = b;
+      });
+    });
+    return r && (r.querySelector('button, a, [role="button"], [role="menuitem"], label') || r);
   }
   function trapFile() {
     var got = { inp: null, how: '' }, undo = [];
@@ -1015,7 +1047,7 @@
       clickEl(im); if (s) { try { im.click(); } catch (e) {} }
       for (var w0 = 0; w0 < 6 && !btns.length; w0++) { await sleep(250); btns = replaceBtns(); }
     }
-    if (!btns.length) { log.push('교체: 단추 못 찾음(사진칸 단추 ' + Array.prototype.slice.call(compOf(repImg).querySelectorAll('button')).map(function (b) { return txt(b) || String(b.className).slice(0, 20); }).join(',') + ')'); return null; }
+    if (!btns.length) { log.push('교체: 단추 못 찾음(위 도구줄: ' + toolbarDiag() + ')'); return null; }
     log.push('교체단추: ' + brief2(btns[0]));
     var trap = trapFile(), inp = null, how = '';
     try {
@@ -1025,6 +1057,10 @@
         for (var k = 0; k < 10 && !trap.inp; k++) await sleep(200);
         how = pushes[q][0];
       }
+      if (!trap.inp) {
+        var mi = replaceMenuItem();
+        if (mi) { log.push('교체메뉴: ' + brief2(mi)); clickEl(mi); for (var k2 = 0; k2 < 10 && !trap.inp; k2++) await sleep(200); if (!trap.inp) { try { mi.click(); } catch (e) {} for (var k3 = 0; k3 < 10 && !trap.inp; k3++) await sleep(200); } how += '→메뉴'; }
+      }
       inp = trap.inp;
       if (inp) how += '→' + trap.how;
       else {  // 붙잡지 못했으면 새로 생긴 파일칸이나 교체 단추 안·옆 파일칸
@@ -1032,7 +1068,7 @@
         if (inp) how += '→새파일칸';
       }
     } finally { trap.release(); }
-    if (!inp) { log.push('교체: 파일칸 못 찾음'); try { keyAll(btns[0], 'Escape', 27); } catch (e) {} return null; }
+    if (!inp) { log.push('교체: 파일칸 못 찾음(누른 단추 ' + brief2(btns[0]) + ' / 위 도구줄: ' + toolbarDiag() + ')'); try { keyAll(btns[0], 'Escape', 27); } catch (e) {} return null; }
     try { inp.files = fileDT(inp.ownerDocument.defaultView, file).files; } catch (e) { log.push('교체: 파일 넣기 실패 ' + e.message); return null; }
     var iw = inp.ownerDocument.defaultView;
     inp.dispatchEvent(new iw.Event('input', { bubbles: true }));
