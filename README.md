@@ -36,3 +36,9 @@ HWP는 olefile을 쓰며 없으면 자동 설치한다. HWPX도 된다.
     python3 -I tools/img_dup.py 글폴더 [--days 30]
 
 썸네일이 최근 글 사진과 거의 같으면 '멈춤', 이전 글 재사용 3장 이상·같은 글 안 같은 모양 연속은 '확인 필요'(rules/image.md 4-4-2).
+
+## tools/img_sheet.py (사진 확인판)
+
+    python3 -I tools/img_sheet.py 글폴더
+
+본문 순서대로 번호·소제목·출처를 붙여 사진을 한 장(글폴더/_확인판.jpg, git 제외)에 모음. 민국이 채팅에서 보고 "N번 바꿔줘"로 고름(rules/image.md 4-8 ⑤).
