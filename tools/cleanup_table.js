@@ -34,7 +34,8 @@ const { chromium } = require('playwright');
       }
       if (best) {
         best.querySelectorAll('tbody tr').forEach(tr => { if (!tr.innerText.includes(kw)) tr.style.display = 'none'; });
-        best.id = 'cap-table';
+        best.id = "cap-table";
+        for (let e = best; e && e !== document.body; e = e.parentElement) { if (getComputedStyle(e).display === "none") e.style.display = "block"; }
       }
       return r.join('\n');
     }, kw);
