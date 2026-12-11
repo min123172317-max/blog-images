@@ -30,3 +30,9 @@ HWP는 olefile을 쓰며 없으면 자동 설치한다. HWPX도 된다.
 ## data/blocked_sites.md (막힌 사이트 기록)
 
 접속이 막힌 공식 사이트와 그때 필요했던 자료 목록. 민국이 모아서 한꺼번에 해결할 용도.
+
+## tools/img_dup.py (사진 중복 검사)
+
+    python3 -I tools/img_dup.py 글폴더 [--days 30]
+
+썸네일이 최근 글 사진과 거의 같으면 '멈춤', 이전 글 재사용 3장 이상·같은 글 안 같은 모양 연속은 '확인 필요'(rules/image.md 4-4-2).

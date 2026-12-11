@@ -1,0 +1,130 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""이미지 중복 검사 (2026-12-11, rules/image.md 4-4-2)
+
+글 폴더의 사진을 지난 글 폴더 사진과 비교해 '거의 같은 그림'을 찾는다.
+  ① 썸네일 00.jpg가 최근 N일 글의 썸네일·본문 사진과 거의 같음 → '멈춤'(홈판에서 같은 글로 보임)
+  ② 본문 사진이 이전 글 사진과 거의 같음(재사용) → 글당 2장까지만 허용, 넘으면 '확인 필요'
+  ③ 같은 글 안에서 거의 같은 사진이 바로 이어짐(같은 양식 슬라이드·같은 바탕 지도) → '확인 필요'
+판정: 16x16 평균 해시 + 9x8 차이 해시를 둘 다 써서, 두 거리 모두 기준 이하일 때만 '거의 같음'(색만 다른 다른 그림을 잘못 잡지 않게).
+
+실행(저장소 맨 위에서):
+    python3 -I tools/img_dup.py 261211-폴더이름            # 최근 30일 글과 비교
+    python3 -I tools/img_dup.py 261211-폴더이름 --days 60
+끝 줄이 '중복 점검 통과'면 그대로 진행, '멈춤'이 있으면 그 사진을 바꾼 뒤 다시 돌린다.
+"""
+import argparse
+import datetime
+import glob
+import os
+import re
+import sys
+
+try:
+    from PIL import Image
+except ImportError:  # 보통 깔려 있음. 없으면 설치 안내만 하고 끝냄
+    sys.exit("Pillow가 없습니다: pip install pillow 후 다시 실행")
+
+TH_A = 14   # 평균 해시(256비트) 거리 기준
+TH_D = 12   # 차이 해시(64비트) 거리 기준
+REUSE_MAX = 2
+
+
+def hashes(path):
+    im = Image.open(path).convert("L")
+    a = im.resize((16, 16))
+    px = list(a.get_flattened_data() if hasattr(a, "get_flattened_data") else a.getdata())
+    m = sum(px) / len(px)
+    ah = sum(1 << i for i, x in enumerate(px) if x > m)
+    d = im.resize((9, 8))
+    q = list(d.get_flattened_data() if hasattr(d, "get_flattened_data") else d.getdata())
+    dh = sum(1 << (r * 8 + c) for r in range(8) for c in range(8) if q[r * 9 + c] > q[r * 9 + c + 1])
+    return ah, dh
+
+
+def near(h1, h2):
+    return bin(h1[0] ^ h2[0]).count("1") <= TH_A and bin(h1[1] ^ h2[1]).count("1") <= TH_D
+
+
+def folder_date(name):
+    m = re.match(r"(\d{2})(\d{2})(\d{2})-", name)
+    if not m:
+        return None
+    try:
+        return datetime.date(2000 + int(m.group(1)), int(m.group(2)), int(m.group(3)))
+    except ValueError:
+        return None
+
+
+def main():
+    ap = argparse.ArgumentParser(description="글 폴더 사진 중복 검사")
+    ap.add_argument("folder", help="검사할 글 폴더(예: 261211-dongtan-tram)")
+    ap.add_argument("--days", type=int, default=30, help="비교할 지난 글 기간(일), 기본 30")
+    a = ap.parse_args()
+
+    folder = a.folder.strip("/")
+    if not os.path.isdir(folder):
+        sys.exit("폴더가 없습니다: " + folder)
+    mine = sorted(glob.glob(os.path.join(folder, "*.jpg")))
+    if not mine:
+        sys.exit("폴더에 jpg가 없습니다: " + folder)
+    base = folder_date(os.path.basename(folder)) or datetime.date.today()
+    since = base - datetime.timedelta(days=a.days)
+
+    # 비교 대상: 기간 안의 다른 글 폴더(같은 주제의 초고 폴더처럼 이름 끝만 다른 폴더도 포함)
+    others = []
+    for d in sorted(glob.glob("[0-9][0-9][0-9][0-9][0-9][0-9]-*")):
+        if os.path.normpath(d) == os.path.normpath(folder) or not os.path.isdir(d):
+            continue
+        fd = folder_date(os.path.basename(d))
+        if fd is None or fd < since or fd > base:
+            continue
+        others += glob.glob(os.path.join(d, "*.jpg"))
+
+    H = {}
+    for p in mine + others:
+        try:
+            H[p] = hashes(p)
+        except Exception as e:  # 깨진 그림은 건너뛰고 알림
+            print("읽기 실패(건너뜀): %s (%s)" % (p, e))
+    stop, warn = [], []
+
+    # ① 썸네일
+    thumb = os.path.join(folder, "00.jpg")
+    if thumb in H:
+        hit = [o for o in others if o in H and near(H[thumb], H[o])]
+        if hit:
+            stop.append("썸네일 00.jpg가 최근 글 사진과 거의 같음: " + ", ".join(sorted(hit)[-4:]))
+
+    # ② 본문 재사용
+    reused = []
+    for p in mine:
+        if p == thumb or p not in H:
+            continue
+        hit = [o for o in others if o in H and near(H[p], H[o])]
+        if hit:
+            reused.append("%s ← %s" % (os.path.basename(p), sorted(hit)[-1]))
+    if len(reused) > REUSE_MAX:
+        warn.append("이전 글 사진 재사용 %d장(글당 %d장까지): %s" % (len(reused), REUSE_MAX, " / ".join(reused)))
+
+    # ③ 같은 글 안 거의 같은 사진(파일 이름 순 = 보통 본문 순서). 썸네일과 그 사본은 4-2 규칙상 허용
+    body = [p for p in mine if p != thumb and p in H and re.fullmatch(r"\d{2}[a-z]?\.jpg", os.path.basename(p))]
+    for x, y in zip(body, body[1:]):
+        if near(H[x], H[y]):
+            warn.append("같은 글 안 이어진 사진이 거의 같은 모양: %s · %s (human.md 4: 종류를 바꾸거나 사이에 다른 그림)"
+                        % (os.path.basename(x), os.path.basename(y)))
+
+    print("비교: 이 글 %d장 / 지난 %d일 글 사진 %d장" % (len(mine), a.days, len(others)))
+    if reused and len(reused) <= REUSE_MAX:
+        print("재사용(허용 범위): " + " / ".join(reused))
+    for s in stop:
+        print("멈춤: " + s)
+    for w in warn:
+        print("확인 필요: " + w)
+    if not stop and not warn:
+        print("중복 점검 통과")
+    sys.exit(1 if stop else 0)
+
+
+if __name__ == "__main__":
+    main()

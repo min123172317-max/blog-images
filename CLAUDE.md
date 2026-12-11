@@ -14,7 +14,7 @@
 - 말투는 한국어 존댓말, 자연스럽고 결단력 있게. 불필요한 면책 문구는 쓰지 않습니다.
 - ★피드백은 작업마다 data/feedback/에 파일로만 남기고, 규칙 수정은 매주 수요일 00:00 주간 최적화에서 한 번에 합니다(2026-11-19 확정). 바로 고치는 예외: 도구 오류·사실 오류 원인·같은 날 같은 실수 2회.
 - 2026-11-16 이후에는 낮은 모델·무료 버전이 쓸 예정입니다. 그래서 규칙을 글자 그대로 지키고, 사용량 예산(웹검색 횟수 등)을 지킵니다.
-- 도구는 blog-images 저장소(min123172317-max/blog-images)에 있습니다: tools/topic_scan.py, tools/topic_memory.py(터진 주제 기억), tools/blog_stats.py·views_compare.py(통계), tools/minsom_format.py, tools/overlap_check.py(민솜판 원본 겹침 검사), tools/law_cap.js(법령 조문 캡처), tools/law_fetch.py(법령 조문 텍스트 추출), tools/cleanup_table.js(정보몽땅 추진현황 표 캡처), tools/hub_posts.py·data/hub_routes.tsv(허브글 재료), addressbook.tsv, data/topic_keywords.tsv(메인 키워드), data/special_bank.tsv(특집 자료 창고)·data/series.tsv(시리즈·추천 예약, rules/topic.md 2-22), data/rail_angles.tsv(철도 '다른 시각' 창고, rules/topic.md 2-23), data/rail_interest.tsv(노선 관심도 상·중·하, rules/topic.md 2-25-3), tools/question_bank.py·data/question_bank.tsv(독자 질문 적중률, 2-26), tools/ab_compare.py(글감 A/B 비교), data/my_questions.tsv(민국 질문 칸). 서울 블로그는 같은 도구에 --seoul(topic_scan.py·source_scan.py·mate_score.py)을 붙이고, data/sources_seoul.tsv·data/mate_benchmark_seoul.tsv를 씁니다.
+- 도구는 blog-images 저장소(min123172317-max/blog-images)에 있습니다: tools/topic_scan.py, tools/topic_memory.py(터진 주제 기억), tools/blog_stats.py·views_compare.py(통계), tools/minsom_format.py, tools/overlap_check.py(민솜판 원본 겹침 검사), tools/img_dup.py(사진 중복 검사, rules/image.md 4-4-2), tools/naver_paste.js(단축어 발행), rules/sites.md(사이트·자료 경로, grep용), tools/law_cap.js(법령 조문 캡처), tools/law_fetch.py(법령 조문 텍스트 추출), tools/cleanup_table.js(정보몽땅 추진현황 표 캡처), tools/hub_posts.py·data/hub_routes.tsv(허브글 재료), addressbook.tsv, data/topic_keywords.tsv(메인 키워드), data/special_bank.tsv(특집 자료 창고)·data/series.tsv(시리즈·추천 예약, rules/topic.md 2-22), data/rail_angles.tsv(철도 '다른 시각' 창고, rules/topic.md 2-23), data/rail_interest.tsv(노선 관심도 상·중·하, rules/topic.md 2-25-3), tools/question_bank.py·data/question_bank.tsv(독자 질문 적중률, 2-26), tools/ab_compare.py(글감 A/B 비교), data/my_questions.tsv(민국 질문 칸). 서울 블로그는 같은 도구에 --seoul(topic_scan.py·source_scan.py·mate_score.py)을 붙이고, data/sources_seoul.tsv·data/mate_benchmark_seoul.tsv를 씁니다.
 
 ## 1. 블로그 개요
 - 민솜(네이버 블로그 '민소아세상', https://m.blog.naver.com/minsoaa): 경기 남부(동탄·화성, 수원, 용인, 성남, 평택) 부동산·철도·도로·반도체·재건축 분석.
@@ -32,18 +32,20 @@
 | 글감 찾아줘 | rules/topic.md(v13: 1번 = A 7~10 + B 7~10 + 서울 2, 큰 이슈 모드 1-4, B안은 2-26) + rules/angle.md 3(각도 렌즈) |
 | 글 써줘 / 최종 원고로 발행해줘 | rules/write.md + rules/angle.md(독창 각도, 원고 전에) + rules/human.md(AI 느낌 막기) (2026-12-07) |
 | 글감 방에서 "N번 글 써줘"·"N번 서울 글 써줘" / 글 방에서 "최종 원고로 발행해줘" | rules/handoff.md (새 채팅방 자동 넘기기, 2026-11-19) + 해당 명령 파일 |
-| 서울 아티팩트 방에서 "민솜 버전으로 만들어줘" (서울교통 글 → 민솜판) | rules/handoff.md 7-C (새 방에서 write·image·format까지 한 번에, 2026-11-25) |
-| 이미지 찾아줘 | rules/image.md + rules/format.md (서식 생성에 형광펜·표·틀 규칙이 쓰임) + rules/human.md 4(이미지 AI 느낌) |
+| 서울 이미지 방에서 "민솜 버전으로 만들어줘" 또는 "민솜 버전으로 만들어줘: [서울 글 폴더]" (서울교통 글 → 민솜판) | rules/handoff.md 7-C (새 방에서 write·image·format까지 한 번에, 2026-11-25) |
+| 이미지 찾아줘 | rules/image.md + rules/format.md 5-5~5-7(표·형광펜) + rules/human.md 4(이미지 AI 느낌). 사이트 요령은 rules/sites.md를 열기 직전 grep(전부 읽지 않음) |
 | 허브글 써줘: [노선] (여러 노선이면 쉼표로, 5차 국가철도망 특집) | rules/hub.md (원고·이미지·서식까지 확인 없이 한 번에, 2026-12-03) |
 | 자동서식 적용해줘 | rules/format.md |
 | 서울 글감 찾아줘 | rules/seoul.md (6-10이 순서·채점·출력 전부) |
 | 서울 글 써줘 / 최종 원고로 발행해줘 | rules/seoul.md + rules/write.md (6-12에 적은 항목만 적용) + rules/angle.md + rules/human.md |
-| 서울 이미지 찾아줘 | rules/seoul.md 6-11 + rules/image.md + rules/format.md |
+| 서울 이미지 찾아줘 | rules/seoul.md 6-11 + rules/image.md + rules/format.md 5-5~5-7 |
 | 통계 캡처를 올림 / 조회수 분석해줘 | rules/stats.md |
 | 규칙을 바꾸기 전 근거 확인 | rules/data.md |
 | 규칙 최적화 (매주 수요일 00:00 예약 '민솜 규칙 주간 최적화', 실패 시 수동 "규칙 최적화 해줘") | rules/weekly.md + data/feedback/README.md |
 
 규칙 안의 "4-7" 같은 번호는 해당 규칙 파일 안의 번호입니다(4-7은 rules/image.md).
+
+★★발행 흐름(2026-12-11 민국): 글 방(초고·수정) → "최종 원고로 발행해줘" → 이미지 방(사진·출처·중복 검사 → 글 폴더 index.html을 main에 push) → 민국이 아이폰 단축어(tools/naver_paste.js)로 예약·즉시 발행. 서식 페이지 artifact·HTML 코드 블록·사진 설명 블록은 만들지 않습니다(요청 때만). 발행 뒤에는 저장소를 고쳐도 네이버 글이 안 바뀝니다.
 
 ★★★옛 형식·독창 각도·AI 느낌(2026-12-07 민국, 근거 rules/data.md 8-6): 11-16 벤치마킹 뒤 홈판이 무너졌습니다. 글은 맨 위 '본문 3줄 요약'(가운데 제목 + 진한 테두리 상자) → 자동 목차('목 차' 16px, 줄 11px, rules/format.md 5-4) → 서문 → 소제목 5~7개로 쓰고, 원고 전에 rules/angle.md로 독창 각도를 찾고, rules/human.md로 AI 느낌을 막습니다. 남의 글 구조·각도를 따라 쓰는 벤치마킹은 하지 않습니다.
 

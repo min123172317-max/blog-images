@@ -34,6 +34,7 @@ v3 원고 순서(2026-12-07 민국, 옛 형식 복귀): 제목 → '본문 3줄 
     사진: 01.jpg | 청량리로 모이던 열차의 <- 그 글자가 들어간 문단 '뒤'에 사진
     사진: 02.jpg | 3-2                    <- 소제목 3의 2번째 문단 뒤 (0-1 = 서문 1번째 문단)
     사진: 00.jpg | 0-0                    <- 'N-0' = 그 소제목 첫 문단 바로 위(서문이 1문단일 때 썸네일 자리)
+    사진: 01.jpg | 1-2 | 출처: 화성시 철도사업 추진현황(2026.11.)  <- 세 번째 칸 = 사진 아래 회색 출처 한 줄(2026-12-11, 없으면 '확인 필요')
     ※ 마지막 문단 뒤에는 사진을 둘 수 없다(오류로 멈춤, 2026-11-17). 문단과 문단 사이에만 둔다.
 
 글자 조각은 원고에서 딱 한 곳에만 있어야 한다(없거나 여러 곳이면 오류로 멈춤).
@@ -240,8 +241,13 @@ def parse_spec(text):
         elif key == "사진":
             if "|" not in val:
                 die("지시 파일 %d번째 줄: '사진: 파일명 | 위치' 형식이어야 합니다." % n)
-            fname, where = [v.strip() for v in val.split("|", 1)]
-            spec["photos"].append((fname, where))
+            # 2026-12-11: 세 번째 칸 '출처: 기관 자료명(연.월.)'은 사진 바로 아래 회색 작은 글씨 한 줄(단축어 발행에도 그대로 들어감)
+            parts_ = [v.strip() for v in val.split("|", 2)]
+            fname, where = parts_[0], parts_[1]
+            src = parts_[2] if len(parts_) > 2 else ""
+            if src and not src.startswith("출처"):
+                src = "출처: " + src
+            spec["photos"].append((fname, where, src))
         else:
             die("지시 파일 %d번째 줄: 모르는 항목 '%s'" % (n, key))
     return spec
@@ -277,7 +283,7 @@ def build(ms, spec):
             die("한 문장으로 좁혀지지 않는 글자 조각(문장 안쪽 글자로 적어 주세요): " + snip)
         marks.setdefault((b, p), []).append((idx[0], color))
 
-    for fname, where in spec["photos"]:
+    for fname, where, src in spec["photos"]:
         m = re.fullmatch(r'(\d+)-(\d+)', where)
         if m:
             b, p = int(m.group(1)), int(m.group(2)) - 1   # 'N-0' = 그 소제목(0=서문) 첫 문단 바로 위(p=-1)
@@ -294,18 +300,25 @@ def build(ms, spec):
             if not spec["folder"]:
                 die("사진을 쓰려면 지시 파일에 '폴더:' 줄이 필요합니다.")
             url = "%s/%s/%s" % (REPO_RAW, spec["folder"], fname)
-        photos.setdefault((b, p), []).append(url)
+        photos.setdefault((b, p), []).append((url, src))
+        if not src:
+            warns.append("사진 출처 없음: %s (지시 파일 '사진: 파일 | 위치 | 출처: 기관 자료명(연.월.)', rules/image.md 4-8)" % fname)
+
+    def img_html(item):
+        url, src = item
+        out_ = '<p style="margin:0;text-align:center;"><img src="%s" alt="" style="max-width:100%%;height:auto;"></p>' % url
+        if src:
+            out_ += '<p style="margin:0;text-align:center;font-size:13px;color:#888;">%s</p>' % esc(src)
+        return out_
 
     def render_block(b):
-        out = ['<p style="margin:0;text-align:center;"><img src="%s" alt="" '
-               'style="max-width:100%%;height:auto;"></p>' % u for u in photos.get((b, -1), [])]
+        out = [img_html(u) for u in photos.get((b, -1), [])]
         for p, text in enumerate(blocks[b]):
             if text.startswith(TABLE_MARK):
                 out.append(render_table(text[len(TABLE_MARK):]))
                 # 2026-11-25: 표 뒤로 지정된 사진이 조용히 사라지던 오류 수정(표도 문단 번호를 차지함)
-                for url in photos.get((b, p), []):
-                    out.append('<p style="margin:0;text-align:center;"><img src="%s" alt="" '
-                               'style="max-width:100%%;height:auto;"></p>' % url)
+                for item in photos.get((b, p), []):
+                    out.append(img_html(item))
                 continue
             if ms["hub"] and HUB_POINT.match(text):
                 mm = HUB_POINT.match(text)
@@ -323,9 +336,8 @@ def build(ms, spec):
             parts = [('<mark style="background:%s;font-weight:700;">%s</mark>' % (colored[k], esc(s)))
                      if k in colored else esc(s) for k, s in enumerate(sents)]
             out.append('<p style="margin:0;">%s</p>' % " ".join(parts))
-            for url in photos.get((b, p), []):
-                out.append('<p style="margin:0;text-align:center;"><img src="%s" alt="" '
-                           'style="max-width:100%%;height:auto;"></p>' % url)
+            for item in photos.get((b, p), []):
+                out.append(img_html(item))
         return BL.join(out)
 
     # ---- 규칙 점검(멈추지 않고 알림만) ----
@@ -359,7 +371,7 @@ def build(ms, spec):
     # 2026-12-11 민국: 탭 제목 = 원고 1행(발행 제목). 단축어 발행 도구(naver_paste.js)가 이 제목으로 목록을 띄우고 블로그 글과 대조함.
     # ms-blog 표식 = 어느 블로그 글인지(seoul/minsom). 도구가 서울 화면이면 서울 글만, 민솜 화면이면 민솜 글만 띄움.
     page_title = ms["title"] or spec["title"] or "민솜 서식"
-    if spec["photos"] and not any(f.split("/")[-1].lower().startswith("00.") for f, _ in spec["photos"]):
+    if spec["photos"] and not any(f.split("/")[-1].lower().startswith("00.") for f, _w, _s in spec["photos"]):
         warns.append("썸네일 00.jpg가 본문에 없음: 대표 사진이 첫 사진으로 잡힘(rules/image.md 4-2, 재개발·재건축 조감도도 본문 썸네일 자리에 넣음)")
     h = ['<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8">'
          '<meta name="viewport" content="width=device-width,initial-scale=1">'
