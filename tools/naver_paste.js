@@ -38,6 +38,7 @@
  * v16: 형광펜 번짐이 v15에도 그대로 → 대표 사진에서 나눠 붙이기를 끔(본문 통째, 네이버가 사진을 다시 올리면 그 사진을 대표로).
  *      관련 글은 '함께 읽으면' 줄까지 → 카드 → 유의사항, 나누는 곳 끝에 빈칸(\u00A0). 카테고리는 리액트 처리기 직접 호출 추가. 목록에 '지난 진단 복사'.
  * v17: 카테고리 아래 칸을 칸 전체 글자로 찾기, 링크 창 '확인' 단추를 창 전체에서 찾아 누르기(12/10 진단).
+ * v33: 12/11 민국 — 관련 글이 없어도 '함께 읽으면'에 늘 링크: 조회수 높은 글(data/popular_posts.tsv, tools/popular_posts.py) → 없으면 이 블로그 최근 글
  * v32: 12/11 민국 ① 발행 때 제목을 고쳐 올린 글(반도체선 허브·공청회안 총정리)도 발행한 글로 인식 — 제목이 거의 같으면(72%) 그대로,
  *      아니면 폴더 날짜 -1~+7일 안에 발행된 글 중 원고 제목 글자쌍이 55% 이상 들어 있는 글을 1:1로 짝지음(블로그 글 하나는 원고 하나에만)
  *      ② 목록 앞에 날짜(12월 11일) + 날짜별 색: 오늘 초록 · 어제 노랑 · 그제 파랑 · 그 전 보라, 날짜마다 구분선
@@ -74,7 +75,7 @@
   var API = 'https://api.github.com/repos/' + REPO + '/contents/?ref=main';
   var LIST_MAX = 12;  // 안 올린 글을 이만큼 보여 줌(v32: 하루 5편씩이라 8 → 12)
   var SCAN_MAX = 20;  // v29: 발행한 글이 섞여도 안 올린 글 8개가 차도록 최근 폴더를 더 훑음
-  var VER = 'v32';
+  var VER = 'v33';
   var REP_UPLOAD = false;  // B안 스위치(나눠 붙이기 + 앞부분 끝 줄바꿈 없는 빈칸). 기본은 끔
   var REP_REPLACE = true;  // v18 A안: 통째 붙인 뒤 첫 사진 칸 선택 → 위 도구줄 '교체' → 파일칸에 00.jpg → 그 자리에서 네이버 사진 → '대표'. 형광펜에 손대지 않음
   var REP_UPLOAD_NOTE = '';  // v16: 끔. 대표 사진에서 본문을 나눠 붙이면 커서가 형광펜을 이어받아 번짐(12/9·12/10 위례) → 통째 붙여넣고, 네이버가 사진을 스스로 다시 올린 뒤 대표 지정
@@ -2227,7 +2228,7 @@
   }
 
   // ---------- v13: 글 고를 때 함께 받는 칸(카테고리·예약·관련 글) ----------
-  var ctx = { cats: [], mine: [], catErr: '', listErr: '' };
+  var ctx = { cats: [], mine: [], pop: [], catErr: '', listErr: '' };
   function unhtml(s) { var t = document.createElement('textarea'); t.innerHTML = s; return t.value; }
   async function loadCtx(id) {
     id = id || 'minsoaa';
@@ -2235,6 +2236,11 @@
     jobs.push(fetch('https://m.blog.naver.com/api/blogs/' + id + '/category-list', { credentials: 'include' }).then(function (r) { return r.json(); }).then(function (j) {
       ctx.cats = (j.result && j.result.mylogCategoryList || []).filter(function (c) { return !c.divisionLine; }).map(function (c) { return { no: String(c.categoryNo), name: c.categoryName, parent: c.parentCategoryNo, cnt: c.postCnt }; });
     }).catch(function (e) { ctx.catErr = String(e && e.message || e); }));
+    // v33: 인기 글 목록(data/popular_posts.tsv, 조회수 순) — 관련 글이 없을 때 내부 순환용 링크
+    jobs.push(fetch(RAW + 'data/popular_posts.tsv?t=' + Date.now()).then(function (r) { return r.ok ? r.text() : ''; }).then(function (t) {
+      ctx.pop = String(t || '').split('\n').slice(1).map(function (l) { var c = l.split('\t'); return { blog: c[0], no: c[1], views: +c[2] || 0, title: c[3] || '' }; })
+        .filter(function (x) { return x.blog === id && /^\d{9,}$/.test(x.no); }).sort(function (a, b) { return b.views - a.views; });
+    }).catch(function () { ctx.pop = []; }));
     for (var p = 1; p <= 5; p++) {
       (function (p) {
         jobs.push(fetch('/PostTitleListAsync.naver?blogId=' + id + '&viewdate=&currentPage=' + p + '&categoryNo=0&parentCategoryNo=0&countPerPage=30', { credentials: 'include' }).then(function (r) { return r.text(); }).then(function (t) {
@@ -2261,6 +2267,15 @@
       post.tags.slice(0, 15).forEach(function (t, i) { if (t.length >= 2 && xt.indexOf(nz(t)) >= 0) s += i < 5 ? 4 : 2; });
       return { x: x, s: s };
     }).filter(function (r) { return r.s >= 4; }).sort(function (a, b) { return b.s - a.s; });
+  }
+  // v33 민국 12/11: 관련 글이 없어도 '함께 읽으면'에는 늘 링크(내부 순환). 1순위 조회수 높은 글(popular_posts.tsv), 없으면 이 블로그 최근 글
+  function relOrPopular(post, rel) {
+    if (rel.length) return rel;
+    var tn = nz(post.title);
+    var pop = ctx.pop.filter(function (x) { return nz(x.title) !== tn; }).slice(0, 6)
+      .map(function (x) { return { x: { no: x.no, title: x.title, cat: '' }, s: '조회 ' + x.views, pop: true }; });
+    if (pop.length) return pop;
+    return ctx.mine.filter(function (x) { return nz(x.title) !== tn; }).slice(0, 6).map(function (x) { return { x: x, s: '최근 글', pop: true }; });
   }
   var CAT_KW = [
     [/세금|대출|DSR|취득세|양도세|보유세|종부세|규제|정책|청약|LTV|토지거래허가|전세대출/, ['정책 대출 세금', '규제']],
@@ -2300,6 +2315,7 @@
     var post = makePost(post0.folder, post0.src, {});
     var rel = related(post);
     var gc = guessCat(post, rel);
+    rel = relOrPopular(post, rel);
     var t = nextAt(last.hm || '07:30');
     var catNames = ctx.cats.map(function (c) { return { n: c.name, sub: c.parent != null }; });
     if (!catNames.length) catNames = [{ n: gc.name || '지역 단지 분석', sub: true }];
@@ -2322,7 +2338,8 @@
     else {
       h += '<select id="ms-rel" style="' + IN + 'width:100%">' + rel.slice(0, 6).map(function (r, i) { return '<option value="' + r.x.no + '"' + (i ? '' : ' selected') + '>' + r.x.title.replace(/</g, '&lt;').slice(0, 40) + ' (' + r.s + ')</option>'; }).join('') +
         '<option value="">넣지 않음</option></select><input id="ms-relno" placeholder="직접: 글 주소나 번호" style="' + IN + 'width:100%;margin-top:1vw">' +
-        (rel.length ? '' : '<div style="font-weight:400;font-size:3vw;color:#888">겹치는 예전 글을 못 찾음' + (ctx.listErr ? '(' + ctx.listErr + ')' : '') + '</div>');
+        (!rel.length ? '<div style="font-weight:400;font-size:3vw;color:#888">겹치는 예전 글을 못 찾음' + (ctx.listErr ? '(' + ctx.listErr + ')' : '') + '</div>'
+          : rel[0].pop ? '<div style="font-weight:400;font-size:3vw;color:#888">관련 글이 없어 ' + (/조회/.test(rel[0].s) ? '조회수 높은 글' : '최근 글') + '로 넣습니다(내부 순환)</div>' : '');
     }
     h += '<div style="margin-top:2.5vw;font-weight:400;font-size:3.4vw"><label><input type="checkbox" style="width:5vw;height:5vw;vertical-align:middle" id="ms-strip"' + (last.keepTags ? '' : ' checked') + '> 본문 끝 #태그는 빼고 태그 칸에만 넣기</label><br>' +
       '<label><input type="checkbox" style="width:5vw;height:5vw;vertical-align:middle" id="ms-pub"' + (last.noPub ? '' : ' checked') + '> 저장 뒤 발행 메뉴까지 채우기</label><br><label><input type="checkbox" style="width:5vw;height:5vw;vertical-align:middle" id="ms-auto"' + (last.noAuto ? '' : ' checked') + '> 발행 단추까지 자동(전부 ✅일 때만) → 새 글쓰기</label></div>';
