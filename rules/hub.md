@@ -13,7 +13,7 @@
 3. 발표 결과: 국토부 보도자료를 korea.kr 보도자료 최신 목록(https://www.korea.kr/briefing/pressReleaseList.do?pageIndex=1)에서 먼저 찾고, 없을 때만 웹검색합니다. ★발표(공청회) 당일 오전에는 보도자료가 아직 없습니다 → 민국 생중계 캡처(슬라이드)를 1번 소제목 근거·사진으로 바로 쓰고, 확인은 오후에 정책뉴스(계획안 숫자가 먼저 올라옴) 1회로 합니다(2026-12-07 주간 반영, 12-04 허브글 2편 검색 헛걸음). 예산: 웹검색 3회·문서 3개. 기사는 근거가 아닙니다(write.md 3-7).
 4. 원고 틀(아래 H-3) 작성 → 원고 폴더 drafts/YYMMDD-영문노선-hub/원고.txt 저장 → `python3 tools/minsom_format.py 원고.txt --check` 통과까지 고침.
 5. 이미지: 1·2번 소제목에만 각 1~2장(1번 = 국토부 5차 국가철도망 노선도·목록 표, 2번 = 그 노선 노선도). 썸네일 00.jpg = 2번 노선도 재사용 가능. addressbook.tsv에 이미 있는 그림을 먼저 쓰고, 찾기는 image.md 규칙대로.
-6. 서식: 지시 파일(형광펜: 서문 빨강 1, 1·2번 소제목은 format.md 5-7, 발견 본문은 빨강 1개씩) → minsom_format.py로 서식 페이지 → 아티팩트 발행(image.md 4-8 납품 방식).
+6. 서식: 지시 파일(형광펜: 서문 빨강 1, 1·2번 소제목은 format.md 5-7, 발견 본문은 빨강 1개씩) → minsom_format.py로 글 폴더에 index.html → 아티팩트 발행(image.md 4-8 납품 방식, ⓪ 글 폴더 index.html 포함).
 7. addressbook.tsv 추가 + 피드백(data/feedback/YYMMDD-폴더-허브글.md) → 커밋 → main까지 합침 → 휴대폰 알림.
 
 ## H-3. 원고 틀

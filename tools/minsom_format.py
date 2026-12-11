@@ -25,7 +25,7 @@ v3 원고 순서(2026-12-07 민국, 옛 형식 복귀): 제목 → '본문 3줄 
     python3 tools/minsom_format.py 원고.txt -o index.html      # 형광펜·사진 없이 서식만
 
 지시 파일 형식 (한 줄에 하나, 순서 무관, '#'으로 시작하면 주석):
-    제목: 수서광주선 서식                 <- 페이지 탭 제목(원고 제목과 무관, 생략 가능)
+    제목: 수서광주선 서식                 <- 쓰지 않음(2026-12-11부터 탭 제목 = 원고 1행). 있어도 무시
     폴더: 261114-suseo-gwangju            <- blog-images 저장소 안 사진 폴더
     빨: 수서광주선에 필요한 속도는        <- 그 글자가 들어간 '문장 전체'를 빨강으로
     노: 청량리로 모이던 열차의            <- 노랑
@@ -356,9 +356,14 @@ def build(ms, spec):
             if len(set(pc)) >= 3:
                 warns.append("%s %d번째 문단: 색이 3가지 이상 겹침" % (name, p + 1))
 
-    page_title = spec["title"] or "민솜 서식"
+    # 2026-12-11 민국: 탭 제목 = 원고 1행(발행 제목). 단축어 발행 도구(naver_paste.js)가 이 제목으로 목록을 띄우고 블로그 글과 대조함.
+    # ms-blog 표식 = 어느 블로그 글인지(seoul/minsom). 도구가 서울 화면이면 서울 글만, 민솜 화면이면 민솜 글만 띄움.
+    page_title = ms["title"] or spec["title"] or "민솜 서식"
+    if spec["photos"] and not any(f.split("/")[-1].lower().startswith("00.") for f, _ in spec["photos"]):
+        warns.append("썸네일 00.jpg가 본문에 없음: 대표 사진이 첫 사진으로 잡힘(rules/image.md 4-2, 재개발·재건축 조감도도 본문 썸네일 자리에 넣음)")
     h = ['<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8">'
          '<meta name="viewport" content="width=device-width,initial-scale=1">'
+         '<meta name="ms-blog" content="%s">' % ("seoul" if ms["seoul"] else "minsom") +
          '<title>%s</title></head>' % esc(page_title),
          '<body style="font-family:\'Nanum Gothic\',\'나눔고딕\',sans-serif;padding:22px;'
          'font-size:16px;line-height:1.9;color:#111;margin:0;">',

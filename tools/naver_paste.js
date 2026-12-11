@@ -1,4 +1,4 @@
-/* 민솜 네이버 붙여넣기 v30 (2026-12-11)
+/* 민솜 네이버 붙여넣기 v31 (2026-12-11)
  * 아이폰 단축어 '웹 페이지에서 JavaScript 실행'으로 네이버 글쓰기 화면 안에서 실행됩니다.
  * 하는 일: 저장소 최신 글 목록 표시 → 고른 글의 제목·본문(사진 포함)을 편집기에 넣기 → 임시저장.
  * 발행은 하지 않습니다(민국이 직접 누름).
@@ -38,6 +38,9 @@
  * v16: 형광펜 번짐이 v15에도 그대로 → 대표 사진에서 나눠 붙이기를 끔(본문 통째, 네이버가 사진을 다시 올리면 그 사진을 대표로).
  *      관련 글은 '함께 읽으면' 줄까지 → 카드 → 유의사항, 나누는 곳 끝에 빈칸(\u00A0). 카테고리는 리액트 처리기 직접 호출 추가. 목록에 '지난 진단 복사'.
  * v17: 카테고리 아래 칸을 칸 전체 글자로 찾기, 링크 창 '확인' 단추를 창 전체에서 찾아 누르기(12/10 진단).
+ * v31: 12/11 민국 ① 서식 페이지의 ms-blog 표식(seoul/minsom)으로 목록 나눔 ② 썸네일 00.jpg가 본문에 없으면(재개발·재건축 조감도) 서문 썸네일 자리에
+ *      넣어 대표 사진이 되게 ③ 링크 카드는 카드 칸(oglink)으로 판정(빈 줄 자리에 바뀌어 들어가 칸 수가 그대로라 '안 생김'으로 보고 주소 글자를 또 넣던 것)
+ *      ④ '지금 바로' 발행 뒤 화면이 그대로면 블로그 글 목록에서 제목을 찾아 확인(실제로는 발행됐는데 ❌로 보이던 것), 모든 칸의 요청을 기록.
  * v30: 사파리 서울 아이디(12/11) — 서울 화면이면 서울 글만(본문에 '확인 기준·유의사항'·'한눈에 보기'), 민솜 화면이면 민솜 글만 목록에.
  *      서울 글은 드문드문 있어 최근 100개 폴더까지 훑음. 예약 시각은 블로그마다 따로 기억(서울 첫 실행은 민솜 시각에서 시작).
  *      서울도 같은 단축어: 사파리(또는 사파리 '서울' 프로필)에서 https://blog.naver.com/minsadong17/postwrite 를 열고 공유 → 단축어.
@@ -67,7 +70,7 @@
   var API = 'https://api.github.com/repos/' + REPO + '/contents/?ref=main';
   var LIST_MAX = 8;  // 안 올린 글을 이만큼 보여 줌
   var SCAN_MAX = 20;  // v29: 발행한 글이 섞여도 안 올린 글 8개가 차도록 최근 폴더를 더 훑음
-  var VER = 'v30';
+  var VER = 'v31';
   var REP_UPLOAD = false;  // B안 스위치(나눠 붙이기 + 앞부분 끝 줄바꿈 없는 빈칸). 기본은 끔
   var REP_REPLACE = true;  // v18 A안: 통째 붙인 뒤 첫 사진 칸 선택 → 위 도구줄 '교체' → 파일칸에 00.jpg → 그 자리에서 네이버 사진 → '대표'. 형광펜에 손대지 않음
   var REP_UPLOAD_NOTE = '';  // v16: 끔. 대표 사진에서 본문을 나눠 붙이면 커서가 형광펜을 이어받아 번짐(12/9·12/10 위례) → 통째 붙여넣고, 네이버가 사진을 스스로 다시 올린 뒤 대표 지정
@@ -850,7 +853,41 @@
   async function loadPost(folder) {
     var r = await fetch(RAW + folder + '/index.html?t=' + Date.now(), { cache: 'no-store' });
     if (!r.ok) return null;
-    return makePost(folder, await r.text(), {});
+    var src = await r.text();
+    // v31: 썸네일 00.jpg가 폴더에는 있는데 본문에 없으면(재개발·재건축 조감도 썸네일 등) 서문 썸네일 자리에 넣어 대표 사진이 되게 함
+    if (!/\/00\.(jpe?g|png|webp)["'?]/i.test(src)) {
+      try {
+        var th = RAW + folder + '/00.jpg';
+        var hr = await fetch(th + '?t=' + Date.now(), { method: 'HEAD', cache: 'no-store' });
+        if (hr.ok) src = injectThumb(src, th);
+      } catch (e) {}
+    }
+    return makePost(folder, src, {});
+  }
+  // 썸네일 자리(rules/image.md 4-2): 서문이 2문단 이상이면 첫 문단 바로 뒤, 1문단이면 첫 문단 바로 위
+  function injectThumb(src, url) {
+    var doc = new DOMParser().parseFromString(src, 'text/html');
+    var art = doc.getElementById('article');
+    if (!art) return src;
+    var kids = Array.prototype.slice.call(art.children);
+    var isText = function (el) { return el.tagName === 'P' && !el.querySelector('img') && nz(el.textContent || '').length > 0; };
+    // 첫 소제목('1. …', 바로 앞이 가로줄) 찾기
+    var h = -1;
+    for (var i = 1; i < kids.length; i++) if (kids[i].tagName === 'P' && /^1\.\s/.test((kids[i].textContent || '').trim()) && kids[i - 1].tagName === 'HR') { h = i; break; }
+    if (h < 0) return src;
+    // 소제목 앞에서 거꾸로: 가로줄·상자는 건너뛰고, 글 문단을 모으다가 다음 가로줄을 만나면 멈춤 = 서문
+    var intro = [];
+    for (var k = h - 1; k >= 0; k--) {
+      var el = kids[k];
+      if (el.tagName === 'HR' || el.tagName === 'DIV') { if (intro.length) break; continue; }
+      if (isText(el)) intro.unshift(el);
+    }
+    if (!intro.length) return src;
+    var mk = function (html) { var p = doc.createElement('p'); p.innerHTML = html; return p; };
+    var imgP = mk('<img src="' + url + '" alt="" style="max-width:100%;height:auto;">');
+    if (intro.length >= 2) { intro[0].after(mk('<br>'), imgP); }
+    else { intro[0].before(imgP, mk('<br>')); }
+    return '<!DOCTYPE html>' + doc.documentElement.outerHTML;
   }
   var TAGP_RE = /^(#[^#\s]+\s*){2,}$/;
   var REL_RE = /^함께\s*읽으면\s*좋은\s*글입니다\.?$/;
@@ -882,7 +919,7 @@
     }
     var post = {
       folder: folder, src: src,
-      seoul: /확인\s*기준\s*·\s*유의사항|한눈에\s*보기/.test(art.textContent || ''),  // v30: 서울 서식 표시(민솜은 '본문 3줄 요약'·'투자 유의사항')
+      seoul: (function () { var mb = doc.querySelector('meta[name="ms-blog"]'); if (mb) return mb.getAttribute('content') === 'seoul'; return /확인\s*기준\s*·\s*유의사항|한눈에\s*보기/.test(art.textContent || ''); })(),  // v31: 서식 도구가 넣는 ms-blog 표식 우선, 없으면 서울 서식 글자  // v30: 서울 서식 표시(민솜은 '본문 3줄 요약'·'투자 유의사항')
       title: txt(doc.querySelector('title')) || folder,
       html: art.innerHTML,
       plain: (art.innerText || art.textContent || '').trim(),
@@ -1294,7 +1331,8 @@
   // 본문을 '대표 앞 → 대표 사진 올리기 → 대표 뒤' 순서로 넣습니다. 올리기가 안 되면 원래 사진 줄을 붙여넣습니다
   // v15: 툴바 '링크' 단추 → 주소 넣기 → 확인 = 네모난 제목 카드(민국이 손으로 하던 방식)
   async function insertCard(d, url, log) {
-    var cards = function () { return d.querySelectorAll('.se-content .se-component').length; };  // v16: 카드 칸 이름 대신 칸 개수 증가로 판단(v15는 카드가 생겼는데 ❌로 보고 주소를 한 번 더 넣음)
+    // v31: 네이버는 카드를 빈 줄 칸 자리에 바꿔 넣어 칸 개수가 그대로일 수 있음(12/11 진단: 카드가 생겼는데 '안 생김' → 주소 글자를 또 넣음) → 링크 카드 칸만 셈
+    var cards = function () { return d.querySelectorAll('.se-content .se-oglink, .se-content [class*="se-section-oglink"], .se-content [class*="oglink"][class*="se-component"]').length; };  // v16: 카드 칸 이름 대신 칸 개수 증가로 판단(v15는 카드가 생겼는데 ❌로 보고 주소를 한 번 더 넣음)
     var c0 = cards(), btn = null;
     allDocs().forEach(function (doc) { doc.querySelectorAll('button').forEach(function (b) { if (!btn && vis(b) && !b.closest('#ms-paste-box') && /oglink/i.test(String(b.className))) btn = b; }); });
     if (!btn) allDocs().forEach(function (doc) { doc.querySelectorAll('button').forEach(function (b) { if (!btn && vis(b) && !b.closest('#ms-paste-box') && txt(b) === '링크' && b.getBoundingClientRect().height > 30) btn = b; }); });
@@ -1322,8 +1360,9 @@
     log.push('미리보기=' + (ready() ? '있음' : '없음'));
     var cb = confirmBtn();
     if (cb) await pressUntil(cb, function () { return cards() > c0 || !inp(); }, '링크확인', 8);
-    for (var w3 = 0; w3 < 30 && cards() <= c0; w3++) await sleep(300);
+    for (var w3 = 0; w3 < 40 && cards() <= c0; w3++) await sleep(300);
     if (cards() > c0) return how;
+    if (!inp()) { for (var w4 = 0; w4 < 20 && cards() <= c0; w4++) await sleep(300); if (cards() > c0) return how; }
     // 실패: 창 닫기(취소·닫기만)
     if (inp()) { var x = null; pop.querySelectorAll('button').forEach(function (b) { if (!x && /^(취소|닫기)$/.test(txt(b)) || (!x && /close|cancel/i.test(String(b.className)))) x = b; }); if (x) x.click(); else keyAll(i, 'Escape', 27); await sleep(500); }
     log.push('카드 안 생김(확인단추 ' + (cb ? '있음' : '없음') + ')');
@@ -1986,6 +2025,37 @@
       return log;
     } catch (e) { return []; }
   }
+  function netHookInto(w, log) {
+    try {
+      var X = w.XMLHttpRequest && w.XMLHttpRequest.prototype;
+      if (X) {
+        var o = X.open, sd = X.send;
+        X.open = function (m, u) { this.__ms = { m: String(m).toUpperCase(), u: String(u), t: Date.now() }; return o.apply(this, arguments); };
+        X.send = function () { var me = this, r = me.__ms; if (r) { log.push(r); me.addEventListener('loadend', function () { r.s = me.status; }); } return sd.apply(this, arguments); };
+      }
+      if (w.fetch) {
+        var f0 = w.fetch;
+        w.fetch = function (i, init) {
+          var r = { m: String(init && init.method || (i && i.method) || 'GET').toUpperCase(), u: String(i && i.url || i), t: Date.now() }; log.push(r);
+          return f0.apply(this, arguments).then(function (res) { r.s = res.status; return res; }, function (e) { r.s = -1; throw e; });
+        };
+      }
+    } catch (e) {}
+  }
+  // v31: 화면이 그대로여도 블로그 글 목록 첫 쪽에 같은 제목이 있으면 발행된 것(12/11 중화동: '지금 바로'가 실제로는 발행됐는데 ❌로 보고)
+  async function blogHasTitle(title) {
+    var id = blogId() || ctx.id || 'minsoaa';
+    for (var k = 0; k < 4; k++) {
+      try {
+        var t = await (await fetch('/PostTitleListAsync.naver?blogId=' + id + '&viewdate=&currentPage=1&categoryNo=0&parentCategoryNo=0&countPerPage=30&t=' + Date.now(), { credentials: 'include', cache: 'no-store' })).text();
+        var j = JSON.parse(t.replace(/\\'/g, "'"));
+        var hit = (j.postList || []).some(function (x) { return titleSim(title, unhtml(decodeURIComponent(String(x.title).replace(/\+/g, ' ')))) >= 0.72; });
+        if (hit) return true;
+      } catch (e) { pd('글 목록 확인 오류 ' + (e && e.message || e)); }
+      await sleep(2500);
+    }
+    return false;
+  }
   // 발행 요청(네이버 RabbitWrite 등, 자동저장 제외)이 2xx로 끝났는지
   function pubReq(net, t0) {
     var r = net.filter(function (x) { return x.t >= t0 && x.m === 'POST' && x.s >= 200 && x.s < 300 && /write|publish/i.test(x.u) && !/auto.?save|temp|draft|spell|nelo|lcs/i.test(x.u); })[0];
@@ -2033,6 +2103,8 @@
     fb = finalBtn() || fb;
     show('<div>⏳ 발행 중…</div>');
     var net = netHook(d.defaultView), clickT = Date.now();
+    // v31: 발행 요청이 편집기 칸이 아닌 다른 칸(바깥 화면)에서 나갈 수 있어 모든 칸의 요청을 같은 기록에 모음(12/11 진단 '요청: 없음')
+    allDocs().forEach(function (x) { try { var ww = x.defaultView; if (ww && ww !== d.defaultView && !ww.__msNet) { ww.__msNet = net; netHookInto(ww, net); } } catch (e) {} });
     // v25: 발행하면 블로그 화면으로 넘어가며 스크립트가 꺼짐(12/10) → 결과·새 글쓰기 주소를 미리 적어 둠. 다음 실행 때 글쓰기를 엶
     try {
       var fr0 = editorFrame(d);
@@ -2059,7 +2131,11 @@
       if (!gone && w > 8 && !findPanel()) { var ed = editorDoc(); gone = !ed || !titleOk(ed, post.title); }
     }
     pd('발행 뒤: 편집기 ' + (gone ? '사라짐(발행됨)' : '그대로') + ' 메뉴 ' + (findPanel() ? '열림' : '닫힘') + ' · 요청: ' + net.filter(function (r) { return r.t >= clickT; }).map(function (r) { return r.m + ' ' + String(r.u).replace(/^https?:\/\/[^/]+/, '').slice(0, 50) + ' ' + (r.s == null ? '…' : r.s); }).slice(0, 8).join(', '));
-    if (!gone) { unmarkPubDone(post.folder); return { ok: false, lines: lines.concat(['❌ 발행 단추를 눌렀는데 화면이 안 바뀜 — 확인해 주세요']) }; }
+    if (!gone && !opt.when && !findPanel()) {  // v31: 지금 바로 발행은 블로그 글 목록으로 한 번 더 확인
+      show('<div>⏳ 블로그 글 목록에서 발행됐는지 확인 중…</div>');
+      if (await blogHasTitle(post.title)) { gone = true; pd('블로그 글 목록에 제목 있음 → 발행됨'); }
+    }
+    if (!gone) { unmarkPubDone(post.folder); return { ok: false, lines: lines.concat(['❌ 발행 단추를 눌렀는데 화면이 안 바뀜 — 블로그에서 확인해 주세요' + (opt.when ? '(예약 글은 글 목록 예약 칸)' : '')]) }; }
     lines.push('✅ 발행됨' + (opt.when ? '(예약 ' + opt.when.mo + '/' + opt.when.d + ' ' + pad2(opt.when.h) + ':' + pad2(opt.when.m) + ')' : '(바로)'));
     try { localStorage.setItem('msPubLast', new Date().toLocaleString() + ' ' + post.folder + ': ' + lines.join(' / ')); } catch (e) {}
     return { ok: true, lines: lines };
@@ -2540,7 +2616,7 @@
     }
   }
 
-  if (window.__msTest) { window.__msTest({ say: say, autoPublish: autoPublish, publishPrep: publishPrep, makePost: makePost, related: related, guessCat: guessCat, ctx: ctx, showOptions: showOptions, watchReopen: watchReopen, replaceRep: replaceRep, uploadInPlace: uploadInPlace, setRep: setRep, hlDiag: hlDiag, readState: readState, pubDiag: function () { return pubDiag; }, pubState: pubState, markPubDone: markPubDone, setNowTime: setNowTime, judge: judge, listPosts: listPosts, optKey: optKey }); return; }  // 시험용(평소엔 없음)
+  if (window.__msTest) { window.__msTest({ say: say, autoPublish: autoPublish, publishPrep: publishPrep, makePost: makePost, related: related, guessCat: guessCat, ctx: ctx, showOptions: showOptions, watchReopen: watchReopen, replaceRep: replaceRep, uploadInPlace: uploadInPlace, setRep: setRep, hlDiag: hlDiag, readState: readState, pubDiag: function () { return pubDiag; }, pubState: pubState, markPubDone: markPubDone, setNowTime: setNowTime, judge: judge, listPosts: listPosts, optKey: optKey, injectThumb: injectThumb, insertCard: insertCard, loadPost: loadPost }); return; }  // 시험용(평소엔 없음)
   start();
   setTimeout(function () { done('실행됨'); }, 8000);
 })();
