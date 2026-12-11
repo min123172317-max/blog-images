@@ -687,8 +687,9 @@ def review(ms, paras_all, wide=False):
         if nl > 300:
             warns.append("투자 유의사항 %d자 (300자 이내로 줄여야 함)" % nl)
     ntab = sum(1 for x in paras_all if x.startswith(TABLE_MARK))
-    if ntab > 1:
-        warns.append("표 %d개 (글당 최대 1개)" % ntab)
+    tmax = 3 if ms["seoul"] else 1   # 2026-12-11 민국: 서울 정비사업 글은 표 2~3개(rules/seoul.md 6-5), 민솜 재개발은 write.md 3-8-1
+    if ntab > tmax:
+        warns.append("표 %d개 (글당 최대 %d개)" % (ntab, tmax))
     for x in paras_all:
         if not x.startswith(TABLE_MARK):
             continue
