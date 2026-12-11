@@ -38,6 +38,10 @@
  * v16: 형광펜 번짐이 v15에도 그대로 → 대표 사진에서 나눠 붙이기를 끔(본문 통째, 네이버가 사진을 다시 올리면 그 사진을 대표로).
  *      관련 글은 '함께 읽으면' 줄까지 → 카드 → 유의사항, 나누는 곳 끝에 빈칸(\u00A0). 카테고리는 리액트 처리기 직접 호출 추가. 목록에 '지난 진단 복사'.
  * v17: 카테고리 아래 칸을 칸 전체 글자로 찾기, 링크 창 '확인' 단추를 창 전체에서 찾아 누르기(12/10 진단).
+ * v32: 12/11 민국 ① 발행 때 제목을 고쳐 올린 글(반도체선 허브·공청회안 총정리)도 발행한 글로 인식 — 제목이 거의 같으면(72%) 그대로,
+ *      아니면 폴더 날짜 -1~+7일 안에 발행된 글 중 원고 제목 글자쌍이 55% 이상 들어 있는 글을 1:1로 짝지음(블로그 글 하나는 원고 하나에만)
+ *      ② 목록 앞에 날짜(12월 11일) + 날짜별 색: 오늘 초록 · 어제 노랑 · 그제 파랑 · 그 전 보라, 날짜마다 구분선
+ *      ③ 링크 카드를 못 알아보고 주소 글자를 또 넣던 것 → 카드 판정에 '새로 생긴 글자 아닌 칸'도 셈, 끝에 '함께 읽으면' 근처 주소만 있는 줄을 지움
  * v31: 12/11 민국 ① 서식 페이지의 ms-blog 표식(seoul/minsom)으로 목록 나눔 ② 썸네일 00.jpg가 본문에 없으면(재개발·재건축 조감도) 서문 썸네일 자리에
  *      넣어 대표 사진이 되게 ③ 링크 카드는 카드 칸(oglink)으로 판정(빈 줄 자리에 바뀌어 들어가 칸 수가 그대로라 '안 생김'으로 보고 주소 글자를 또 넣던 것)
  *      ④ '지금 바로' 발행 뒤 화면이 그대로면 블로그 글 목록에서 제목을 찾아 확인(실제로는 발행됐는데 ❌로 보이던 것), 모든 칸의 요청을 기록.
@@ -68,9 +72,9 @@
   var REPO = 'min123172317-max/blog-images';
   var RAW = 'https://raw.githubusercontent.com/' + REPO + '/main/';
   var API = 'https://api.github.com/repos/' + REPO + '/contents/?ref=main';
-  var LIST_MAX = 8;  // 안 올린 글을 이만큼 보여 줌
+  var LIST_MAX = 12;  // 안 올린 글을 이만큼 보여 줌(v32: 하루 5편씩이라 8 → 12)
   var SCAN_MAX = 20;  // v29: 발행한 글이 섞여도 안 올린 글 8개가 차도록 최근 폴더를 더 훑음
-  var VER = 'v31';
+  var VER = 'v32';
   var REP_UPLOAD = false;  // B안 스위치(나눠 붙이기 + 앞부분 끝 줄바꿈 없는 빈칸). 기본은 끔
   var REP_REPLACE = true;  // v18 A안: 통째 붙인 뒤 첫 사진 칸 선택 → 위 도구줄 '교체' → 파일칸에 00.jpg → 그 자리에서 네이버 사진 → '대표'. 형광펜에 손대지 않음
   var REP_UPLOAD_NOTE = '';  // v16: 끔. 대표 사진에서 본문을 나눠 붙이면 커서가 형광펜을 이어받아 번짐(12/9·12/10 위례) → 통째 붙여넣고, 네이버가 사진을 스스로 다시 올린 뒤 대표 지정
@@ -551,7 +555,7 @@
   }
 
   // ---------- 키보드 흉내(편집기는 숨은 칸의 키 입력으로 커서를 옮김) ----------
-  var KC = { ArrowUp: 38, ArrowDown: 40, Enter: 13, Home: 36, z: 90 };
+  var KC = { ArrowUp: 38, ArrowDown: 40, Enter: 13, Home: 36, z: 90, Backspace: 8 };
   function key(el, k, mod) {
     var d = el.ownerDocument, w = d.defaultView, handled = false;
     mod = mod || {};
@@ -977,11 +981,47 @@
     ka.forEach(function (k) { if (gb[k]) n++; });
     return n / Math.max(1, ka.length + kb.length - n);
   }
+  // v32: 블로그 글 날짜('2026. 12. 4.' / '3시간 전')와 폴더 날짜(261204)를 날 수로
+  function dayNum(y, m, d) { return Math.floor(Date.UTC(y, m - 1, d) / 864e5); }
+  function todayNum() { var n = new Date(); return dayNum(n.getFullYear(), n.getMonth() + 1, n.getDate()); }
+  function folderDay(f) { var m = String(f).match(/^(\d\d)(\d\d)(\d\d)/); return m ? dayNum(2000 + +m[1], +m[2], +m[3]) : null; }
+  function blogDay(s) { var m = String(s || '').match(/(\d{4})\.\s*(\d+)\.\s*(\d+)/); return m ? dayNum(+m[1], +m[2], +m[3]) : todayNum(); }
+  // 원고 제목 글자쌍 중 블로그 제목에 들어 있는 비율(발행 때 제목을 늘리거나 고쳐도 남는 부분)
+  function titleCover(a, b) {
+    var ka = Object.keys(grams(a)), gb = grams(b), n = 0;
+    if (ka.length < 3) return 0;
+    ka.forEach(function (k) { if (gb[k]) n++; });
+    return n / ka.length;
+  }
+  var pubHits = null;
+  function pubMatch(posts) {
+    var pairs = [], mine = ctx.mine || [];
+    posts.forEach(function (p) {
+      var fd = folderDay(p.folder);
+      mine.forEach(function (x) {
+        var s = titleSim(p.title, x.title);
+        if (s >= 0.72) { pairs.push({ p: p, x: x, s: 1 + s }); return; }
+        var dd = fd == null ? 99 : blogDay(x.date) - fd;
+        if (dd < -1 || dd > 7) return;
+        var c = titleCover(p.title, x.title);
+        if (c >= 0.55) pairs.push({ p: p, x: x, s: c, fuzzy: true });
+      });
+    });
+    pairs.sort(function (a, b) { return b.s - a.s; });
+    var usedP = {}, usedX = {};
+    pubHits = {};
+    pairs.forEach(function (q) {
+      if (usedP[q.p.folder] || usedX[q.x.no]) return;
+      usedP[q.p.folder] = usedX[q.x.no] = 1;
+      pubHits[q.p.folder] = q;
+    });
+  }
   function pubState(p) {
     var m = pubDoneMap()[p.folder];
-    var hit = null, best = 0;
-    (ctx.mine || []).forEach(function (x) { var s = titleSim(p.title, x.title); if (s > best) { best = s; hit = x; } });
-    if (hit && best >= 0.72) return { on: true, label: '✅ 블로그에 있음' + (hit.date ? ' · ' + String(hit.date).replace(/\s+/g, ' ').trim() : '') };
+    var q;
+    if (pubHits) q = pubHits[p.folder];
+    else { pubMatch([p]); q = pubHits[p.folder]; pubHits = null; }  // 목록 밖에서 한 편만 볼 때
+    if (q) return { on: true, label: '✅ 블로그에 있음' + (q.x.date ? ' · ' + String(q.x.date).replace(/\s+/g, ' ').trim() : '') + (q.fuzzy ? ' · 제목 바꿔 올림' : '') };
     if (m) return { on: true, label: m.when ? '⏰ 예약 발행 ' + m.when : '✅ 발행함' };
     return { on: false, label: '' };
   }
@@ -1330,9 +1370,54 @@
   }
   // 본문을 '대표 앞 → 대표 사진 올리기 → 대표 뒤' 순서로 넣습니다. 올리기가 안 되면 원래 사진 줄을 붙여넣습니다
   // v15: 툴바 '링크' 단추 → 주소 넣기 → 확인 = 네모난 제목 카드(민국이 손으로 하던 방식)
+  // v32: 카드 칸 세기. 12/11 진단에도 '카드 안 생김'(실제로는 생김) → 카드 이름표(oglink) 칸 + 글자·사진·선 아닌 칸(카드가 다른 이름일 때)을 함께 셈
+  var PLAIN_COMP = /se-text|se-image|se-imageGroup|se-imageStrip|se-horizontalLine|se-table|se-quotation|se-sectionTitle|se-sticker/;
+  function cardCount(d) {
+    var n = 0;
+    d.querySelectorAll('.se-content .se-component').forEach(function (c) {
+      var cls = String(c.className || '');
+      if (/oglink/i.test(cls) || c.querySelector('[class*="oglink"]') || !PLAIN_COMP.test(cls)) n++;
+    });
+    return Math.max(n, d.querySelectorAll('.se-content .se-oglink, .se-content [class*="se-section-oglink"]').length);
+  }
+  function isCardComp(c) { var cls = String(c && c.className || ''); return /oglink/i.test(cls) || !!(c && c.querySelector && c.querySelector('[class*="oglink"]')) || (!!c && !PLAIN_COMP.test(cls)); }
+  // v32: '함께 읽으면 좋은 글입니다.' 근처(뒤 4칸 안)에 카드가 있으면, 그 사이·뒤에 주소만 있는 글줄을 지움(카드를 못 알아봐 넣은 주소 글자, 주소 붙여넣기로 네이버가 카드를 만들고 남긴 글자)
+  async function stripUrlText(d, url, log) {
+    var comps = Array.prototype.slice.call(d.querySelectorAll('.se-content .se-component'));
+    var ri = -1;
+    comps.forEach(function (c, i) { if (ri < 0 && textParas(c).some(function (p) { return REL_RE.test(nz(txt(p))); })) ri = i; });
+    if (ri < 0) return '';
+    var near = comps.slice(ri + 1, ri + 6);
+    if (!near.some(isCardComp)) return '';
+    var isUrl = function (p) { var t = nz(txt(p)).replace(/\u200B/g, ''); return /^https?:\/\/\S+$/.test(t) && (t === url || /blog\.naver\.com/.test(t)); };
+    var targets = [];
+    near.forEach(function (c) { if (!isCardComp(c)) textParas(c).forEach(function (p) { if (isUrl(p)) targets.push(p); }); });
+    if (!targets.length) return '';
+    var left = 0, how = [];
+    for (var i = 0; i < targets.length; i++) {
+      var p = targets[i], ok = false;
+      var ways = [
+        ['beforeinput', function (ed) { var w = d.defaultView; var e = new w.InputEvent('beforeinput', { inputType: 'deleteContentBackward', bubbles: true, cancelable: true }); ed.dispatchEvent(e); }],
+        ['Backspace', function (ed) { key(ed, 'Backspace'); }],
+        ['delete', function () { d.execCommand('delete', false, null); }]
+      ];
+      for (var k = 0; k < ways.length && !ok; k++) {
+        if (!p.isConnected || !isUrl(p)) { ok = true; break; }
+        try {
+          var ed = caretInto(p), r = d.createRange(); r.selectNodeContents(p);
+          var sl = d.getSelection(); sl.removeAllRanges(); sl.addRange(r);
+          ways[k][1](ed);
+        } catch (e) {}
+        for (var w = 0; w < 4; w++) { await sleep(250); if (!p.isConnected || !isUrl(p)) { ok = true; how.push(ways[k][0]); break; } }
+      }
+      if (!ok) left++;
+    }
+    log.push('주소 글자 ' + targets.length + '줄 지우기: ' + (how.join(',') || '안 됨'));
+    return left ? '❌ 카드 뒤 주소 글자 ' + left + '줄 남음(손으로 지워 주세요)' : '✅ 카드 뒤 주소 글자 지움';
+  }
   async function insertCard(d, url, log) {
     // v31: 네이버는 카드를 빈 줄 칸 자리에 바꿔 넣어 칸 개수가 그대로일 수 있음(12/11 진단: 카드가 생겼는데 '안 생김' → 주소 글자를 또 넣음) → 링크 카드 칸만 셈
-    var cards = function () { return d.querySelectorAll('.se-content .se-oglink, .se-content [class*="se-section-oglink"], .se-content [class*="oglink"][class*="se-component"]').length; };  // v16: 카드 칸 이름 대신 칸 개수 증가로 판단(v15는 카드가 생겼는데 ❌로 보고 주소를 한 번 더 넣음)
+    var cards = function () { return cardCount(d); };  // v16: 카드 칸 이름 대신 칸 개수 증가로 판단(v15는 카드가 생겼는데 ❌로 보고 주소를 한 번 더 넣음)
     var c0 = cards(), btn = null;
     allDocs().forEach(function (doc) { doc.querySelectorAll('button').forEach(function (b) { if (!btn && vis(b) && !b.closest('#ms-paste-box') && /oglink/i.test(String(b.className))) btn = b; }); });
     if (!btn) allDocs().forEach(function (doc) { doc.querySelectorAll('button').forEach(function (b) { if (!btn && vis(b) && !b.closest('#ms-paste-box') && txt(b) === '링크' && b.getBoundingClientRect().height > 30) btn = b; }); });
@@ -1365,7 +1450,7 @@
     if (!inp()) { for (var w4 = 0; w4 < 20 && cards() <= c0; w4++) await sleep(300); if (cards() > c0) return how; }
     // 실패: 창 닫기(취소·닫기만)
     if (inp()) { var x = null; pop.querySelectorAll('button').forEach(function (b) { if (!x && /^(취소|닫기)$/.test(txt(b)) || (!x && /close|cancel/i.test(String(b.className)))) x = b; }); if (x) x.click(); else keyAll(i, 'Escape', 27); await sleep(500); }
-    log.push('카드 안 생김(확인단추 ' + (cb ? '있음' : '없음') + ')');
+    log.push('카드 안 생김(확인단추 ' + (cb ? '있음' : '없음') + ', 칸: ' + Array.prototype.slice.call(d.querySelectorAll('.se-content .se-component')).slice(-4).map(function (c) { return String(c.className).replace(/se-component\s*/, '').slice(0, 30); }).join('|') + ')');
     return '';
   }
   // 형광펜 번짐 검사: 편집기에서 배경색이 칠해진 글자 수 vs 원고 형광펜 글자 수
@@ -2321,6 +2406,12 @@
       step = '사진 올라가기 기다림'; say('⏳ 사진 올라가기 기다리는 중…'); await waitImages(d); await sleep(1500);
       if (!how1) { step = '제목 넣기'; say('⏳ 제목 넣는 중…'); how1 = await putTitle(d, post.title, log); }
       if (!bodyHas(d, post.plain, { t: 0, c: 0 })) throw new Error('제목을 넣는 사이 본문이 사라졌습니다');
+      if (post.card || post.relDone) {  // v32: 카드 옆 주소 글자 지우기
+        var rl = post.card ? post.card.url : '';
+        var su = '';
+        try { su = await stripUrlText(d, rl, log); } catch (e) { log.push('주소 지우기 오류:' + e.message); }
+        if (su) res.card = (res.card && !/❌ 제목 카드 안 됨/.test(res.card) ? res.card + ' · ' : '✅ 관련 글 제목 카드 · ') + su;
+      }
       // 대표 지정: 올린 사진(없으면 00.jpg·첫 사진)
       step = '대표 사진 지정'; say('⏳ 대표 사진 지정 중…');
       var repImg = res.img;
@@ -2583,21 +2674,40 @@
       if (lastPop) h += '<div style="font-weight:400;font-size:2.8vw;color:#888;margin-top:1vw">지난 작성 중 창: ' + lastPop.replace(/</g, '&lt;') + '</div>';
       if (last) h += '<div style="font-weight:400;font-size:2.8vw;color:#888;margin-top:1vw">지난 사진 진단: ' + last.replace(/</g, '&lt;') + '</div>';
       // v29: 이미 발행한 글은 아래로 접어 둠(회색). '발행한 글 보기'를 누르면 펼쳐짐
+      pubHits = null; pubMatch(posts);
       posts.forEach(function (p) { p.pub = pubState(p); });
       var fresh = posts.filter(function (p) { return !p.pub.on; }).slice(0, LIST_MAX);
       var olds = posts.filter(function (p) { return p.pub.on; }).slice(0, 12);
-      var btnOf = function (p, i, first) {
-        var gray = p.pub.on;
+      // v32: 날짜별 색(오늘 초록 · 어제 노랑 · 그제 파랑 · 그 전 보라)과 날짜 표시
+      var DAYC = [['#e5f8cd', '#2e7d32', '오늘'], ['#fff3bf', '#a66b00', '어제'], ['#dbeafe', '#1d4ed8', '그제'], ['#efe3ff', '#6b21a8', '']];
+      var dayInfo = function (p) {
+        var fd = folderDay(p.folder), m = String(p.folder).match(/^\d\d(\d\d)(\d\d)/);
+        var ago = fd == null ? 3 : Math.max(0, todayNum() - fd), c = DAYC[Math.min(ago, 3)];
+        var name = m ? (+m[1]) + '월 ' + (+m[2]) + '일' : '날짜 없음';
+        return { key: m ? m[1] + m[2] : '', name: name, ago: ago, bg: c[0], fg: c[1], word: c[2] || (ago + '일 전') };
+      };
+      var btnOf = function (p, i) {
+        var gray = p.pub.on, di = dayInfo(p);
+        var chip = '<span style="display:inline-block;font:700 3.2vw/1.3 sans-serif;padding:0.4vw 1.6vw;margin-right:1.5vw;border-radius:1vw;background:' + (gray ? '#ddd' : di.fg) + ';color:#fff;vertical-align:0.3vw">' + di.name + '</span>';
         return '<button data-i="' + i + '" style="display:block;width:100%;text-align:left;font:700 3.8vw/1.35 sans-serif;' +
-          'margin-top:2vw;padding:2.5vw;border:0.4vw solid ' + (gray ? '#bbb' : '#111') + ';border-radius:1.5vw;background:' + (gray ? '#eee' : first ? '#e5f8cd' : '#fff') + ';color:' + (gray ? '#888' : '#111') + ';">' +
-          (first ? '🆕 ' : '') + p.title.replace(/</g, '&lt;') + '<br><span style="font-weight:400;font-size:3vw;color:' + (gray ? '#999' : '#555') + '">' +
+          'margin-top:2vw;padding:2.5vw;border:0.4vw solid ' + (gray ? '#bbb' : di.fg) + ';border-radius:1.5vw;background:' + (gray ? '#eee' : di.bg) + ';color:' + (gray ? '#888' : '#111') + ';">' +
+          chip + p.title.replace(/</g, '&lt;') + '<br><span style="font-weight:400;font-size:3vw;color:' + (gray ? '#999' : '#555') + '">' +
           (gray ? p.pub.label + ' · ' : '') + p.folder + ' · 사진 ' + p.imgs + '장</span></button>';
       };
       if (!fresh.length) h += '<div style="font-weight:400;font-size:3.4vw;margin-top:2vw;color:#555">안 올린 글이 없습니다. 최근 글은 모두 발행했어요.</div>';
-      fresh.forEach(function (p, i) { h += btnOf(p, posts.indexOf(p), i === 0); });
+      var lastKey = null;
+      fresh.forEach(function (p) {
+        var di = dayInfo(p);
+        if (di.key !== lastKey) {
+          lastKey = di.key;
+          var n = fresh.filter(function (q) { return dayInfo(q).key === di.key; }).length;
+          h += '<div style="font:700 3.4vw sans-serif;color:' + di.fg + ';margin-top:3.5vw;padding-bottom:0.8vw;border-bottom:0.4vw solid ' + di.fg + '">' + di.name + ' · ' + di.word + ' · 안 올린 글 ' + n + '개</div>';
+        }
+        h += btnOf(p, posts.indexOf(p));
+      });
       if (olds.length) {
         h += '<button id="ms-oldtog" style="display:block;width:100%;font:700 3.4vw sans-serif;margin-top:3vw;padding:2vw;border:0.3vw dashed #999;border-radius:1.5vw;background:#fafafa;color:#666;">발행한 글 ' + olds.length + '개 보기 ▾</button>' +
-          '<div id="ms-olds" style="display:none">' + olds.map(function (p) { return btnOf(p, posts.indexOf(p), false); }).join('') + '</div>';
+          '<div id="ms-olds" style="display:none">' + olds.map(function (p) { return btnOf(p, posts.indexOf(p)); }).join('') + '</div>';
       }
       if (ctx.listErr && !ctx.mine.length) h += '<div style="font-weight:400;font-size:2.8vw;color:#b35c00;margin-top:1vw">블로그 글 목록을 못 읽어 이 도구로 발행한 글만 표시했습니다(' + String(ctx.listErr).replace(/</g, '&lt;') + ')</div>';
       say(h + closeBtn());
@@ -2616,7 +2726,7 @@
     }
   }
 
-  if (window.__msTest) { window.__msTest({ say: say, autoPublish: autoPublish, publishPrep: publishPrep, makePost: makePost, related: related, guessCat: guessCat, ctx: ctx, showOptions: showOptions, watchReopen: watchReopen, replaceRep: replaceRep, uploadInPlace: uploadInPlace, setRep: setRep, hlDiag: hlDiag, readState: readState, pubDiag: function () { return pubDiag; }, pubState: pubState, markPubDone: markPubDone, setNowTime: setNowTime, judge: judge, listPosts: listPosts, optKey: optKey, injectThumb: injectThumb, insertCard: insertCard, loadPost: loadPost }); return; }  // 시험용(평소엔 없음)
+  if (window.__msTest) { window.__msTest({ say: say, autoPublish: autoPublish, publishPrep: publishPrep, makePost: makePost, related: related, guessCat: guessCat, ctx: ctx, showOptions: showOptions, watchReopen: watchReopen, replaceRep: replaceRep, uploadInPlace: uploadInPlace, setRep: setRep, hlDiag: hlDiag, readState: readState, pubDiag: function () { return pubDiag; }, pubState: pubState, markPubDone: markPubDone, setNowTime: setNowTime, judge: judge, listPosts: listPosts, optKey: optKey, injectThumb: injectThumb, insertCard: insertCard, loadPost: loadPost, stripUrlText: stripUrlText, cardCount: cardCount, pubMatch: pubMatch, setPosts: function (ps) { pubHits = null; pubMatch(ps); } }); return; }  // 시험용(평소엔 없음)
   start();
   setTimeout(function () { done('실행됨'); }, 8000);
 })();
