@@ -1,4 +1,4 @@
-/* 민솜 네이버 붙여넣기 v31 (2026-12-11)
+/* 민솜 네이버 붙여넣기 v34 (2026-12-12)
  * 아이폰 단축어 '웹 페이지에서 JavaScript 실행'으로 네이버 글쓰기 화면 안에서 실행됩니다.
  * 하는 일: 저장소 최신 글 목록 표시 → 고른 글의 제목·본문(사진 포함)을 편집기에 넣기 → 임시저장.
  * 발행은 하지 않습니다(민국이 직접 누름).
@@ -38,6 +38,7 @@
  * v16: 형광펜 번짐이 v15에도 그대로 → 대표 사진에서 나눠 붙이기를 끔(본문 통째, 네이버가 사진을 다시 올리면 그 사진을 대표로).
  *      관련 글은 '함께 읽으면' 줄까지 → 카드 → 유의사항, 나누는 곳 끝에 빈칸(\u00A0). 카테고리는 리액트 처리기 직접 호출 추가. 목록에 '지난 진단 복사'.
  * v17: 카테고리 아래 칸을 칸 전체 글자로 찾기, 링크 창 '확인' 단추를 창 전체에서 찾아 누르기(12/10 진단).
+ * v34: 12/12 민국 — 태그 특수문자 정리: 지번 '444-12' → '444', 그 밖 특수문자 삭제(네이버가 '-' 태그 거부)
  * v33: 12/11 민국 — 관련 글이 없어도 '함께 읽으면'에 늘 링크: 조회수 높은 글(data/popular_posts.tsv, tools/popular_posts.py) → 없으면 이 블로그 최근 글
  * v32: 12/11 민국 ① 발행 때 제목을 고쳐 올린 글(반도체선 허브·공청회안 총정리)도 발행한 글로 인식 — 제목이 거의 같으면(72%) 그대로,
  *      아니면 폴더 날짜 -1~+7일 안에 발행된 글 중 원고 제목 글자쌍이 55% 이상 들어 있는 글을 1:1로 짝지음(블로그 글 하나는 원고 하나에만)
@@ -75,7 +76,7 @@
   var API = 'https://api.github.com/repos/' + REPO + '/contents/?ref=main';
   var LIST_MAX = 12;  // 안 올린 글을 이만큼 보여 줌(v32: 하루 5편씩이라 8 → 12)
   var SCAN_MAX = 20;  // v29: 발행한 글이 섞여도 안 올린 글 8개가 차도록 최근 폴더를 더 훑음
-  var VER = 'v33';
+  var VER = 'v34';
   var REP_UPLOAD = false;  // B안 스위치(나눠 붙이기 + 앞부분 끝 줄바꿈 없는 빈칸). 기본은 끔
   var REP_REPLACE = true;  // v18 A안: 통째 붙인 뒤 첫 사진 칸 선택 → 위 도구줄 '교체' → 파일칸에 00.jpg → 그 자리에서 네이버 사진 → '대표'. 형광펜에 손대지 않음
   var REP_UPLOAD_NOTE = '';  // v16: 끔. 대표 사진에서 본문을 나눠 붙이면 커서가 형광펜을 이어받아 번짐(12/9·12/10 위례) → 통째 붙여넣고, 네이버가 사진을 스스로 다시 올린 뒤 대표 지정
@@ -895,6 +896,16 @@
     return '<!DOCTYPE html>' + doc.documentElement.outerHTML;
   }
   var TAGP_RE = /^(#[^#\s]+\s*){2,}$/;
+  // v34: 12/12 민국 — 네이버 태그는 한글·영문·숫자·_만 받음('합정동444-12'·'망원동416-53'이 특수문자로 거부).
+  // 지번 '444-12'는 본번만 남겨 '합정동444', 그 밖 특수문자는 지움, 같은 태그는 하나만
+  function cleanTags(list) {
+    var out = [];
+    list.forEach(function (t) {
+      var c = String(t).replace(/(\d+)\s*[-‐‑–—~]\s*\d+/g, '$1').replace(/[^가-힣ㄱ-ㅎA-Za-z0-9_]/g, '');
+      if (c.length >= 2 && out.indexOf(c) < 0) out.push(c);
+    });
+    return out;
+  }
   var REL_RE = /^함께\s*읽으면\s*좋은\s*글입니다\.?$/;
   function makePost(folder, src, opt) {
     opt = opt || {};
@@ -905,7 +916,7 @@
     // 본문 끝 태그 문단(#… #…): 태그 목록으로 꺼내고, 옵션이면 본문에서 뺍니다(빈 줄도 함께)
     var ps = Array.prototype.slice.call(art.querySelectorAll('p')), tagP = null;
     for (var i = ps.length - 1; i >= 0 && i >= ps.length - 4; i--) { if (TAGP_RE.test(txt(ps[i]))) { tagP = ps[i]; break; } }
-    var tags = tagP ? (txt(tagP).match(/#[^#\s]+/g) || []).map(function (t) { return t.slice(1); }) : [];
+    var tags = cleanTags(tagP ? (txt(tagP).match(/#[^#\s]+/g) || []).map(function (t) { return t.slice(1); }) : []);
     if (tagP && opt.stripTags) {
       var pv = tagP.previousElementSibling;
       while (pv && pv.tagName === 'P' && !nz(txt(pv)) && !pv.querySelector('img')) { var x = pv; pv = pv.previousElementSibling; x.remove(); }
