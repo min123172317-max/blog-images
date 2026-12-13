@@ -38,6 +38,9 @@
  * v16: 형광펜 번짐이 v15에도 그대로 → 대표 사진에서 나눠 붙이기를 끔(본문 통째, 네이버가 사진을 다시 올리면 그 사진을 대표로).
  *      관련 글은 '함께 읽으면' 줄까지 → 카드 → 유의사항, 나누는 곳 끝에 빈칸(\u00A0). 카테고리는 리액트 처리기 직접 호출 추가. 목록에 '지난 진단 복사'.
  * v17: 카테고리 아래 칸을 칸 전체 글자로 찾기, 링크 창 '확인' 단추를 창 전체에서 찾아 누르기(12/10 진단).
+ * v38: 12/13 민국 진단(261213-suwon-gtxc-exit) — ① 대표 사진(00.jpg)이 4번 소제목(가운데)에 있던 첫 글: 교체 중 그 칸에 사진이 잠깐 없자
+ *      '몇 번째 사진'이 다음 사진(05)으로 밀려 '교체 끝'으로 착각 → 4번 사진 빠짐·대표 안 됨. 이제 순번 대신 그 사진 칸 자체를 따라가고, 사진 수가 줄면 ❌로 알림.
+ *      ② 링크 카드가 안 생기면 주소 글자를 넣지 않음(편집기가 지우기를 매번 되돌려 남던 원인 차단). 카드는 손으로, 주소는 결과 화면에 표시.
  * v37: 12/13 민국 — 무인 예약 발행: data/publish_queue.tsv(폴더·블로그·예약 시각·카테고리) 대기열을 차례로 자동 발행.
  *      Scriptable(tools/scriptable_publish.js)이 window.__msAuto를 넣고 실행하면 고르기·시작 없이 한 편 발행 후 결과(window.__msAutoResult) 남김.
  *      사파리 목록에도 '🤖 대기열 N편 자동 예약' 단추(누르면 끝까지 이어서). 무인 모드에선 톡·붙여넣기·저장 손 작업을 기다리지 않고 실패로 기록.
@@ -81,7 +84,7 @@
   var API = 'https://api.github.com/repos/' + REPO + '/contents/?ref=main';
   var LIST_MAX = 12;  // 안 올린 글을 이만큼 보여 줌(v32: 하루 5편씩이라 8 → 12)
   var SCAN_MAX = 20;  // v29: 발행한 글이 섞여도 안 올린 글 8개가 차도록 최근 폴더를 더 훑음
-  var VER = 'v37';
+  var VER = 'v38';
   var REP_UPLOAD = false;  // B안 스위치(나눠 붙이기 + 앞부분 끝 줄바꿈 없는 빈칸). 기본은 끔
   var REP_REPLACE = true;  // v18 A안: 통째 붙인 뒤 첫 사진 칸 선택 → 위 도구줄 '교체' → 파일칸에 00.jpg → 그 자리에서 네이버 사진 → '대표'. 형광펜에 손대지 않음
   var REP_UPLOAD_NOTE = '';  // v16: 끔. 대표 사진에서 본문을 나눠 붙이면 커서가 형광펜을 이어받아 번짐(12/9·12/10 위례) → 통째 붙여넣고, 네이버가 사진을 스스로 다시 올린 뒤 대표 지정
@@ -1318,15 +1321,19 @@
     inp.dispatchEvent(new iw.Event('input', { bubbles: true }));
     inp.dispatchEvent(new iw.Event('change', { bubbles: true }));
     // 그 자리(같은 순번) 사진이 네이버 주소가 되거나, 새로 붙은 사진이 네이버 주소가 될 때까지 최대 30초
-    var got = null, oldImg = nthImg(d, idx) || repImg, imgs0 = imgsStart;
+    var got = null, oldImg = nthImg(d, idx) || repImg, imgs0 = imgsStart, oc0 = compOf(oldImg);
     for (var r = 0; r < 60; r++) {
       await sleep(500);
       var cur = nthImg(d, idx);
-      if (cur && hostOf(imgSrc(cur)) === '네이버') { got = cur; break; }
+      // v38: 순번만 보면 교체 중 칸이 비었을 때 다음 사진(이미 네이버)이 그 순번이 되어 '끝'으로 착각(12/13 수원역, 대표가 4번째)
+      //      → 같은 사진·같은 칸이거나 새로 생긴 사진일 때만 인정
+      if (cur && hostOf(imgSrc(cur)) === '네이버' && (cur === oldImg || (oc0 && oc0.isConnected && oc0.contains(cur)) || (imgs0.indexOf(cur) < 0 && contentImgs(d).length >= n0))) { got = cur; break; }
+      if (oc0 && oc0.isConnected) { var inC = oc0.querySelector('img'); if (inC && hostOf(imgSrc(inC)) === '네이버') { got = inC; break; } }
       var nw = contentImgs(d).filter(function (x) { return imgs0.indexOf(x) < 0 && hostOf(imgSrc(x)) === '네이버'; })[0];
       if (nw && oldImg && oldImg.isConnected && hostOf(imgSrc(oldImg)) !== '네이버') { got = nw; break; }
       if (r % 4 === 0) say('⏳ 대표 사진 교체 중… (' + Math.round(r / 2) + '초, 지금 ' + (cur ? hostOf(imgSrc(cur)) : '없음') + ')');
     }
+    if (!got && contentImgs(d).length < n0) log.push('교체: ❌ 사진 ' + n0 + '→' + contentImgs(d).length + '장(교체 칸 사라짐)');
     if (!got) { log.push('교체: 30초 안에 네이버 주소 안 됨(지금 ' + (nthImg(d, idx) ? hostOf(imgSrc(nthImg(d, idx))) : '없음') + ', 사진 ' + n0 + '→' + contentImgs(d).length + '장)'); return null; }
     if (contentImgs(d).length > n0 && oldImg && oldImg.isConnected && oldImg !== got) {
       var gone = await deleteImg(d, oldImg, log);
@@ -1558,9 +1565,9 @@
     say('⏳ 관련 글 제목 카드 넣는 중…');
     var cardHow = '';
     try { cardHow = await insertCard(d, C.url, log); } catch (e) { log.push('카드 오류:' + e.message); }
-    res.card = cardHow ? '✅ 관련 글 제목 카드(' + cardHow + ')' : '❌ 제목 카드 안 됨 → 주소 글자로 넣음';
+    // v38: 카드가 안 생겨도 주소 글자를 넣지 않음(넣으면 편집기가 지우기를 되돌려 파란 주소가 남음, 12/13 2회)
+    res.card = cardHow ? '✅ 관련 글 제목 카드(' + cardHow + ')' : '❌ 제목 카드 안 됨 → \'함께 읽으면\' 아래 링크 단추에 손으로: ' + C.url;
     var el3 = focusedEl() || lastGood;
-    if (!cardHow && el3) { pasteOnly(el3, C.link, C.url); await sleep(800); el3 = focusedEl() || lastGood; }
     say('⏳ 본문 끝(유의사항) 넣는 중…');
     var ok2 = function () { return has(d.querySelector('.se-content') || d.body, C.P2.plain); };
     if (el3) { pasteOnly(el3, C.P2.html, C.P2.plain); for (var k2 = 0; k2 < 20 && !ok2(); k2++) await sleep(300); }
@@ -1599,9 +1606,8 @@
         say('⏳ 관련 글 제목 카드 넣는 중…');
         var cardHow = '';
         try { cardHow = await insertCard(d, C.url, log); } catch (e) { log.push('카드 오류:' + e.message); }
-        res.card = cardHow ? '✅ 관련 글 제목 카드(' + cardHow + ')' : '❌ 제목 카드 안 됨 → 주소 글자로 넣음';
+        res.card = cardHow ? '✅ 관련 글 제목 카드(' + cardHow + ')' : '❌ 제목 카드 안 됨 → 링크 단추에 손으로: ' + C.url;
         var el3 = focusedEl() || lastGood;
-        if (!cardHow && el3) { pasteOnly(el3, C.link, C.url); await sleep(800); el3 = focusedEl() || lastGood; }
         var b2 = function () { return bodyHas(d, C.B2.plain, before); };
         if (el3) { pasteOnly(el3, C.B2.html, C.B2.plain); for (var k2 = 0; k2 < 20 && !b2(); k2++) await sleep(300); }
         if (b2()) hb = '이어붙임+카드';
@@ -2523,12 +2529,14 @@
           await sleep(500);
         }
         if (repImg && hostOf(imgSrc(repImg)) !== '네이버' && REP_REPLACE && post.rep) {
-          step = '대표 사진 교체'; say('⏳ 첫 사진을 네이버 사진으로 교체하는 중…');
-          var rp = null;
+          step = '대표 사진 교체'; say('⏳ 대표 사진을 네이버 사진으로 교체하는 중…');
+          var rp = null, repEl = repImg;
           try { rp = await replaceRep(d, repImg, post.repIdx, repFile(post), log); } catch (e) { log.push('교체 오류:' + e.message); }
           if (!rp) {
             say('⏳ 교체가 안 돼 사진 자리에 00.jpg를 직접 올리는 중…');
-            try { rp = await uploadInPlace(d, nthImg(d, post.repIdx) || repImg, post.repIdx, repFile(post), log); } catch (e) { log.push('제자리 오류:' + e.message); }
+            // v38: 순번으로 다시 찾으면 다른 사진을 지울 수 있음 → 처음 잡은 그 사진이 남아 있을 때만
+            if (repEl && repEl.isConnected) { try { rp = await uploadInPlace(d, repEl, post.repIdx, repFile(post), log); } catch (e) { log.push('제자리 오류:' + e.message); } }
+            else log.push('제자리: 대표 사진 칸이 사라져 건너뜀');
           }
           if (rp) { repImg = rp.img; res.order = rp.added ? '❌ 사진이 하나 더 생김(첫 사진 확인)' : '✅ 사진 자리 맞음'; }
           res.up = rp ? '✅ 대표 사진 네이버 사진으로(' + rp.how + ')' : null;
@@ -2538,6 +2546,8 @@
       if (!repImg) { var ci = contentImgs(d); repImg = ci.filter(function (x) { return REP_RE.test(imgSrc(x)); })[0] || ci[0] || null; }
       if (repImg && !repImg.isConnected) repImg = contentImgs(d)[0] || null;
       res.rep = await setRep(d, repImg ? compOf(repImg) : null, log);
+      var nNow = contentImgs(d).filter(function (x) { return !x.closest('[class*="oglink"]'); }).length;  // v38: 사진이 빠졌으면 알림
+      if (post.imgs && nNow < post.imgs) res.order = '❌ 사진 ' + post.imgs + '장 중 ' + nNow + '장만 있음(빠진 사진 손으로 넣어 주세요' + (post.repIdx > 0 ? ', ' + (post.repIdx + 1) + '번째 대표 사진 자리 먼저' : '') + ')';
       if ((post.card || post.relDone) && urlTargets(d, post.card ? post.card.url : '').list.length) {  // v35: 임시저장 직전 파란 주소 한 번 더
         var su2 = '';
         try { su2 = await stripUrlText(d, post.card ? post.card.url : '', log); } catch (e) { log.push('주소 재지우기 오류:' + e.message); }
