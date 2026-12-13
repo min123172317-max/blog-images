@@ -38,6 +38,7 @@
  * v16: 형광펜 번짐이 v15에도 그대로 → 대표 사진에서 나눠 붙이기를 끔(본문 통째, 네이버가 사진을 다시 올리면 그 사진을 대표로).
  *      관련 글은 '함께 읽으면' 줄까지 → 카드 → 유의사항, 나누는 곳 끝에 빈칸(\u00A0). 카테고리는 리액트 처리기 직접 호출 추가. 목록에 '지난 진단 복사'.
  * v17: 카테고리 아래 칸을 칸 전체 글자로 찾기, 링크 창 '확인' 단추를 창 전체에서 찾아 누르기(12/10 진단).
+ * v40: 12/13 민국 — 대기열 시각이 오늘 이미 지났으면 버리지 않고 '지금 + 20~40분'으로 미뤄 예약(늦게 일어난 날 출근 글, handoff.md 7-24).
  * v39: 12/13 민국 — "링크·대표 사진 실수 꼭 막아 줘 + 시간 줄여 줘"
  *      ① 발행 전 관문(guard): 카드가 '함께 읽으면' 바로 아래 있는지·파란 주소 글자 0개·대표 사진이 정한 그 사진인지(네이버 주소+대표 표시)·사진 장수.
  *         어긋나면 고치기 2번(카드 다시 넣기·주소 지우기·대표 다시 누르기) → 그래도 ❌면 자동 발행 안 함(임시저장만, 무인 모드는 그 글 건너뛰고 다음 글).
@@ -92,7 +93,7 @@
   var API = 'https://api.github.com/repos/' + REPO + '/contents/?ref=main';
   var LIST_MAX = 12;  // 안 올린 글을 이만큼 보여 줌(v32: 하루 5편씩이라 8 → 12)
   var SCAN_MAX = 20;  // v29: 발행한 글이 섞여도 안 올린 글 8개가 차도록 최근 폴더를 더 훑음
-  var VER = 'v39';
+  var VER = 'v40';
   var REP_UPLOAD = false;  // B안 스위치(나눠 붙이기 + 앞부분 끝 줄바꿈 없는 빈칸). 기본은 끔
   var REP_REPLACE = true;  // v18 A안: 통째 붙인 뒤 첫 사진 칸 선택 → 위 도구줄 '교체' → 파일칸에 00.jpg → 그 자리에서 네이버 사진 → '대표'. 형광펜에 손대지 않음
   var REP_UPLOAD_NOTE = '';  // v16: 끔. 대표 사진에서 본문을 나눠 붙이면 커서가 형광펜을 이어받아 번짐(12/9·12/10 위례) → 통째 붙여넣고, 네이버가 사진을 스스로 다시 올린 뒤 대표 지정
@@ -2886,6 +2887,26 @@
   // v39: 발행 전 검사에 걸린 글은 3일 동안 대기열에서 건너뜀(같은 글에서 계속 멈추지 않게, 손으로 고쳐 발행하면 '발행함'으로 빠짐)
   function skipMap() { try { return JSON.parse(localStorage.getItem('msQueueSkip') || '{}') || {}; } catch (e) { return {}; } }
   function queueSkip(folder, why) { try { var m = skipMap(); m[folder] = { t: Date.now(), why: why }; localStorage.setItem('msQueueSkip', JSON.stringify(m)); } catch (e) {} }
+  // v40: 12/13 민국 — 늦게 일어나 출근 시각이 지난 뒤 눌러도 그 글을 버리지 않음(rules/handoff.md 7-24)
+  //   같은 날(원래 예약 날짜 = 오늘) 글만 '지금 + 20분'을 10분 단위로 올린 뒤 0~20분 더해 미룸.
+  //   미룬 시각은 기억해 다음 글(같이 밀린 글)은 그 뒤 100분 이상 띄우고, 22:30을 넘으면 건너뜀.
+  function shiftMap() { try { return JSON.parse(localStorage.getItem('msQueueShift') || '{}') || {}; } catch (e) { return {}; } }
+  function queueShift(it) {
+    var now = new Date(), m = shiftMap(), had = m[it.folder];
+    if (had && whenMs(had) >= Date.now() + 15 * 60000) return had;
+    if (it.when.y !== now.getFullYear() || it.when.mo !== now.getMonth() + 1 || it.when.d !== now.getDate()) return null;
+    var base = Math.ceil((Date.now() + 20 * 60000) / 600000) * 600000, h = 0;
+    for (var i = 0; i < it.folder.length; i++) h = (h * 31 + it.folder.charCodeAt(i)) % 997;
+    var t = base + (h % 3) * 600000;
+    Object.keys(m).forEach(function (k) { if (k === it.folder) return; var w = whenMs(m[k]); if (w > Date.now() - 6 * 3600000 && t < w + 100 * 60000) t = w + 100 * 60000; });
+    var d = new Date(t);
+    if (d.getDate() !== now.getDate() || d.getHours() * 60 + d.getMinutes() > 22 * 60 + 30) return null;
+    var w = { y: d.getFullYear(), mo: d.getMonth() + 1, d: d.getDate(), h: d.getHours(), m: Math.floor(d.getMinutes() / 10) * 10 };
+    m[it.folder] = w;
+    Object.keys(m).forEach(function (k) { if (whenMs(m[k]) < Date.now() - 2 * 86400000) delete m[k]; });
+    try { localStorage.setItem('msQueueShift', JSON.stringify(m)); } catch (e) {}
+    return w;
+  }
   async function queueTodo(seoul, posts) {
     var q = await loadQueue(), kind = seoul ? 'seoul' : 'minsom', out = { list: [], skipped: [] }, cand = [];
     for (var i = 0; i < q.length; i++) {
@@ -2902,7 +2923,11 @@
       var sk = skipMap()[c.it.folder];
       if (sk && Date.now() - sk.t < 3 * 86400000) { out.skipped.push(c.it.folder + ' 검사 걸림(임시저장됨, 손으로 발행)'); return; }
       if (!c.it.when) { out.skipped.push(c.it.folder + ' 예약 시각 형식 오류(' + c.it.raw + ')'); return; }
-      if (whenMs(c.it.when) < Date.now() + 15 * 60000) { out.skipped.push(c.it.folder + ' 예약 시각 지남(' + c.it.raw + ')'); return; }
+      if (whenMs(c.it.when) < Date.now() + 15 * 60000) {
+        var sh = queueShift(c.it);  // v40: 오늘 시각이 지났으면 버리지 않고 '지금 + 20~40분'으로 미룸
+        if (!sh) { out.skipped.push(c.it.folder + ' 예약 시각 지남(' + c.it.raw + ')'); return; }
+        c.it.when = sh;
+      }
       out.list.push(c);
     });
     return out;
