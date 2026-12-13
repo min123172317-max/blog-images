@@ -1,4 +1,4 @@
-// 민솜 무인 예약 발행 — Scriptable v2.4 (2026-12-13)
+// 민솜 무인 예약 발행 — Scriptable v2.4.1 (2026-12-13)
 // v2.4: 충전기 모드 'auto seoul'(MODE 줄 또는 이름 '자동 충전 서울'). 단축어 '충전기 연결 시' 자동화용.
 //       자주 꽂아도 안전: 새로 올릴 글이 없으면 네이버를 열지 않고 1~2초 만에 조용히 끝남(알림 없음).
 //       이미 처리한 대기열 그대로면 건너뜀 · 다른 실행이 돌고 있으면 건너뜀(중복 발행 방지) · 실패하면 30분 쉬었다 다시.
@@ -119,7 +119,8 @@ async function check(blog) {
 
 // v2.4: 충전기 모드 — 새 글이 있을 때만 발행
 const AUTO_ST = fm.joinPath(fm.documentsDirectory(), 'ms_auto_state.json');
-function readSt() { try { return JSON.parse(fm.readString(AUTO_ST)); } catch (e) { return {}; } }
+// v2.4.1: 파일이 없으면 Scriptable은 null을 돌려줌 → JSON.parse(null)=null 오류(12/13 실측) → 항상 객체로
+function readSt() { try { if (!fm.fileExists(AUTO_ST)) return {}; const o = JSON.parse(fm.readString(AUTO_ST) || '{}'); return o && typeof o === 'object' ? o : {}; } catch (e) { return {}; } }
 function saveSt(o) { fm.writeString(AUTO_ST, JSON.stringify(o)); }
 async function futureLines(blog) {
   const r = new Request(RAW + 'data/publish_queue.tsv?t=' + Date.now());
