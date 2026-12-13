@@ -1,4 +1,4 @@
-// 민솜 무인 예약 발행 — Scriptable v2.2 (2026-12-13)
+// 민솜 무인 예약 발행 — Scriptable v2.3 (2026-12-13)
 // v2: 입력 'seoul 1'처럼 숫자를 붙이면 그 편수만 발행(시험용). 입력 'check seoul'은 로그인만 확인해 풀려 있을 때만 알림(밤 10시 자동화용).
 //     알림에 실행 방식(앱/백그라운드)·화면 잠김 여부를 함께 적어 잠금 상태 시험 결과를 알 수 있게 함.
 // 하는 일: data/publish_queue.tsv 대기열에서 안 올린 글을 한 편씩
@@ -128,7 +128,11 @@ const param = String(pick(args.shortcutParameter) || pick(args.plainTexts) || (a
 //   이름 '자동 서울 1' = seoul 1, '자동 서울' = seoul, '자동 확인 서울' = check seoul (민솜도 같은 방식)
 let pm = param.match(/^(check\s+)?(seoul|minsom)(?:[\s:,]+(\d+))?$/);
 if (!param) {
-  const nm = String(Script.name() || '').trim();
+  // v2.3: 아이폰 파일 이름의 한글은 자모가 풀린 형태(NFD)라 NFC로 맞춰야 '자동 서울'이 읽힘(v2.2 실패 원인)
+  //       설치 줄 맨 앞에 const MODE='seoul 1'; 처럼 적어도 됨(이름보다 우선)
+  const nm = String((typeof MODE !== 'undefined' && MODE) || Script.name() || '').normalize('NFC').trim();
+  const em = nm.toLowerCase().match(/^(check\s+)?(seoul|minsom)(?:[\s:,]+(\d+))?$/);
+  if (em) pm = em;
   const k = nm.match(/^자동\s*(확인\s*)?(서울|민솜)(?:\s*(\d+))?/);
   if (k) pm = [nm, k[1] ? 'check ' : undefined, k[2] === '서울' ? 'seoul' : 'minsom', k[3]];
 }
