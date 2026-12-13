@@ -1,4 +1,8 @@
-// 민솜 무인 예약 발행 — Scriptable v2.3 (2026-12-13)
+// 민솜 무인 예약 발행 — Scriptable v2.4 (2026-12-13)
+// v2.4: 충전기 모드 'auto seoul'(MODE 줄 또는 이름 '자동 충전 서울'). 단축어 '충전기 연결 시' 자동화용.
+//       자주 꽂아도 안전: 새로 올릴 글이 없으면 네이버를 열지 않고 1~2초 만에 조용히 끝남(알림 없음).
+//       이미 처리한 대기열 그대로면 건너뜀 · 다른 실행이 돌고 있으면 건너뜀(중복 발행 방지) · 실패하면 30분 쉬었다 다시.
+//       잠긴 채로 꽂으면 iOS가 앱을 못 열어 아무 일도 안 일어남 → 다음에 잠금 풀린 상태로 꽂을 때 다시 시도.
 // v2: 입력 'seoul 1'처럼 숫자를 붙이면 그 편수만 발행(시험용). 입력 'check seoul'은 로그인만 확인해 풀려 있을 때만 알림(밤 10시 자동화용).
 //     알림에 실행 방식(앱/백그라운드)·화면 잠김 여부를 함께 적어 잠금 상태 시험 결과를 알 수 있게 함.
 // 하는 일: data/publish_queue.tsv 대기열에서 안 올린 글을 한 편씩
@@ -43,11 +47,12 @@ function line(r, i) {
   return (i + 1) + '. ' + icon + ' ' + (r.title || '') + (r.title ? ' — ' : '') + (r.msg || '') + (r.step ? ' [' + r.step + ']' : '');
 }
 
-async function publish(blog, limit) {
+let LAST = [];
+async function publish(blog, limit, quiet) {
   const b = BLOGS[blog] || BLOGS.seoul;
   const wv = new WebView();
   if (config.runsInApp) wv.present(true);  // 앱에서 돌면 진행 화면을 보여 줌(닫아도 계속 돎)
-  const results = [];
+  const results = LAST = [];
   const max = limit > 0 ? limit : MAX_POSTS;
   for (let n = 0; n < max; n++) {
     const t0 = Date.now();
@@ -86,6 +91,7 @@ async function publish(blog, limit) {
     (bad.length ? '\n\n진단:\n' + bad.map(r => (r.diag || '') + (r.skipped ? '\n건너뜀: ' + r.skipped.join(' / ') : '')).join('\n') : '') +
     results.filter(r => r.skipped && r.skipped.length).map(r => '\n건너뜀: ' + r.skipped.join(' / ')).join('');
   fm.writeString(LOG, text);
+  if (quiet && !ok && !bad.length) return text;  // 충전기 모드: 올린 것도 실패도 없으면 알림 안 함
   const nt = new Notification();
   nt.title = head;
   nt.body = results.map(line).join('\n').slice(0, 900);
@@ -111,6 +117,44 @@ async function check(blog) {
   return b.name + ' 로그인 ' + out;
 }
 
+// v2.4: 충전기 모드 — 새 글이 있을 때만 발행
+const AUTO_ST = fm.joinPath(fm.documentsDirectory(), 'ms_auto_state.json');
+function readSt() { try { return JSON.parse(fm.readString(AUTO_ST)); } catch (e) { return {}; } }
+function saveSt(o) { fm.writeString(AUTO_ST, JSON.stringify(o)); }
+async function futureLines(blog) {
+  const r = new Request(RAW + 'data/publish_queue.tsv?t=' + Date.now());
+  const t = await r.loadString();
+  const now = Date.now() + 15 * 60000;  // naver_paste.js와 같게: 15분 안쪽 시각은 건너뜀
+  return t.split('\n').map(l => l.replace(/\r$/, '')).filter(l => {
+    if (!l.trim() || /^#/.test(l) || /^폴더\t/.test(l)) return false;
+    const c = l.split('\t'), k = String(c[1] || '').trim().toLowerCase();
+    if (k && k !== blog) return false;
+    const m = String(c[2] || '').match(/(\d{4})-(\d\d?)-(\d\d?)\s+(\d\d?):(\d\d)/);
+    return m && new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]).getTime() > now;
+  });
+}
+async function autoRun(blog) {
+  const st = readSt(), now = Date.now();
+  const note = s => { st.last = new Date().toLocaleString() + ' ' + s; saveSt(st); return s; };
+  if (st.lockAt && now - st.lockAt < 45 * 60000) return note('건너뜀: 다른 실행 중');
+  let lines;
+  try { lines = await futureLines(blog); } catch (e) { return note('건너뜀: 대기열 못 읽음 ' + e); }
+  if (!lines.length) return note('건너뜀: 앞으로 올릴 글 없음');
+  const sig = lines.join('\n');
+  if (st.sig === sig) return note('건너뜀: 이미 처리한 대기열');
+  if (st.failAt && now - st.failAt < 30 * 60000) return note('건너뜀: 30분 전 실패, 쉬는 중');
+  st.lockAt = now; saveSt(st);
+  let text = '';
+  try { text = await publish(blog, 0, true); } catch (e) { text = '오류 ' + e; LAST.push({ status: 'fail', msg: String(e) }); }
+  const st2 = readSt();
+  delete st2.lockAt;
+  if (LAST.some(r => r.status === 'empty')) { st2.sig = sig; delete st2.failAt; }
+  else if (LAST.some(r => r.status === 'fail' || r.status === 'login')) st2.failAt = Date.now();
+  st2.last = new Date().toLocaleString() + ' 실행함';
+  saveSt(st2);
+  return text;
+}
+
 async function showLast() {
   const t = fm.fileExists(LOG) ? fm.readString(LOG) : '지난 결과가 없습니다.';
   Pasteboard.copy(t);
@@ -126,18 +170,19 @@ const pick = v => Array.isArray(v) ? v[0] : v;
 const param = String(pick(args.shortcutParameter) || pick(args.plainTexts) || (args.queryParameters && args.queryParameters.mode) || '').trim().toLowerCase();
 // v2.2: 단축어에서 글자 입력이 안 될 때를 위해, 입력이 없으면 Scriptable 스크립트 이름으로 정함
 //   이름 '자동 서울 1' = seoul 1, '자동 서울' = seoul, '자동 확인 서울' = check seoul (민솜도 같은 방식)
-let pm = param.match(/^(check\s+)?(seoul|minsom)(?:[\s:,]+(\d+))?$/);
+let pm = param.match(/^(check\s+|auto\s+)?(seoul|minsom)(?:[\s:,]+(\d+))?$/);
 if (!param) {
   // v2.3: 아이폰 파일 이름의 한글은 자모가 풀린 형태(NFD)라 NFC로 맞춰야 '자동 서울'이 읽힘(v2.2 실패 원인)
   //       설치 줄 맨 앞에 const MODE='seoul 1'; 처럼 적어도 됨(이름보다 우선)
   const nm = String((typeof MODE !== 'undefined' && MODE) || Script.name() || '').normalize('NFC').trim();
-  const em = nm.toLowerCase().match(/^(check\s+)?(seoul|minsom)(?:[\s:,]+(\d+))?$/);
+  const em = nm.toLowerCase().match(/^(check\s+|auto\s+)?(seoul|minsom)(?:[\s:,]+(\d+))?$/);
   if (em) pm = em;
-  const k = nm.match(/^자동\s*(확인\s*)?(서울|민솜)(?:\s*(\d+))?/);
-  if (k) pm = [nm, k[1] ? 'check ' : undefined, k[2] === '서울' ? 'seoul' : 'minsom', k[3]];
+  const k = nm.match(/^자동\s*(확인\s*|충전\s*)?(서울|민솜)(?:\s*(\d+))?/);
+  if (k) pm = [nm, k[1] ? (/충전/.test(k[1]) ? 'auto ' : 'check ') : undefined, k[2] === '서울' ? 'seoul' : 'minsom', k[3]];
 }
 let out = '';
-if (pm && pm[1]) out = await check(pm[2]);
+if (pm && pm[1] && /^auto/.test(pm[1])) out = await autoRun(pm[2]);
+else if (pm && pm[1]) out = await check(pm[2]);
 else if (pm) out = await publish(pm[2], +(pm[3] || 0));
 else if (param === 'login') await login('seoul');
 else {
