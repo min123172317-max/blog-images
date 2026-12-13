@@ -38,6 +38,7 @@
  * v16: 형광펜 번짐이 v15에도 그대로 → 대표 사진에서 나눠 붙이기를 끔(본문 통째, 네이버가 사진을 다시 올리면 그 사진을 대표로).
  *      관련 글은 '함께 읽으면' 줄까지 → 카드 → 유의사항, 나누는 곳 끝에 빈칸(\u00A0). 카테고리는 리액트 처리기 직접 호출 추가. 목록에 '지난 진단 복사'.
  * v17: 카테고리 아래 칸을 칸 전체 글자로 찾기, 링크 창 '확인' 단추를 창 전체에서 찾아 누르기(12/10 진단).
+ * v41: 12/13 민국 — 대기열 5편이 '제목 넣기 실패'로 0편 예약(편집기에 이전 글 본문이 남아 위화살표가 제목까지 못 감). 무인 모드는 빈 편집기에서만 시작: 비어 있지 않으면 새 글쓰기를 다시 열고, 그래도 안 비면 붙여넣지 않고 멈춤.
  * v40: 12/13 민국 — 대기열 시각이 오늘 이미 지났으면 버리지 않고 '지금 + 20~40분'으로 미뤄 예약(늦게 일어난 날 출근 글, handoff.md 7-24).
  * v39: 12/13 민국 — "링크·대표 사진 실수 꼭 막아 줘 + 시간 줄여 줘"
  *      ① 발행 전 관문(guard): 카드가 '함께 읽으면' 바로 아래 있는지·파란 주소 글자 0개·대표 사진이 정한 그 사진인지(네이버 주소+대표 표시)·사진 장수.
@@ -93,7 +94,7 @@
   var API = 'https://api.github.com/repos/' + REPO + '/contents/?ref=main';
   var LIST_MAX = 12;  // 안 올린 글을 이만큼 보여 줌(v32: 하루 5편씩이라 8 → 12)
   var SCAN_MAX = 20;  // v29: 발행한 글이 섞여도 안 올린 글 8개가 차도록 최근 폴더를 더 훑음
-  var VER = 'v40';
+  var VER = 'v41';
   var REP_UPLOAD = false;  // B안 스위치(나눠 붙이기 + 앞부분 끝 줄바꿈 없는 빈칸). 기본은 끔
   var REP_REPLACE = true;  // v18 A안: 통째 붙인 뒤 첫 사진 칸 선택 → 위 도구줄 '교체' → 파일칸에 00.jpg → 그 자리에서 네이버 사진 → '대표'. 형광펜에 손대지 않음
   var REP_UPLOAD_NOTE = '';  // v16: 끔. 대표 사진에서 본문을 나눠 붙이면 커서가 형광펜을 이어받아 번짐(12/9·12/10 위례) → 통째 붙여넣고, 네이버가 사진을 스스로 다시 올린 뒤 대표 지정
@@ -671,6 +672,46 @@
       else if (snap() !== s0) { for (var j = 0; j < 20 && !ok(); j++) await sleep(300); if (ok()) return moves[m][0]; }
     }
     return '';
+  }
+
+  // v41(12/13 민국: 대기열 5편이 '제목 넣기 실패'로 하나도 안 됨): 편집기에 다른 글이 남아 있으면 위화살표가 제목까지 못 올라가 제목이 안 들어감
+  //   → 무인 모드는 빈 편집기에서만 시작. 비어 있지 않으면 새 글쓰기 화면을 다시 열고, 그래도 안 비면 붙여넣지 않고 멈춤
+  function bodyLeft(d) {
+    var n = 0;
+    d.querySelectorAll('.se-content .se-text-paragraph').forEach(function (p) {
+      if (p.closest('.se-documentTitle, .se-section-documentTitle')) return;
+      var c = p.cloneNode(true);
+      c.querySelectorAll('.se-placeholder, [class*="placeholder"]').forEach(function (x) { x.remove(); });
+      n += nz(c.textContent || '').length;
+    });
+    return n;
+  }
+  function blankInfo(d) {
+    var t = titleText(d), b = bodyLeft(d), im = d.querySelectorAll('.se-content img').length;
+    return { ok: !t && b < 5 && !im, t: t, b: b, im: im };
+  }
+  async function ensureBlank(d, post, log) {
+    var bi = blankInfo(d);
+    if (bi.ok) return d;
+    log.push('편집기 비어 있지 않음(제목 ' + (bi.t ? bi.t.slice(0, 12) : '없음') + ' · 본문 ' + bi.b + '자 · 사진 ' + bi.im + ') → 새 글쓰기');
+    say('⏳ 편집기에 이전 글이 남아 있어 새 글쓰기 화면을 다시 여는 중…');
+    try { window.onbeforeunload = null; d.defaultView.onbeforeunload = null; } catch (e) {}
+    try { clearLocalBackup(post); } catch (e) {}
+    var fr = ownFrame() || editorFrame(d), opened = false;
+    if (fr) {
+      try { var nu = fr === ownFrame() && fr._msUrl ? fr._msUrl + (fr._msUrl.indexOf('?') >= 0 ? '&' : '?') + 'msn=' + Date.now() : newFrameUrl(fr); if (fr === ownFrame()) fr.src = nu; else fr.contentWindow.location.href = nu; opened = true; } catch (e) { log.push('iframe 새로열기 실패'); }
+    }
+    if (!opened) { try { opened = await clickNewWrite(); } catch (e) {} }
+    if (!opened) throw new Error('편집기에 이전 글이 남아 있는데 새 글쓰기를 못 열었습니다. 새 글쓰기 화면에서 다시 실행해 주세요');
+    watchDraftPopup(60000);
+    for (var i = 0; i < 80; i++) {  // 최대 40초
+      await sleep(500);
+      if (await cancelDraftAsync(popShow)) { await sleep(1000); continue; }
+      var nd = editorDoc();
+      if (i > 4 && nd && nd !== d && !findDraftPopup() && blankInfo(nd).ok) { await sleep(800); await closePopups(nd); log.push('새 글쓰기 빈 화면 확인'); return nd; }
+    }
+    var nd2 = editorDoc(), b2 = nd2 ? blankInfo(nd2) : null;
+    throw new Error('새 글쓰기를 열었지만 빈 편집기가 아닙니다(' + (b2 ? '제목 ' + (b2.t ? '있음' : '없음') + ' · 본문 ' + b2.b + '자 · 사진 ' + b2.im : '편집기 없음') + '). 저장 글 창이 이어쓰기로 열렸는지 확인해 주세요');
   }
 
   async function putTitle(d, title, log) {
@@ -2576,6 +2617,7 @@
       if (!d) throw new Error('네이버 글쓰기 화면이 아닙니다. 글쓰기 화면에서 실행해 주세요');
       step = '팝업 닫기'; await closePopups(d);
       log.push(apiInfo());
+      if (autoMode()) { step = '빈 편집기 확인'; d = await ensureBlank(d, post, log); }  // v41
       // 민국 제안 순서: 제목 칸에 커서 → 제목 넣기 → 0.5초 → 본문 칸으로 → 본문 넣기
       step = '제목 넣기'; say('⏳ 제목 넣는 중…');
       var how1 = await titleFirst(d, post.title, log);

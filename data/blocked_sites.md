@@ -81,3 +81,4 @@
 | www.sdm.go.kr/downloadFile.do (서대문구 고시·공고 첨부) | 다운로드가 832바이트 '파일 다운로드에 실패하였습니다' 스크립트만 내려옴(파일명 euc-kr 인코딩·단순 파일명 둘 다 실패) | 2026-12-12 | 연희1구역 정비계획 변경 고시(제2024-141호) 결정도 → 정보몽땅 연희제1구역 위치도(div=locImage)로 대체 |
 | jeongbi.lh.or.kr (LH 정비사업지원기구) | 프록시 502 connect_unreachable(8회) | 2026-12-13 | 수원고등 주거환경개선사업 위치도 → 매산동 도시재생활성화계획 89쪽 현황도로 대체 |
 | www.korail.com 역 상세(stationGuide) | 열림(SPA, JSON /com/userStation.do?mode=view&stationSeq=10279292) — 층별 자료는 매장·출입구 현장 사진뿐, 구내도·단면도 없음(사진 금지) | 2026-12-13 | 수원역 층 단면 |
+- limac.re.kr(한국지방행정연구원): 2026-12-13 www·루트 모두 프록시 connect_unreachable 502(호스트 다운 또는 비공개). 투자심사 절차도는 행안부 매뉴얼 hwp(2021)도 도형이라 그림 추출 안 됨
