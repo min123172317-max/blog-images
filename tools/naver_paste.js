@@ -38,6 +38,7 @@
  * v16: 형광펜 번짐이 v15에도 그대로 → 대표 사진에서 나눠 붙이기를 끔(본문 통째, 네이버가 사진을 다시 올리면 그 사진을 대표로).
  *      관련 글은 '함께 읽으면' 줄까지 → 카드 → 유의사항, 나누는 곳 끝에 빈칸(\u00A0). 카테고리는 리액트 처리기 직접 호출 추가. 목록에 '지난 진단 복사'.
  * v17: 카테고리 아래 칸을 칸 전체 글자로 찾기, 링크 창 '확인' 단추를 창 전체에서 찾아 누르기(12/10 진단).
+ * v44: 12/13 민국 — 무인 대기열이 한 단계에서 45초 넘게 멈추면 화면에 단계 이름·초 + '진단 복사' 단추(지난 진단에도 저장).
  * v43: 12/13 민국 — v42 새 글쓰기 칸을 띄웠는데 링크·저장 단추를 바깥 옛 편집기에서 찾아 눌러 카드가 옛 글에 생기고 임시저장 확인 실패. 칸이 열려 있으면 그 칸만 봄.
  * v42: 12/13 민국 — v41이 '새 글쓰기를 못 엶'으로 멈춤(편집기가 맨 위 화면이라 다시 열 iframe이 없었음): 화면 위에 새 글쓰기 칸을 직접 띄워 빈 편집기 확보, 이후 글도 그 칸에서. 대기열 파일 '# reset: 시각' 이전 '검사 걸림' 기록 무시(처음부터 다시). 가짜 화면 시험 8개 통과.
  * v41: 12/13 민국 — 대기열 5편이 '제목 넣기 실패'로 0편 예약(편집기에 이전 글 본문이 남아 위화살표가 제목까지 못 감). 무인 모드는 빈 편집기에서만 시작: 비어 있지 않으면 새 글쓰기를 다시 열고, 그래도 안 비면 붙여넣지 않고 멈춤.
@@ -96,7 +97,7 @@
   var API = 'https://api.github.com/repos/' + REPO + '/contents/?ref=main';
   var LIST_MAX = 12;  // 안 올린 글을 이만큼 보여 줌(v32: 하루 5편씩이라 8 → 12)
   var SCAN_MAX = 20;  // v29: 발행한 글이 섞여도 안 올린 글 8개가 차도록 최근 폴더를 더 훑음
-  var VER = 'v43';
+  var VER = 'v44';
   var REP_UPLOAD = false;  // B안 스위치(나눠 붙이기 + 앞부분 끝 줄바꿈 없는 빈칸). 기본은 끔
   var REP_REPLACE = true;  // v18 A안: 통째 붙인 뒤 첫 사진 칸 선택 → 위 도구줄 '교체' → 파일칸에 00.jpg → 그 자리에서 네이버 사진 → '대표'. 형광펜에 손대지 않음
   var REP_UPLOAD_NOTE = '';  // v16: 끔. 대표 사진에서 본문을 나눠 붙이면 커서가 형광펜을 이어받아 번짐(12/9·12/10 위례) → 통째 붙여넣고, 네이버가 사진을 스스로 다시 올린 뒤 대표 지정
@@ -109,6 +110,32 @@
     o.ver = 'v37'; o.t = Date.now(); o.at = new Date().toLocaleString();
     try { window.__msAutoResult = o; } catch (e) {}
     try { localStorage.setItem('msAutoLast', JSON.stringify(o)); } catch (e) {}
+  }
+
+  // v44(12/13 민국 '새 글로 안 넘어가'): 무인 대기열이 한 단계에서 오래 멈추면 화면에 어느 단계인지 + 진단 복사 단추를 띄움(지난 진단에도 저장)
+  var WD = { get: null, last: '', since: 0, iv: null, ms: 45000, shown: '' };
+  function stallWatch(get, ms) {
+    WD.get = get; if (ms) WD.ms = ms;
+    if (WD.iv) return;
+    WD.iv = setInterval(function () {
+      if (!autoMode() || !WD.get) return;
+      var st = {}; try { st = WD.get() || {}; } catch (e) { return; }
+      var key = (st.folder || '') + '|' + (st.step || '');
+      if (key !== WD.last) { WD.last = key; WD.since = Date.now(); WD.shown = ''; return; }
+      var sec = Math.round((Date.now() - WD.since) / 1000);
+      if (Date.now() - WD.since < WD.ms || WD.shown === key + Math.floor(sec / 15)) return;
+      WD.shown = key + Math.floor(sec / 15);
+      var dg = VER + ' ' + (st.folder || '') + '\n⏸ 멈춤: ' + (st.step || '?') + ' ' + sec + '초째' + (st.times ? '\n⏱ ' + st.times : '') + '\n' + (st.log || []).join(' / ');
+      try { localStorage.setItem('msPubDiag', dg); } catch (e) {}
+      try {
+        var b = ui(), el = document.getElementById('ms-stall') || b.appendChild(Object.assign(document.createElement('div'), { id: 'ms-stall' }));
+        el.style.cssText = 'font-weight:700;font-size:3.4vw;margin-top:2vw;padding:2vw;border:0.4vw solid #c00;border-radius:1.5vw;color:#c00;background:#fff5f5';
+        el.innerHTML = '⏸ \'' + String(st.step || '?').replace(/</g, '&lt;') + '\' 단계에서 ' + sec + '초째 멈춰 있습니다 (' + VER + ')<br>' +
+          '<button id="ms-stall-copy" style="font:700 3.6vw sans-serif;padding:2vw 3vw;margin-top:1.5vw;border:0.4vw solid #111;border-radius:1.5vw;background:#fff;color:#111">진단 복사 → 채팅에 붙여 주세요</button>';
+        var cb = document.getElementById('ms-stall-copy');
+        cb.onclick = function () { try { navigator.clipboard.writeText(dg).then(function () { cb.textContent = '복사됨 ✅'; }, function () { cb.textContent = '복사 실패'; }); } catch (e) { cb.textContent = '복사 실패'; } };
+      } catch (e) {}
+    }, 3000);
   }
 
   // 단축어에 결과를 한 번만 돌려줍니다(안 돌려주면 단축어가 멈춘 것처럼 보임).
@@ -2627,6 +2654,7 @@
     var log = [];
     var T0 = Date.now(), tLast = T0, times = [];
     var tick = function (lb) { var n = Date.now(); times.push(lb + ' ' + ((n - tLast) / 1000).toFixed(1)); tLast = n; };  // v39: 단계별 걸린 초
+    stallWatch(function () { return { folder: post.folder, step: step, log: log, times: times.join(' · ') }; });  // v44
     try {
       say('⏳ 편집기 찾는 중…');
       var d = null;
@@ -3003,6 +3031,7 @@
   }
   async function runQueue(seoul, posts) {
     say('⏳ 대기열 확인 중…');
+    stallWatch(function () { return { folder: '', step: '다음 글 불러오기(대기열 확인)', log: [] }; });  // v44
     var qt = await queueTodo(seoul, posts);
     if (!qt.list.length) {
       var wasLoop = QUEUE_LOOP; QUEUE_LOOP = false;
@@ -3109,7 +3138,7 @@
     }
   }
 
-  if (window.__msTest) { window.__msTest({ allDocs: allDocs, ensureBlank: ensureBlank, blankInfo: blankInfo, editorDoc: editorDoc, loadQueue: loadQueue, queueTodo: queueTodo, queueSkip: queueSkip, say: say, autoPublish: autoPublish, publishPrep: publishPrep, makePost: makePost, related: related, guessCat: guessCat, ctx: ctx, showOptions: showOptions, watchReopen: watchReopen, replaceRep: replaceRep, uploadInPlace: uploadInPlace, setRep: setRep, hlDiag: hlDiag, readState: readState, pubDiag: function () { return pubDiag; }, pubState: pubState, markPubDone: markPubDone, setNowTime: setNowTime, judge: judge, listPosts: listPosts, optKey: optKey, injectThumb: injectThumb, insertCard: insertCard, loadPost: loadPost, stripUrlText: stripUrlText, cardCount: cardCount, pubMatch: pubMatch, setPosts: function (ps) { pubHits = null; pubMatch(ps); } }); return; }  // 시험용(평소엔 없음)
+  if (window.__msTest) { window.__msTest({ stallWatch: stallWatch, setLoop: function (v) { QUEUE_LOOP = v; }, allDocs: allDocs, ensureBlank: ensureBlank, blankInfo: blankInfo, editorDoc: editorDoc, loadQueue: loadQueue, queueTodo: queueTodo, queueSkip: queueSkip, say: say, autoPublish: autoPublish, publishPrep: publishPrep, makePost: makePost, related: related, guessCat: guessCat, ctx: ctx, showOptions: showOptions, watchReopen: watchReopen, replaceRep: replaceRep, uploadInPlace: uploadInPlace, setRep: setRep, hlDiag: hlDiag, readState: readState, pubDiag: function () { return pubDiag; }, pubState: pubState, markPubDone: markPubDone, setNowTime: setNowTime, judge: judge, listPosts: listPosts, optKey: optKey, injectThumb: injectThumb, insertCard: insertCard, loadPost: loadPost, stripUrlText: stripUrlText, cardCount: cardCount, pubMatch: pubMatch, setPosts: function (ps) { pubHits = null; pubMatch(ps); } }); return; }  // 시험용(평소엔 없음)
   start();
   setTimeout(function () { done('실행됨'); }, 8000);
 })();
