@@ -38,6 +38,7 @@
  * v16: 형광펜 번짐이 v15에도 그대로 → 대표 사진에서 나눠 붙이기를 끔(본문 통째, 네이버가 사진을 다시 올리면 그 사진을 대표로).
  *      관련 글은 '함께 읽으면' 줄까지 → 카드 → 유의사항, 나누는 곳 끝에 빈칸(\u00A0). 카테고리는 리액트 처리기 직접 호출 추가. 목록에 '지난 진단 복사'.
  * v17: 카테고리 아래 칸을 칸 전체 글자로 찾기, 링크 창 '확인' 단추를 창 전체에서 찾아 누르기(12/10 진단).
+ * v45: 12/13 민국 — 신길15 발행 뒤 다음 글로 안 넘어감: 맨 위 글쓰기 화면에서 발행하면 페이지가 블로그로 넘어가 스크립트가 꺼짐. 무인 모드는 빈 화면이어도 항상 스크립트가 띄운 글쓰기 칸(페이지 이동 막힘) 안에서 씀.
  * v44: 12/13 민국 — 무인 대기열이 한 단계에서 45초 넘게 멈추면 화면에 단계 이름·초 + '진단 복사' 단추(지난 진단에도 저장).
  * v43: 12/13 민국 — v42 새 글쓰기 칸을 띄웠는데 링크·저장 단추를 바깥 옛 편집기에서 찾아 눌러 카드가 옛 글에 생기고 임시저장 확인 실패. 칸이 열려 있으면 그 칸만 봄.
  * v42: 12/13 민국 — v41이 '새 글쓰기를 못 엶'으로 멈춤(편집기가 맨 위 화면이라 다시 열 iframe이 없었음): 화면 위에 새 글쓰기 칸을 직접 띄워 빈 편집기 확보, 이후 글도 그 칸에서. 대기열 파일 '# reset: 시각' 이전 '검사 걸림' 기록 무시(처음부터 다시). 가짜 화면 시험 8개 통과.
@@ -97,7 +98,7 @@
   var API = 'https://api.github.com/repos/' + REPO + '/contents/?ref=main';
   var LIST_MAX = 12;  // 안 올린 글을 이만큼 보여 줌(v32: 하루 5편씩이라 8 → 12)
   var SCAN_MAX = 20;  // v29: 발행한 글이 섞여도 안 올린 글 8개가 차도록 최근 폴더를 더 훑음
-  var VER = 'v44';
+  var VER = 'v45';
   var REP_UPLOAD = false;  // B안 스위치(나눠 붙이기 + 앞부분 끝 줄바꿈 없는 빈칸). 기본은 끔
   var REP_REPLACE = true;  // v18 A안: 통째 붙인 뒤 첫 사진 칸 선택 → 위 도구줄 '교체' → 파일칸에 00.jpg → 그 자리에서 네이버 사진 → '대표'. 형광펜에 손대지 않음
   var REP_UPLOAD_NOTE = '';  // v16: 끔. 대표 사진에서 본문을 나눠 붙이면 커서가 형광펜을 이어받아 번짐(12/9·12/10 위례) → 통째 붙여넣고, 네이버가 사진을 스스로 다시 올린 뒤 대표 지정
@@ -725,13 +726,16 @@
     return { ok: !t && b < 5 && !im, t: t, b: b, im: im };
   }
   async function ensureBlank(d, post, log) {
-    var bi = blankInfo(d);
-    if (bi.ok) return d;
-    log.push('편집기 비어 있지 않음(제목 ' + (bi.t ? bi.t.slice(0, 12) : '없음') + ' · 본문 ' + bi.b + '자 · 사진 ' + bi.im + ') → 새 글쓰기');
-    say('⏳ 편집기에 이전 글이 남아 있어 새 글쓰기 화면을 다시 여는 중…');
+    var bi = blankInfo(d), own = ownFrame(), inOwn = !!(own && own.contentDocument === d);
+    // v45(12/13 진단: 신길15 발행 누른 뒤 기록이 끊기고 다음 글로 안 넘어감): 맨 위 글쓰기 화면에서 발행하면 네이버가 페이지 전체를
+    //   블로그로 옮겨 스크립트가 꺼짐 → 무인 모드는 빈 화면이어도 항상 스크립트가 띄운 글쓰기 칸(페이지 이동 막힘) 안에서 씀
+    if (bi.ok && inOwn) return d;
+    if (bi.ok) log.push('맨 위 글쓰기 화면 → 발행 뒤에도 안 꺼지게 새 글쓰기 칸에서');
+    else log.push('편집기 비어 있지 않음(제목 ' + (bi.t ? bi.t.slice(0, 12) : '없음') + ' · 본문 ' + bi.b + '자 · 사진 ' + bi.im + ') → 새 글쓰기');
+    say(bi.ok ? '⏳ 새 글쓰기 칸을 여는 중…' : '⏳ 편집기에 이전 글이 남아 있어 새 글쓰기 화면을 다시 여는 중…');
     try { window.onbeforeunload = null; d.defaultView.onbeforeunload = null; } catch (e) {}
     try { clearLocalBackup(post); } catch (e) {}
-    var fr = ownFrame() || editorFrame(d), opened = false;
+    var fr = ownFrame(), opened = false;  // v45: 네이버 자체 칸(mainFrame)은 페이지 이동이 안 막혀 쓰지 않음
     if (!fr) {  // v42: 편집기가 맨 위 화면(iframe 아님)이면 화면 위에 새 글쓰기 칸을 띄움(페이지 이동 없이 → 스크립트가 계속 살아 있음)
       var id = blogId() || ctx.id || 'minsoaa';
       fr = document.createElement('iframe');
