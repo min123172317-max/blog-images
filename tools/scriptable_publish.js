@@ -1,4 +1,4 @@
-// 민솜 무인 예약 발행 — Scriptable v2 (2026-12-13)
+// 민솜 무인 예약 발행 — Scriptable v2.1 (2026-12-13)
 // v2: 입력 'seoul 1'처럼 숫자를 붙이면 그 편수만 발행(시험용). 입력 'check seoul'은 로그인만 확인해 풀려 있을 때만 알림(밤 10시 자동화용).
 //     알림에 실행 방식(앱/백그라운드)·화면 잠김 여부를 함께 적어 잠금 상태 시험 결과를 알 수 있게 함.
 // 하는 일: data/publish_queue.tsv 대기열에서 안 올린 글을 한 편씩
@@ -121,7 +121,9 @@ async function showLast() {
   await a.present();
 }
 
-const param = String(args.shortcutParameter || (args.queryParameters && args.queryParameters.mode) || '').trim().toLowerCase();
+// 새 단축어 동작 'Run saved script'(Input Type=Text)는 입력이 plainTexts 쪽으로 올 수 있어 둘 다 읽음(v2.1)
+const pick = v => Array.isArray(v) ? v[0] : v;
+const param = String(pick(args.shortcutParameter) || pick(args.plainTexts) || (args.queryParameters && args.queryParameters.mode) || '').trim().toLowerCase();
 const pm = param.match(/^(check\s+)?(seoul|minsom)(?:[\s:,]+(\d+))?$/);
 let out = '';
 if (pm && pm[1]) out = await check(pm[2]);
