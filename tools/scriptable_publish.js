@@ -1,4 +1,4 @@
-// 민솜 무인 예약 발행 — Scriptable v2.1 (2026-12-13)
+// 민솜 무인 예약 발행 — Scriptable v2.2 (2026-12-13)
 // v2: 입력 'seoul 1'처럼 숫자를 붙이면 그 편수만 발행(시험용). 입력 'check seoul'은 로그인만 확인해 풀려 있을 때만 알림(밤 10시 자동화용).
 //     알림에 실행 방식(앱/백그라운드)·화면 잠김 여부를 함께 적어 잠금 상태 시험 결과를 알 수 있게 함.
 // 하는 일: data/publish_queue.tsv 대기열에서 안 올린 글을 한 편씩
@@ -124,7 +124,14 @@ async function showLast() {
 // 새 단축어 동작 'Run saved script'(Input Type=Text)는 입력이 plainTexts 쪽으로 올 수 있어 둘 다 읽음(v2.1)
 const pick = v => Array.isArray(v) ? v[0] : v;
 const param = String(pick(args.shortcutParameter) || pick(args.plainTexts) || (args.queryParameters && args.queryParameters.mode) || '').trim().toLowerCase();
-const pm = param.match(/^(check\s+)?(seoul|minsom)(?:[\s:,]+(\d+))?$/);
+// v2.2: 단축어에서 글자 입력이 안 될 때를 위해, 입력이 없으면 Scriptable 스크립트 이름으로 정함
+//   이름 '자동 서울 1' = seoul 1, '자동 서울' = seoul, '자동 확인 서울' = check seoul (민솜도 같은 방식)
+let pm = param.match(/^(check\s+)?(seoul|minsom)(?:[\s:,]+(\d+))?$/);
+if (!param) {
+  const nm = String(Script.name() || '').trim();
+  const k = nm.match(/^자동\s*(확인\s*)?(서울|민솜)(?:\s*(\d+))?/);
+  if (k) pm = [nm, k[1] ? 'check ' : undefined, k[2] === '서울' ? 'seoul' : 'minsom', k[3]];
+}
 let out = '';
 if (pm && pm[1]) out = await check(pm[2]);
 else if (pm) out = await publish(pm[2], +(pm[3] || 0));
