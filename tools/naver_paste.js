@@ -38,6 +38,7 @@
  * v16: 형광펜 번짐이 v15에도 그대로 → 대표 사진에서 나눠 붙이기를 끔(본문 통째, 네이버가 사진을 다시 올리면 그 사진을 대표로).
  *      관련 글은 '함께 읽으면' 줄까지 → 카드 → 유의사항, 나누는 곳 끝에 빈칸(\u00A0). 카테고리는 리액트 처리기 직접 호출 추가. 목록에 '지난 진단 복사'.
  * v17: 카테고리 아래 칸을 칸 전체 글자로 찾기, 링크 창 '확인' 단추를 창 전체에서 찾아 누르기(12/10 진단).
+ * v43: 12/13 민국 — v42 새 글쓰기 칸을 띄웠는데 링크·저장 단추를 바깥 옛 편집기에서 찾아 눌러 카드가 옛 글에 생기고 임시저장 확인 실패. 칸이 열려 있으면 그 칸만 봄.
  * v42: 12/13 민국 — v41이 '새 글쓰기를 못 엶'으로 멈춤(편집기가 맨 위 화면이라 다시 열 iframe이 없었음): 화면 위에 새 글쓰기 칸을 직접 띄워 빈 편집기 확보, 이후 글도 그 칸에서. 대기열 파일 '# reset: 시각' 이전 '검사 걸림' 기록 무시(처음부터 다시). 가짜 화면 시험 8개 통과.
  * v41: 12/13 민국 — 대기열 5편이 '제목 넣기 실패'로 0편 예약(편집기에 이전 글 본문이 남아 위화살표가 제목까지 못 감). 무인 모드는 빈 편집기에서만 시작: 비어 있지 않으면 새 글쓰기를 다시 열고, 그래도 안 비면 붙여넣지 않고 멈춤.
  * v40: 12/13 민국 — 대기열 시각이 오늘 이미 지났으면 버리지 않고 '지금 + 20~40분'으로 미뤄 예약(늦게 일어난 날 출근 글, handoff.md 7-24).
@@ -95,7 +96,7 @@
   var API = 'https://api.github.com/repos/' + REPO + '/contents/?ref=main';
   var LIST_MAX = 12;  // 안 올린 글을 이만큼 보여 줌(v32: 하루 5편씩이라 8 → 12)
   var SCAN_MAX = 20;  // v29: 발행한 글이 섞여도 안 올린 글 8개가 차도록 최근 폴더를 더 훑음
-  var VER = 'v42';
+  var VER = 'v43';
   var REP_UPLOAD = false;  // B안 스위치(나눠 붙이기 + 앞부분 끝 줄바꿈 없는 빈칸). 기본은 끔
   var REP_REPLACE = true;  // v18 A안: 통째 붙인 뒤 첫 사진 칸 선택 → 위 도구줄 '교체' → 파일칸에 00.jpg → 그 자리에서 네이버 사진 → '대표'. 형광펜에 손대지 않음
   var REP_UPLOAD_NOTE = '';  // v16: 끔. 대표 사진에서 본문을 나눠 붙이면 커서가 형광펜을 이어받아 번짐(12/9·12/10 위례) → 통째 붙여넣고, 네이버가 사진을 스스로 다시 올린 뒤 대표 지정
@@ -156,6 +157,9 @@
   // ---------- 편집기 찾기(최상위 문서 + mainFrame 등 같은 출처 iframe) ----------
   function allDocs() {
     var out = [document];
+    // v43: 새 글쓰기 칸(ms-ed-frame)이 열려 있으면 그 칸만 봄. 바깥 화면이 옛 편집기면 그쪽 '링크'·'저장'·'발행' 단추를 눌러
+    //      카드가 옛 글에 생기고 저장 확인이 안 됐음(12/13 23:05 진단: 저장버튼 2개, 카드 다른 자리에 1개)
+    try { var of = document.getElementById('ms-ed-frame'), od = of && of.contentDocument; if (od && od.body && od.querySelector('.se-content, [class*="se-section"]')) out = [od]; } catch (e) {}
     for (var i = 0; i < out.length && out.length < 20; i++) {
       var fr = out[i].querySelectorAll('iframe');
       for (var j = 0; j < fr.length; j++) {
@@ -3105,7 +3109,7 @@
     }
   }
 
-  if (window.__msTest) { window.__msTest({ ensureBlank: ensureBlank, blankInfo: blankInfo, editorDoc: editorDoc, loadQueue: loadQueue, queueTodo: queueTodo, queueSkip: queueSkip, say: say, autoPublish: autoPublish, publishPrep: publishPrep, makePost: makePost, related: related, guessCat: guessCat, ctx: ctx, showOptions: showOptions, watchReopen: watchReopen, replaceRep: replaceRep, uploadInPlace: uploadInPlace, setRep: setRep, hlDiag: hlDiag, readState: readState, pubDiag: function () { return pubDiag; }, pubState: pubState, markPubDone: markPubDone, setNowTime: setNowTime, judge: judge, listPosts: listPosts, optKey: optKey, injectThumb: injectThumb, insertCard: insertCard, loadPost: loadPost, stripUrlText: stripUrlText, cardCount: cardCount, pubMatch: pubMatch, setPosts: function (ps) { pubHits = null; pubMatch(ps); } }); return; }  // 시험용(평소엔 없음)
+  if (window.__msTest) { window.__msTest({ allDocs: allDocs, ensureBlank: ensureBlank, blankInfo: blankInfo, editorDoc: editorDoc, loadQueue: loadQueue, queueTodo: queueTodo, queueSkip: queueSkip, say: say, autoPublish: autoPublish, publishPrep: publishPrep, makePost: makePost, related: related, guessCat: guessCat, ctx: ctx, showOptions: showOptions, watchReopen: watchReopen, replaceRep: replaceRep, uploadInPlace: uploadInPlace, setRep: setRep, hlDiag: hlDiag, readState: readState, pubDiag: function () { return pubDiag; }, pubState: pubState, markPubDone: markPubDone, setNowTime: setNowTime, judge: judge, listPosts: listPosts, optKey: optKey, injectThumb: injectThumb, insertCard: insertCard, loadPost: loadPost, stripUrlText: stripUrlText, cardCount: cardCount, pubMatch: pubMatch, setPosts: function (ps) { pubHits = null; pubMatch(ps); } }); return; }  // 시험용(평소엔 없음)
   start();
   setTimeout(function () { done('실행됨'); }, 8000);
 })();
