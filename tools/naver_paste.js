@@ -38,6 +38,7 @@
  * v16: 형광펜 번짐이 v15에도 그대로 → 대표 사진에서 나눠 붙이기를 끔(본문 통째, 네이버가 사진을 다시 올리면 그 사진을 대표로).
  *      관련 글은 '함께 읽으면' 줄까지 → 카드 → 유의사항, 나누는 곳 끝에 빈칸(\u00A0). 카테고리는 리액트 처리기 직접 호출 추가. 목록에 '지난 진단 복사'.
  * v17: 카테고리 아래 칸을 칸 전체 글자로 찾기, 링크 창 '확인' 단추를 창 전체에서 찾아 누르기(12/10 진단).
+ * v35: 12/13 민국 — '함께 읽으면' 줄 끝에 붙은 파란 주소도 지움(h부터 주소 끝만 골라 붙여넣기로 빈칸 바꾸기 → 삭제키), 임시저장 직전 한 번 더
  * v34: 12/12 민국 — 태그 특수문자 정리: 지번 '444-12' → '444', 그 밖 특수문자 삭제(네이버가 '-' 태그 거부)
  * v33: 12/11 민국 — 관련 글이 없어도 '함께 읽으면'에 늘 링크: 조회수 높은 글(data/popular_posts.tsv, tools/popular_posts.py) → 없으면 이 블로그 최근 글
  * v32: 12/11 민국 ① 발행 때 제목을 고쳐 올린 글(반도체선 허브·공청회안 총정리)도 발행한 글로 인식 — 제목이 거의 같으면(72%) 그대로,
@@ -76,7 +77,7 @@
   var API = 'https://api.github.com/repos/' + REPO + '/contents/?ref=main';
   var LIST_MAX = 12;  // 안 올린 글을 이만큼 보여 줌(v32: 하루 5편씩이라 8 → 12)
   var SCAN_MAX = 20;  // v29: 발행한 글이 섞여도 안 올린 글 8개가 차도록 최근 폴더를 더 훑음
-  var VER = 'v34';
+  var VER = 'v35';
   var REP_UPLOAD = false;  // B안 스위치(나눠 붙이기 + 앞부분 끝 줄바꿈 없는 빈칸). 기본은 끔
   var REP_REPLACE = true;  // v18 A안: 통째 붙인 뒤 첫 사진 칸 선택 → 위 도구줄 '교체' → 파일칸에 00.jpg → 그 자리에서 네이버 사진 → '대표'. 형광펜에 손대지 않음
   var REP_UPLOAD_NOTE = '';  // v16: 끔. 대표 사진에서 본문을 나눠 붙이면 커서가 형광펜을 이어받아 번짐(12/9·12/10 위례) → 통째 붙여넣고, 네이버가 사진을 스스로 다시 올린 뒤 대표 지정
@@ -1393,39 +1394,70 @@
     return Math.max(n, d.querySelectorAll('.se-content .se-oglink, .se-content [class*="se-section-oglink"]').length);
   }
   function isCardComp(c) { var cls = String(c && c.className || ''); return /oglink/i.test(cls) || !!(c && c.querySelector && c.querySelector('[class*="oglink"]')) || (!!c && !PLAIN_COMP.test(cls)); }
-  // v32: '함께 읽으면 좋은 글입니다.' 근처(뒤 4칸 안)에 카드가 있으면, 그 사이·뒤에 주소만 있는 글줄을 지움(카드를 못 알아봐 넣은 주소 글자, 주소 붙여넣기로 네이버가 카드를 만들고 남긴 글자)
-  async function stripUrlText(d, url, log) {
+  // v35: 12/13 민국 — 5번 중 4번 주소가 남음. 원인: 주소가 '함께 읽으면 좋은 글입니다.' 줄 끝에 붙어 들어가면(같은 줄)
+  //      v32는 '함께 읽으면' 줄을 못 알아보고(정확히 그 글자만인 줄만 찾음) 주소만 있는 줄도 아니라서 건너뜀.
+  //      → '함께 읽으면'으로 시작하는 줄 + 그 뒤 6칸(카드 칸 제외)에서 http로 시작하는 주소 글자만 골라(h부터 주소 끝까지)
+  //        지웁니다. 지우기는 편집기가 확실히 받는 '붙여넣기'로 주소 자리를 빈칸 하나로 바꾸는 방식을 먼저, 그다음 삭제키·delete.
+  //        지운 뒤 1.5초 뒤 다시 보고 되살아났으면 다음 방식. 임시저장 직전에 한 번 더 검사합니다.
+  var URL_IN_RE = /https?:\/\/[^\s ​]+/;
+  function urlRange(d, p, url) {
+    var tw = d.createTreeWalker(p, 4, null), nodes = [], all = '', n;
+    while ((n = tw.nextNode())) { nodes.push([n, all.length]); all += n.nodeValue; }
+    var m = all.match(URL_IN_RE);
+    if (!m) return null;
+    var u = m[0].replace(/[.,)]+$/, '');
+    if (!(u === url || /blog\.naver\.com/.test(u) || (url && u.indexOf(url.replace(/^https?:\/\/(m\.)?/, '')) >= 0))) return null;
+    var s0 = m.index, e0 = m.index + u.length, r = d.createRange(), ss = false, se = false;
+    for (var i = 0; i < nodes.length; i++) {
+      var nd = nodes[i][0], st = nodes[i][1], en = st + nd.nodeValue.length;
+      if (!ss && s0 >= st && s0 <= en) { r.setStart(nd, s0 - st); ss = true; }
+      if (!se && e0 >= st && e0 <= en) { r.setEnd(nd, e0 - st); se = true; }
+    }
+    return ss && se ? r : null;
+  }
+  function urlTargets(d, url) {
     var comps = Array.prototype.slice.call(d.querySelectorAll('.se-content .se-component'));
+    var REL_START = /^함께읽으면좋은글입니다/;
     var ri = -1;
-    comps.forEach(function (c, i) { if (ri < 0 && textParas(c).some(function (p) { return REL_RE.test(nz(txt(p))); })) ri = i; });
-    if (ri < 0) return '';
-    var near = comps.slice(ri + 1, ri + 6);
-    if (!near.some(isCardComp)) return '';
-    var isUrl = function (p) { var t = nz(txt(p)).replace(/\u200B/g, ''); return /^https?:\/\/\S+$/.test(t) && (t === url || /blog\.naver\.com/.test(t)); };
-    var targets = [];
-    near.forEach(function (c) { if (!isCardComp(c)) textParas(c).forEach(function (p) { if (isUrl(p)) targets.push(p); }); });
-    if (!targets.length) return '';
+    comps.forEach(function (c, i) { if (ri < 0 && textParas(c).some(function (p) { return REL_START.test(nz(txt(p))); })) ri = i; });
+    if (ri < 0) return { ri: -1, list: [] };
+    var near = comps.slice(ri, ri + 7);
+    var card = near.slice(1).some(isCardComp);
+    var list = [];
+    near.forEach(function (c) { if (!isCardComp(c)) textParas(c).forEach(function (p) { if (urlRange(d, p, url)) list.push(p); }); });
+    return { ri: ri, card: card, list: list };
+  }
+  async function stripUrlText(d, url, log) {
+    var T = urlTargets(d, url);
+    if (T.ri < 0 || !T.list.length) return '';
+    if (!T.card) { log.push('주소 글자 있음, 카드 못 찾아 그대로 둠'); return ''; }  // 카드가 없으면 주소 글자가 유일한 링크라 남김
+    var gone = function (p) { return !p.isConnected || !urlRange(d, p, url); };
     var left = 0, how = [];
-    for (var i = 0; i < targets.length; i++) {
-      var p = targets[i], ok = false;
+    for (var i = 0; i < T.list.length; i++) {
+      var p = T.list[i], ok = false;
       var ways = [
-        ['beforeinput', function (ed) { var w = d.defaultView; var e = new w.InputEvent('beforeinput', { inputType: 'deleteContentBackward', bubbles: true, cancelable: true }); ed.dispatchEvent(e); }],
-        ['Backspace', function (ed) { key(ed, 'Backspace'); }],
-        ['delete', function () { d.execCommand('delete', false, null); }]
+        ['붙여넣기', function (ed) { pasteOnly(ed, ' ', ' '); }],
+        ['beforeinput', function (ed) { var w = d.defaultView; ed.dispatchEvent(new w.InputEvent('beforeinput', { inputType: 'deleteContentBackward', bubbles: true, cancelable: true })); }],
+        ['delete', function () { d.execCommand('delete', false, null); }],
+        ['Backspace', function (ed) { key(ed, 'Backspace'); }]
       ];
       for (var k = 0; k < ways.length && !ok; k++) {
-        if (!p.isConnected || !isUrl(p)) { ok = true; break; }
+        if (gone(p)) { ok = true; break; }
         try {
-          var ed = caretInto(p), r = d.createRange(); r.selectNodeContents(p);
+          var ed = caretInto(p), r = urlRange(d, p, url);
+          if (!r) { ok = true; break; }
           var sl = d.getSelection(); sl.removeAllRanges(); sl.addRange(r);
+          await sleep(200);  // 편집기가 선택(h~주소 끝)을 읽을 시간
           ways[k][1](ed);
-        } catch (e) {}
-        for (var w = 0; w < 4; w++) { await sleep(250); if (!p.isConnected || !isUrl(p)) { ok = true; how.push(ways[k][0]); break; } }
+        } catch (e) { log.push('주소 지우기 ' + ways[k][0] + ' 오류:' + e.message); }
+        for (var w = 0; w < 6; w++) { await sleep(250); if (gone(p)) break; }
+        if (gone(p)) { await sleep(1500); if (gone(p)) { ok = true; how.push(ways[k][0]); } }  // 되살아나면 다음 방식
       }
       if (!ok) left++;
     }
-    log.push('주소 글자 ' + targets.length + '줄 지우기: ' + (how.join(',') || '안 됨'));
-    return left ? '❌ 카드 뒤 주소 글자 ' + left + '줄 남음(손으로 지워 주세요)' : '✅ 카드 뒤 주소 글자 지움';
+    var again = urlTargets(d, url).list.length;
+    log.push('주소 글자 ' + T.list.length + '줄 지우기: ' + (how.join(',') || '안 됨') + ', 남은 줄 ' + again);
+    return again ? '❌ 카드 옆 주소 글자 ' + again + '줄 남음(파란 주소 h부터 끝까지 손으로 지워 주세요)' : '✅ 카드 옆 주소 글자 지움';
   }
   async function insertCard(d, url, log) {
     // v31: 네이버는 카드를 빈 줄 칸 자리에 바꿔 넣어 칸 개수가 그대로일 수 있음(12/11 진단: 카드가 생겼는데 '안 생김' → 주소 글자를 또 넣음) → 링크 카드 칸만 셈
@@ -2468,6 +2500,11 @@
       if (!repImg) { var ci = contentImgs(d); repImg = ci.filter(function (x) { return REP_RE.test(imgSrc(x)); })[0] || ci[0] || null; }
       if (repImg && !repImg.isConnected) repImg = contentImgs(d)[0] || null;
       res.rep = await setRep(d, repImg ? compOf(repImg) : null, log);
+      if ((post.card || post.relDone) && urlTargets(d, post.card ? post.card.url : '').list.length) {  // v35: 임시저장 직전 파란 주소 한 번 더
+        var su2 = '';
+        try { su2 = await stripUrlText(d, post.card ? post.card.url : '', log); } catch (e) { log.push('주소 재지우기 오류:' + e.message); }
+        if (su2) res.card = String(res.card || '✅ 관련 글 제목 카드').replace(/ · [✅❌] 카드 (뒤|옆) 주소 글자[^·]*/, '') + ' · ' + su2;
+      }
       var imgLine = [res.up, res.order, res.rep, res.card, hlDiag(d, post), imgDiag(d, repImg)].filter(Boolean).join(' · ');
       var imgAllOk = !/❌/.test(imgLine);
       try { localStorage.setItem('msPasteLast', new Date().toLocaleString() + ' ' + post.folder + ': ' + imgLine); } catch (e) {}
