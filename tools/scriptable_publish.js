@@ -1,4 +1,6 @@
-// 민솜 무인 예약 발행 — Scriptable v1 (2026-12-13)
+// 민솜 무인 예약 발행 — Scriptable v2 (2026-12-13)
+// v2: 입력 'seoul 1'처럼 숫자를 붙이면 그 편수만 발행(시험용). 입력 'check seoul'은 로그인만 확인해 풀려 있을 때만 알림(밤 10시 자동화용).
+//     알림에 실행 방식(앱/백그라운드)·화면 잠김 여부를 함께 적어 잠금 상태 시험 결과를 알 수 있게 함.
 // 하는 일: data/publish_queue.tsv 대기열에서 안 올린 글을 한 편씩
 //   글쓰기 화면 열기 → tools/naver_paste.js(무인 모드) 실행 → 결과 확인 → 다음 글 … → 끝나면 휴대폰 알림.
 // 설치(휴대폰만): Scriptable 앱 → 오른쪽 위 + → 아래 한 줄만 붙여넣고, 위 제목을 눌러 이름을 '민솜 발행'으로.
@@ -41,12 +43,13 @@ function line(r, i) {
   return (i + 1) + '. ' + icon + ' ' + (r.title || '') + (r.title ? ' — ' : '') + (r.msg || '') + (r.step ? ' [' + r.step + ']' : '');
 }
 
-async function publish(blog) {
+async function publish(blog, limit) {
   const b = BLOGS[blog] || BLOGS.seoul;
   const wv = new WebView();
   if (config.runsInApp) wv.present(true);  // 앱에서 돌면 진행 화면을 보여 줌(닫아도 계속 돎)
   const results = [];
-  for (let n = 0; n < MAX_POSTS; n++) {
+  const max = limit > 0 ? limit : MAX_POSTS;
+  for (let n = 0; n < max; n++) {
     const t0 = Date.now();
     const req = new Request(writeUrl(b.id) + '&msn=' + t0);
     req.headers = { 'User-Agent': UA };
@@ -78,7 +81,7 @@ async function publish(blog) {
   }
   const ok = results.filter(r => r.status === 'ok').length;
   const bad = results.filter(r => r.status === 'fail' || r.status === 'login');
-  const head = b.name + ' 예약 발행 ' + ok + '편 완료' + (bad.length ? ' · 멈춤 1건' : '');
+  const head = b.name + ' 예약 발행 ' + ok + '편 완료' + (bad.length ? ' · 멈춤 1건' : '') + ' (' + (config.runsInApp ? '앱' : '백그라운드') + ')';
   const text = new Date().toLocaleString() + ' ' + head + '\n' + results.map(line).join('\n') +
     (bad.length ? '\n\n진단:\n' + bad.map(r => (r.diag || '') + (r.skipped ? '\n건너뜀: ' + r.skipped.join(' / ') : '')).join('\n') : '') +
     results.filter(r => r.skipped && r.skipped.length).map(r => '\n건너뜀: ' + r.skipped.join(' / ')).join('');
@@ -88,6 +91,24 @@ async function publish(blog) {
   nt.body = results.map(line).join('\n').slice(0, 900);
   await nt.schedule();
   return text;
+}
+
+async function check(blog) {
+  const b = BLOGS[blog] || BLOGS.seoul;
+  const wv = new WebView();
+  const req = new Request(writeUrl(b.id) + '&msn=' + Date.now());
+  req.headers = { 'User-Agent': UA };
+  let href = '', why = '';
+  try { await wv.loadRequest(req); await sleep(2500); href = await ev(wv, 'location.href'); } catch (e) { why = String(e); }
+  const out = /nid\.naver\.com/.test(href) ? 'login' : why ? 'error' : 'ok';
+  fm.writeString(fm.joinPath(fm.documentsDirectory(), 'ms_login_check.txt'), new Date().toLocaleString() + ' ' + b.name + ' 로그인 ' + out + ' ' + why);
+  if (out !== 'ok') {
+    const nt = new Notification();
+    nt.title = out === 'login' ? '🔑 ' + b.name + ' 네이버 로그인이 풀렸습니다' : '⚠️ ' + b.name + ' 로그인 확인 실패';
+    nt.body = out === 'login' ? '자기 전에 Scriptable → 민솜 발행 → 네이버 로그인 (' + b.name + ')' : why.slice(0, 200);
+    await nt.schedule();
+  }
+  return b.name + ' 로그인 ' + out;
 }
 
 async function showLast() {
@@ -101,8 +122,10 @@ async function showLast() {
 }
 
 const param = String(args.shortcutParameter || (args.queryParameters && args.queryParameters.mode) || '').trim().toLowerCase();
+const pm = param.match(/^(check\s+)?(seoul|minsom)(?:[\s:,]+(\d+))?$/);
 let out = '';
-if (BLOGS[param]) out = await publish(param);
+if (pm && pm[1]) out = await check(pm[2]);
+else if (pm) out = await publish(pm[2], +(pm[3] || 0));
 else if (param === 'login') await login('seoul');
 else {
   const a = new Alert();
