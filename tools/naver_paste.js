@@ -38,6 +38,14 @@
  * v16: 형광펜 번짐이 v15에도 그대로 → 대표 사진에서 나눠 붙이기를 끔(본문 통째, 네이버가 사진을 다시 올리면 그 사진을 대표로).
  *      관련 글은 '함께 읽으면' 줄까지 → 카드 → 유의사항, 나누는 곳 끝에 빈칸(\u00A0). 카테고리는 리액트 처리기 직접 호출 추가. 목록에 '지난 진단 복사'.
  * v17: 카테고리 아래 칸을 칸 전체 글자로 찾기, 링크 창 '확인' 단추를 창 전체에서 찾아 누르기(12/10 진단).
+ * v39: 12/13 민국 — "링크·대표 사진 실수 꼭 막아 줘 + 시간 줄여 줘"
+ *      ① 발행 전 관문(guard): 카드가 '함께 읽으면' 바로 아래 있는지·파란 주소 글자 0개·대표 사진이 정한 그 사진인지(네이버 주소+대표 표시)·사진 장수.
+ *         어긋나면 고치기 2번(카드 다시 넣기·주소 지우기·대표 다시 누르기) → 그래도 ❌면 자동 발행 안 함(임시저장만, 무인 모드는 그 글 건너뛰고 다음 글).
+ *      ② 대표 '이미 지정' 착각 원인: isRep이 'represent…button'처럼 class 안의 'on' 글자에도 걸려 늘 '이미 대표' → 클릭 안 함.
+ *         네이버는 첫 사진을 기본 대표로 두므로 00.jpg가 첫 사진일 때만 우연히 맞았음. class를 낱말 단위로 봄.
+ *      ③ 시간: 제목 준비 반응 없을 때 0.5초 대기 없앰(최대 6초), 대표 사진 네이버 대기 8초→1초(네이버는 깃허브 사진을 스스로 안 올림),
+ *         발행 전 두 번째 임시저장 뺌(3초, 메뉴 닫고 다시 열어 값 확인은 그대로), 발행 카운트다운 3초→1초(무인 0초),
+ *         발행 뒤 새 글쓰기 최소 12.5초→3초, 다음 목록 2.5초→1초, 사진 뒤 1.5초→0.8초. 단계별 걸린 초를 진단에 남김(⏱).
  * v38: 12/13 민국 진단(261213-suwon-gtxc-exit) — ① 대표 사진(00.jpg)이 4번 소제목(가운데)에 있던 첫 글: 교체 중 그 칸에 사진이 잠깐 없자
  *      '몇 번째 사진'이 다음 사진(05)으로 밀려 '교체 끝'으로 착각 → 4번 사진 빠짐·대표 안 됨. 이제 순번 대신 그 사진 칸 자체를 따라가고, 사진 수가 줄면 ❌로 알림.
  *      ② 링크 카드가 안 생기면 주소 글자를 넣지 않음(편집기가 지우기를 매번 되돌려 남던 원인 차단). 카드는 손으로, 주소는 결과 화면에 표시.
@@ -84,7 +92,7 @@
   var API = 'https://api.github.com/repos/' + REPO + '/contents/?ref=main';
   var LIST_MAX = 12;  // 안 올린 글을 이만큼 보여 줌(v32: 하루 5편씩이라 8 → 12)
   var SCAN_MAX = 20;  // v29: 발행한 글이 섞여도 안 올린 글 8개가 차도록 최근 폴더를 더 훑음
-  var VER = 'v38';
+  var VER = 'v39';
   var REP_UPLOAD = false;  // B안 스위치(나눠 붙이기 + 앞부분 끝 줄바꿈 없는 빈칸). 기본은 끔
   var REP_REPLACE = true;  // v18 A안: 통째 붙인 뒤 첫 사진 칸 선택 → 위 도구줄 '교체' → 파일칸에 00.jpg → 그 자리에서 네이버 사진 → '대표'. 형광펜에 손대지 않음
   var REP_UPLOAD_NOTE = '';  // v16: 끔. 대표 사진에서 본문을 나눠 붙이면 커서가 형광펜을 이어받아 번짐(12/9·12/10 위례) → 통째 붙여넣고, 네이버가 사진을 스스로 다시 올린 뒤 대표 지정
@@ -632,8 +640,8 @@
       for (var m = 0; m < preps.length; m++) {
         var s0 = snap();
         var reacted = preps[m][1](cs[i]);
+        if (!reacted) { if (i === 0) log.push('제목 ' + preps[m][0] + ' 반응 없음'); continue; }  // v39: 반응 없으면 기다리지 않음
         await sleep(500);
-        if (!reacted) { if (i === 0) log.push('제목 ' + preps[m][0] + ' 반응 없음'); continue; }
         pasteOnly(cs[i], '', title);
         for (var k = 0; k < 4 && !ok(); k++) await sleep(300);
         if (ok()) { lastGood = cs[i]; return preps[m][0] + '(' + describe(cs[i]) + ')'; }
@@ -1343,12 +1351,19 @@
     return { how: how, img: got, added: contentImgs(d).length > n0 };
   }
   // 대표 버튼: 사진을 고른 뒤 '대표' 글자·aria·rep 이름의 단추를 찾습니다(이미 대표면 누르지 않음: 눌러서 꺼지는 것 방지)
-  function isRep(comp) {
-    if (!comp) return false;
-    if (/is-rep|is-represent|rep-on/i.test(String(comp.className))) return true;
-    if (comp.querySelector('.se-set-rep-image-button.se-is-selected')) return true;
-    return !!comp.querySelector('[class*="is-rep"], [class*="represent"][class*="on"], [class*="rep"][class*="selected"], [class*="rep"][aria-pressed="true"], [class*="rep"][class*="active"]');
+  // v39: class를 낱말 단위로 봄. 예전 '[class*="represent"][class*="on"]'은 'button'의 on에도 걸려 늘 '이미 대표' → 클릭 안 함(12/13 수원역)
+  function clsToks(el) { var c = el && el.className; c = c && c.baseVal != null ? c.baseVal : String(c || ''); return c.split(/\s+/).filter(Boolean); }
+  function onTok(el) {
+    if (!el) return false;
+    if (clsToks(el).some(function (x) { return /^(se-is-selected|is-selected|selected|se-is-on|is-on|on|active|is-active|se-is-active|checked|is-checked)$/i.test(x); })) return true;
+    return ['aria-pressed', 'aria-checked', 'aria-selected'].some(function (a) { return el.getAttribute && el.getAttribute(a) === 'true'; });
   }
+  function isRep(comp) {
+    if (!comp || !comp.querySelectorAll) return false;
+    if (clsToks(comp).some(function (x) { return /^(se-is-rep|is-rep|is-represent|rep-on|se-rep-on)$/i.test(x); })) return true;
+    return repButtons(comp).some(onTok);
+  }
+  function repBtnDiag(comp) { var b = comp && comp.querySelectorAll ? repButtons(comp)[0] : null; return b ? brief(b) : '대표 단추 없음'; }
   function repButtons(root) {
     var out = [];
     root.querySelectorAll('button, a, [role="button"], label, span, i').forEach(function (b) {
@@ -1497,6 +1512,87 @@
     var again = urlTargets(d, url).list.length;
     log.push('주소 글자 ' + T.list.length + '줄 지우기: ' + (how.join(',') || '안 됨') + ', 남은 줄 ' + again);
     return again ? '❌ 카드 옆 주소 글자 ' + again + '줄 남음(파란 주소 h부터 끝까지 손으로 지워 주세요)' : '✅ 카드 옆 주소 글자 지움';
+  }
+  // ---------- v39: 발행 전 관문 ----------
+  function realImgs(d) { return contentImgs(d).filter(function (x) { return !x.closest('[class*="oglink"]'); }); }
+  function relInfo(d) {
+    var comps = Array.prototype.slice.call(d.querySelectorAll('.se-content .se-component')), ri = -1, rp = null;
+    comps.forEach(function (c, i) { if (ri >= 0) return; textParas(c).forEach(function (p) { if (!rp && /^함께읽으면좋은글입니다/.test(nz(txt(p)))) rp = p; }); if (rp) ri = i; });
+    if (ri < 0) return { ri: -1 };
+    var cardAt = -1;
+    for (var j = ri + 1; j < comps.length && j <= ri + 3; j++) { if (isCardComp(comps[j])) { cardAt = j; break; } if (nz(txt(comps[j])) && !/se-text/.test(String(comps[j].className))) break; if (nz(txt(comps[j])).length > 2) break; }
+    var anyCard = comps.filter(isCardComp).length;
+    return { ri: ri, p: rp, comps: comps, card: cardAt >= 0 ? comps[cardAt] : null, anyCard: anyCard };
+  }
+  function cardUrlOk(card, url) {
+    if (!card || !url) return true;
+    var no = (url.match(/(\d{9,})/) || [])[1];
+    var hs = Array.prototype.map.call(card.querySelectorAll('a[href]'), function (a) { return a.getAttribute('href') || ''; }).join(' ') + ' ' + (card.getAttribute('data-url') || '') + ' ' + txt(card);
+    return !no || hs.indexOf(no) >= 0 || !/\d{9,}/.test(hs);  // 카드 안에 글 번호가 보이면 같은지 확인, 안 보이면 통과
+  }
+  async function caretAtEnd(d, p) {
+    var ed = caretInto(p);
+    try {  // 편집기가 커서를 알아듣도록 문장 끝을 실제로 누른 것처럼
+      var r = d.createRange(); r.selectNodeContents(p); var rs = r.getClientRects(), z = rs[rs.length - 1];
+      if (z) { var w = d.defaultView, x = z.right - 1, y = z.top + z.height / 2, t = d.elementFromPoint(x, y) || p;
+        ['pointerdown', 'mousedown', 'pointerup', 'mouseup', 'click'].forEach(function (ty) { try { var E = /^pointer/.test(ty) && w.PointerEvent ? w.PointerEvent : w.MouseEvent; t.dispatchEvent(new E(ty, { bubbles: true, cancelable: true, view: w, clientX: x, clientY: y, button: 0, buttons: /down/.test(ty) ? 1 : 0, isPrimary: true })); } catch (e) {} }); }
+    } catch (e) {}
+    await sleep(150);
+    caretInto(p); key(ed, 'End');
+    await sleep(150);
+    return ed;
+  }
+  async function guard(d, post, repImg, log) {
+    var out = [], ok = true, rep = repImg;
+    // ① 링크 카드
+    if (post.card) {
+      var url = post.card.url, st = null, fixed = [];
+      for (var a = 0; a < 3; a++) {
+        st = relInfo(d);
+        if (st.ri < 0) break;
+        var urls = urlTargets(d, url).list.length;
+        if (st.card && !urls && cardUrlOk(st.card, url)) break;
+        if (a === 2) break;
+        if (urls) { try { await stripUrlText(d, url, log); fixed.push('주소 지움 시도'); } catch (e) {} continue; }
+        if (!st.card && st.anyCard === 0) {  // 카드가 아예 없을 때만 다시 넣음(엉뚱한 곳에 생긴 카드가 있으면 또 넣지 않음)
+          say('⏳ 링크 카드 다시 넣는 중… (' + (a + 1) + '/2)');
+          await caretAtEnd(d, st.p);
+          var h = ''; try { h = await insertCard(d, url, log); } catch (e) { log.push('카드 재시도 오류:' + e.message); }
+          fixed.push('카드 다시 넣기 ' + (h ? '됨' : '안 됨'));
+          for (var w = 0; w < 10 && !relInfo(d).card; w++) await sleep(300);
+          continue;
+        }
+        break;
+      }
+      st = relInfo(d);
+      var left = urlTargets(d, url).list.length;
+      if (st.ri < 0) { ok = false; out.push('❌ 링크: \'함께 읽으면\' 줄 없음'); }
+      else if (!st.card) { ok = false; out.push('❌ 링크 카드 없음' + (st.anyCard ? '(다른 자리에 카드 ' + st.anyCard + '개 — 위치 확인)' : '') + ' → 링크 단추에 손으로: ' + url); }
+      else if (!cardUrlOk(st.card, url)) { ok = false; out.push('❌ 링크 카드가 다른 글을 가리킴 → ' + url); }
+      else if (left) { ok = false; out.push('❌ 파란 주소 글자 ' + left + '줄 남음(h부터 끝까지 손으로 지움)'); }
+      else out.push('✅ 검사: 링크 카드 자리·주소 글자 0');
+      if (fixed.length) log.push('관문 링크: ' + fixed.join(','));
+    }
+    // ② 사진 장수
+    var n = realImgs(d).length;
+    if (post.imgs && n < post.imgs) { ok = false; out.push('❌ 사진 ' + post.imgs + '장 중 ' + n + '장'); }
+    // ③ 대표 사진: 정한 그 사진(00.jpg 자리)인지 · 네이버 주소인지 · 대표 표시가 실제로 켜졌는지
+    if (post.repIdx >= 0) {
+      if (rep && !rep.isConnected) rep = null;
+      if (!rep && n >= post.imgs) rep = realImgs(d)[post.repIdx] || null;
+      var comp = rep ? compOf(rep) : null;
+      if (!comp) { ok = false; out.push('❌ 대표 사진 칸 못 찾음(' + (post.repIdx + 1) + '번째 사진)'); }
+      else if (hostOf(imgSrc(rep)) !== '네이버') { ok = false; out.push('❌ 대표 사진이 아직 ' + hostOf(imgSrc(rep)) + ' 주소(' + (post.repIdx + 1) + '번째)'); }
+      else {
+        // 누른 뒤 표시는 바뀌었는데 '대표'로 읽히지 않으면 다시 누르지 않음(두 번 누르면 꺼짐) → ❌로 멈춰 손으로 확인
+        for (var t = 0; t < 2 && !isRep(comp); t++) { var r2 = await setRep(d, comp, log); log.push('관문 대표 ' + (t + 1) + ': ' + r2); await sleep(300); if (/표시 변화/.test(r2)) break; }
+        var others = realImgs(d).filter(function (x) { var c = compOf(x); return c !== comp && isRep(c); }).length;
+        if (!isRep(comp)) { ok = false; out.push('❌ 대표 표시 확인 안 됨(' + (post.repIdx + 1) + '번째 사진, 단추: ' + repBtnDiag(comp) + ')'); }
+        else if (others) { ok = false; out.push('❌ 대표 표시가 다른 사진에도 ' + others + '개'); }
+        else out.push('✅ 검사: 대표 = ' + (post.repIdx + 1) + '번째 사진(네이버 주소)');
+      }
+    }
+    return { ok: ok, lines: out, rep: rep };
   }
   async function insertCard(d, url, log) {
     // v31: 네이버는 카드를 빈 줄 칸 자리에 바꿔 넣어 칸 개수가 그대로일 수 있음(12/11 진단: 카드가 생겼는데 '안 생김' → 주소 글자를 또 넣음) → 링크 카드 칸만 셈
@@ -2244,12 +2340,9 @@
     lines = lines.concat(await applyAll(opt, post));
     var j = await fixUntilOk(opt, post, '맞춘 직후');
     if (j.some(function (x) { return /❌/.test(x); })) return { ok: false, lines: lines.concat(j) };
-    // 임시저장 한 번 더(메뉴를 닫아야 저장 단추가 눌림)
-    show('<div>⏳ 임시저장 한 번 더…</div>');
-    await sleep(300);
+    // v39: 두 번째 임시저장은 뺌(본문은 메뉴 열기 전에 저장 확인됨, 매번 '변화 없음'으로 3초만 씀). 닫았다 다시 열어 실제 값 확인은 그대로
     var closed = await closePanel();
-    var sv = closed ? await saveOnce() : '⚠️ 메뉴가 안 닫혀 임시저장 건너뜀';
-    lines.push(sv); pd(sv);
+    pd(closed ? '메뉴 닫음(값 확인용)' : '⚠️ 메뉴가 안 닫힘');
     // 메뉴 다시 열어 실제 값 확인
     show('<div>⏳ 발행 메뉴 다시 열어 값 확인 중…</div>');
     if (!findPanel() && !(await openPanelOrAsk(show))) return { ok: false, lines: lines.concat(['❌ 발행 메뉴가 다시 안 열림']) };
@@ -2262,7 +2355,7 @@
     pd('발행 단추: ' + brief2(fb));
     // 5초 기다림(멈추기 가능)
     var stop = false;
-    for (var sec = 3; sec > 0 && !stop; sec--) {  // v28: 5초 → 3초
+    for (var sec = autoMode() ? 0 : 1; sec > 0 && !stop; sec--) {  // v28: 5초 → 3초, v39: 1초(무인 0초, 바로 앞 값 재확인은 그대로)
       show('<div>🚀 ' + sec + '초 뒤 ' + (opt.when ? '예약 발행' : '<b>지금 바로</b> 발행') + '합니다</div><div style="font-weight:400;font-size:3.3vw;margin-top:1vw">' + j.join('<br>') + '</div>' +
         '<button id="ms-stop" style="font:700 4.2vw sans-serif;padding:2.5vw 6vw;margin-top:2vw;border:0.5vw solid #c00;border-radius:1.5vw;background:#fff0f0;color:#c00;">멈추기</button>');
       var sb = document.getElementById('ms-stop'); if (sb) sb.onclick = function () { stop = true; };
@@ -2473,6 +2566,8 @@
     opt = opt || {};
     var step = '편집기 찾기';
     var log = [];
+    var T0 = Date.now(), tLast = T0, times = [];
+    var tick = function (lb) { var n = Date.now(); times.push(lb + ' ' + ((n - tLast) / 1000).toFixed(1)); tLast = n; };  // v39: 단계별 걸린 초
     try {
       say('⏳ 편집기 찾는 중…');
       var d = null;
@@ -2507,7 +2602,8 @@
         step = '본문 넣기'; say('⏳ 본문·사진 ' + post.imgs + '장 넣는 중…');
         how2 = await putBody(d, post, log);
       }
-      step = '사진 올라가기 기다림'; say('⏳ 사진 올라가기 기다리는 중…'); await waitImages(d); await sleep(1500);
+      tick('제목·본문');
+      step = '사진 올라가기 기다림'; say('⏳ 사진 올라가기 기다리는 중…'); await waitImages(d); await sleep(800);
       if (!how1) { step = '제목 넣기'; say('⏳ 제목 넣는 중…'); how1 = await putTitle(d, post.title, log); }
       if (!bodyHas(d, post.plain, { t: 0, c: 0 })) throw new Error('제목을 넣는 사이 본문이 사라졌습니다');
       if (post.card || post.relDone) {  // v32: 카드 옆 주소 글자 지우기
@@ -2521,7 +2617,7 @@
       var repImg = res.img;
       if (!repImg && post.repIdx >= 0) {
         // v16: 통째 붙인 사진은 네이버가 스스로 다시 올림 → 대표 사진(몇 번째)이 네이버 주소가 될 때까지 기다림(v18: A안이 있으면 8초만)
-        var rwMax = REP_REPLACE && post.rep ? 16 : 120;
+        var rwMax = REP_REPLACE && post.rep ? 2 : 120;  // v39: 8초→1초(네이버는 깃허브 사진을 스스로 다시 올리지 않음, 교체가 본 작업)
         for (var rw = 0; rw < rwMax; rw++) {
           repImg = contentImgs(d).filter(function (x) { return !x.closest('[class*="oglink"]'); })[post.repIdx] || null;
           if (repImg && hostOf(imgSrc(repImg)) === '네이버') break;
@@ -2544,16 +2640,20 @@
         if (!res.up) res.up = repImg && hostOf(imgSrc(repImg)) === '네이버' ? '✅ 대표 사진 네이버 주소' : '❌ 대표 사진 아직 ' + (repImg ? hostOf(imgSrc(repImg)) : '없음') + ' → 대표는 손으로';
       }
       if (!repImg) { var ci = contentImgs(d); repImg = ci.filter(function (x) { return REP_RE.test(imgSrc(x)); })[0] || ci[0] || null; }
-      if (repImg && !repImg.isConnected) repImg = contentImgs(d)[0] || null;
+      // v39: 사라졌으면 첫 사진으로 바꾸지 않음(대표가 가운데 있는 글에서 엉뚱한 사진이 대표가 됨). 사진 수가 그대로일 때만 같은 순번
+      if (repImg && !repImg.isConnected) repImg = (post.repIdx >= 0 && realImgs(d).length >= post.imgs) ? realImgs(d)[post.repIdx] || null : null;
       res.rep = await setRep(d, repImg ? compOf(repImg) : null, log);
+      tick('대표 사진');
       var nNow = contentImgs(d).filter(function (x) { return !x.closest('[class*="oglink"]'); }).length;  // v38: 사진이 빠졌으면 알림
       if (post.imgs && nNow < post.imgs) res.order = '❌ 사진 ' + post.imgs + '장 중 ' + nNow + '장만 있음(빠진 사진 손으로 넣어 주세요' + (post.repIdx > 0 ? ', ' + (post.repIdx + 1) + '번째 대표 사진 자리 먼저' : '') + ')';
-      if ((post.card || post.relDone) && urlTargets(d, post.card ? post.card.url : '').list.length) {  // v35: 임시저장 직전 파란 주소 한 번 더
-        var su2 = '';
-        try { su2 = await stripUrlText(d, post.card ? post.card.url : '', log); } catch (e) { log.push('주소 재지우기 오류:' + e.message); }
-        if (su2) res.card = String(res.card || '✅ 관련 글 제목 카드').replace(/ · [✅❌] 카드 (뒤|옆) 주소 글자[^·]*/, '') + ' · ' + su2;
-      }
-      var imgLine = [res.up, res.order, res.rep, res.card, hlDiag(d, post), imgDiag(d, repImg)].filter(Boolean).join(' · ');
+      // v39: 발행 전 관문 — 카드·주소 글자·대표 사진·사진 장수를 다시 보고 2번까지 고침. 남은 ❌가 있으면 자동 발행 안 함
+      step = '발행 전 검사'; say('⏳ 발행 전 검사(링크 카드·대표 사진) 중…');
+      var G = { ok: true, lines: [] };
+      try { G = await guard(d, post, repImg, log); } catch (e) { G = { ok: false, lines: ['❌ 발행 전 검사 오류: ' + e.message] }; }
+      if (G.rep) repImg = G.rep;
+      res.guard = G.lines.join(' · ');
+      tick('검사');
+      var imgLine = [res.up, res.order, res.rep, res.card, res.guard, hlDiag(d, post), imgDiag(d, repImg)].filter(Boolean).join(' · ');
       var imgAllOk = !/❌/.test(imgLine);
       try { localStorage.setItem('msPasteLast', new Date().toLocaleString() + ' ' + post.folder + ': ' + imgLine); } catch (e) {}
       step = '임시저장'; say('⏳ 임시저장 중…');
@@ -2569,6 +2669,7 @@
           saved = (c0 != null && c1 != null && c1 > c0) || (s1 && s1 !== s0) || savedToast();
         }
       }
+      tick('임시저장');
       var nImg = d.querySelectorAll('.se-content img').length;
       var info = post.title + '<br>사진 ' + nImg + '/' + post.imgs + '장 · 제목 ' + how1 + ' · 본문 ' + how2 + ' · 저장수 ' + c0 + '→' + saveCount() +
         '<br><span style="color:' + (imgAllOk ? '#888' : '#c00') + ';font-size:3vw">' + imgLine + '</span>';
@@ -2599,7 +2700,7 @@
         step = '발행 메뉴 준비'; lowBox(true);
         for (var sw0 = 0; sw0 < 15; sw0++) { if (!allDocs().some(function (x) { return /저장\s*중/.test(txt(x.body).slice(0, 3000)); })) break; await sleep(200); }
         var extra = [opt.relUrl ? (post.relDone ? (post.rep && post.rep.card ? '' : '관련 글 주소 넣음') : '❌ \'함께 읽으면\' 줄 없어 링크 못 넣음') : '', post.tagsStripped ? '본문 끝 태그 뺌' : ''].filter(Boolean);
-        var diagTxt = function () { return VER + ' ' + post.folder + '\n' + pubDiag.join('\n') + '\n' + log.join(' / '); };
+        var diagTxt = function () { return VER + ' ' + post.folder + '\n⏱ ' + times.join(' · ') + ' · 합계 ' + ((Date.now() - T0) / 1000).toFixed(0) + '초\n' + pubDiag.join('\n') + '\n' + log.join(' / '); };
         var foot = function () {
           return '<div style="font-weight:400;font-size:3vw;color:#888;margin-top:1vw">' + extra.concat([info]).join(' · ') + '</div>' +
             '<button id="ms-diag" style="font:700 3.6vw sans-serif;padding:2vw 3vw;margin-top:2vw;margin-right:2vw;border:0.4vw solid #111;border-radius:1.5vw;background:#fff;">진단 복사</button>' +
@@ -2611,7 +2712,17 @@
           cp('ms-diag', diagTxt); cp('ms-tags', function () { return post.tags.map(function (t) { return '#' + t; }).join(' '); });
           try { localStorage.setItem('msPubDiag', diagTxt()); } catch (e) {}
         };
+        if (opt.auto && !G.ok) {  // v39: 관문 ❌ = 자동 발행 안 함(임시저장은 됨)
+          var gmsg = G.lines.filter(function (x) { return /❌/.test(x); });
+          if (autoMode()) { queueSkip(post.folder, gmsg.join(' / ')); autoResult({ status: 'skip', folder: post.folder, title: post.title, step: '발행 전 검사', msg: '임시저장만 함 · ' + gmsg.join(' / '), diag: diagTxt() }); }
+          show('<div style="color:#c00">⛔ 발행 전 검사에 걸려 자동 발행 안 함 (임시저장은 됨)</div>' +
+            '<div style="font-weight:400;font-size:3.3vw;margin-top:1.5vw">' + gmsg.map(function (x) { return String(x).replace(/</g, '&lt;'); }).join('<br>') +
+            '<br>❌ 칸만 손으로 고치고 초록 <b>발행</b>을 직접 눌러 주세요.</div>');
+          if (QUEUE_LOOP) { await sleep(1500); start(true); }  // 사파리 대기열: 이 글은 건너뛰고 다음 글
+          return;
+        }
         if (opt.auto) {
+          tick('발행 전');
           var ap = await autoPublish(opt, post, show, d);
           if (!ap.ok && autoMode()) { autoResult({ status: 'fail', folder: post.folder, title: post.title, step: '자동 발행', msg: ap.lines.join(' / '), diag: diagTxt() }); QUEUE_LOOP = false; }
           if (!ap.ok) {
@@ -2622,7 +2733,8 @@
           published = ap.lines.filter(function (x) { return /✅ 발행됨/.test(x); })[0] || '✅ 발행됨';
           info += ' · ' + published;
           lowBox(false);
-          if (autoMode()) autoResult({ status: 'ok', folder: post.folder, title: post.title, msg: published });
+          tick('발행');
+          if (autoMode()) autoResult({ status: 'ok', folder: post.folder, title: post.title, msg: published + ' · ⏱ ' + ((Date.now() - T0) / 1000).toFixed(0) + '초' });
           if (AUTO) { say('✅ 무인 발행: ' + post.title.replace(/</g, '&lt;') + '<br>' + published); return; }  // Scriptable이 다음 글을 새 화면으로 엶
         } else {
         var pr = await publishPrep(opt, post, show);
@@ -2668,7 +2780,7 @@
           await sleep(500);
           if (await cancelDraftAsync(popShow)) { gone = true; await sleep(1000); continue; }
           var nd = editorDoc();
-          if (pz > 24 && nd && nd !== d && !titleOk(nd, post.title) && !findDraftPopup()) break;  // 새 화면이 떴고 창이 없으면 끝
+          if (pz > 6 && nd && nd !== d && !titleOk(nd, post.title) && !findDraftPopup()) break;  // v39: 최소 12.5초→3초(창은 watchDraftPopup이 60초 동안 계속 잡음)  // 새 화면이 떴고 창이 없으면 끝
         }
         var nd2 = editorDoc();
         log.push('끝 경로=' + (fr ? 'iframe새로열기' : '점3개') + ' 새화면=' + (nd2 ? (nd2 === d ? '옛화면' : '새화면') : '없음'));
@@ -2678,7 +2790,7 @@
           say('✅ 새 글쓰기 준비 완료' + (gone ? ' (작성 중인 글 창 취소함)' : '') + (popLog ? '<div style="font-weight:400;font-size:3vw;color:' + (/❌/.test(popLog) ? '#c00' : '#888') + '">작성 중 창: ' + popLog + '</div>' : '') +
             '<div style="font-weight:400;font-size:3.2vw;margin-top:1.5vw;color:' + (imgAllOk ? '#888' : '#c00') + '">' + imgLine +
             (imgAllOk ? '' : '<br>이 화면을 캡처해서 보내 주세요. (' + VER + ')<br><span style="color:#888">' + log.join(' / ') + '</span>') + '</div>' + closeBtn()); bindClose();
-          if ((ownFrame() || QUEUE_LOOP) && published) { await sleep(2500); start(true); return; }  // v26: 글쓰기 칸이면 바로 다음 글 목록
+          if ((ownFrame() || QUEUE_LOOP) && published) { await sleep(1000); start(true); return; }  // v39: 2.5초→1초  // v26: 글쓰기 칸이면 바로 다음 글 목록
           if (imgAllOk && !/❌/.test(popLog)) setTimeout(function () { try { if (!findDraftPopup()) ui().remove(); } catch (e) {} }, 4000);
           return;
         }
@@ -2771,6 +2883,9 @@
       }).filter(function (q) { return q.folder; });
   }
   function whenMs(w) { return new Date(w.y, w.mo - 1, w.d, w.h, w.m).getTime(); }
+  // v39: 발행 전 검사에 걸린 글은 3일 동안 대기열에서 건너뜀(같은 글에서 계속 멈추지 않게, 손으로 고쳐 발행하면 '발행함'으로 빠짐)
+  function skipMap() { try { return JSON.parse(localStorage.getItem('msQueueSkip') || '{}') || {}; } catch (e) { return {}; } }
+  function queueSkip(folder, why) { try { var m = skipMap(); m[folder] = { t: Date.now(), why: why }; localStorage.setItem('msQueueSkip', JSON.stringify(m)); } catch (e) {} }
   async function queueTodo(seoul, posts) {
     var q = await loadQueue(), kind = seoul ? 'seoul' : 'minsom', out = { list: [], skipped: [] }, cand = [];
     for (var i = 0; i < q.length; i++) {
@@ -2784,6 +2899,8 @@
     pubHits = null; pubMatch(posts.concat(cand.map(function (c) { return c.p; }).filter(function (p) { return posts.indexOf(p) < 0; })));
     cand.forEach(function (c) {
       if (pubState(c.p).on) return;
+      var sk = skipMap()[c.it.folder];
+      if (sk && Date.now() - sk.t < 3 * 86400000) { out.skipped.push(c.it.folder + ' 검사 걸림(임시저장됨, 손으로 발행)'); return; }
       if (!c.it.when) { out.skipped.push(c.it.folder + ' 예약 시각 형식 오류(' + c.it.raw + ')'); return; }
       if (whenMs(c.it.when) < Date.now() + 15 * 60000) { out.skipped.push(c.it.folder + ' 예약 시각 지남(' + c.it.raw + ')'); return; }
       out.list.push(c);

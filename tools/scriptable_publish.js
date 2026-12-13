@@ -43,7 +43,7 @@ async function login(blog) {
 }
 
 function line(r, i) {
-  const icon = r.status === 'ok' ? '✅' : r.status === 'empty' ? '🏁' : r.status === 'login' ? '🔑' : '❌';
+  const icon = r.status === 'ok' ? '✅' : r.status === 'empty' ? '🏁' : r.status === 'login' ? '🔑' : r.status === 'skip' ? '⛔' : '❌';
   return (i + 1) + '. ' + icon + ' ' + (r.title || '') + (r.title ? ' — ' : '') + (r.msg || '') + (r.step ? ' [' + r.step + ']' : '');
 }
 
@@ -59,7 +59,7 @@ async function publish(blog, limit, quiet) {
     const req = new Request(writeUrl(b.id) + '&msn=' + t0);
     req.headers = { 'User-Agent': UA };
     try { await wv.loadRequest(req); } catch (e) { results.push({ status: 'fail', msg: '글쓰기 화면 열기 실패 ' + e }); break; }
-    await sleep(2500);
+    await sleep(1500);  // v39(naver_paste): 2.5초→1.5초(편집기는 naver_paste가 최대 20초 기다림)
     let href = '';
     try { href = await ev(wv, 'location.href'); } catch (e) {}
     if (/nid\.naver\.com/.test(href)) { results.push({ status: 'login', msg: '네이버 로그인이 풀려 있음 → 메뉴에서 로그인' }); break; }
@@ -68,7 +68,7 @@ async function publish(blog, limit, quiet) {
       ".catch(function(e){window.__msAutoResult={status:'fail',step:'불러오기',msg:String(e),t:Date.now()}});'started'");
     let res = null, lastHref = href;
     while (Date.now() - t0 < PER_POST_MS) {
-      await sleep(4000);
+      await sleep(1500);  // v39: 결과 확인 4초→1.5초 간격
       let j = null;
       try {
         j = JSON.parse(await ev(wv, "(function(){var o=window.__msAutoResult||null;if(!o){try{o=JSON.parse(localStorage.getItem('msAutoLast')||'null')}catch(e){}}return JSON.stringify({o:o,href:location.href})})()"));
@@ -82,11 +82,12 @@ async function publish(blog, limit, quiet) {
     }
     if (!res) res = { status: 'fail', msg: '8분 안에 결과 없음', step: String(lastHref).replace(/^https:\/\/blog\.naver\.com/, '').slice(0, 60) };
     results.push(res);
+    if (res.status === 'skip') continue;  // v39: 발행 전 검사에 걸린 글은 임시저장만 하고 다음 글로
     if (res.status !== 'ok') break;  // 실패하면 멈춤(같은 글을 되풀이하지 않게). 'empty'(남은 글 없음)도 여기서 끝
   }
   const ok = results.filter(r => r.status === 'ok').length;
-  const bad = results.filter(r => r.status === 'fail' || r.status === 'login');
-  const head = b.name + ' 예약 발행 ' + ok + '편 완료' + (bad.length ? ' · 멈춤 1건' : '') + ' (' + (config.runsInApp ? '앱' : '백그라운드') + ')';
+  const bad = results.filter(r => r.status === 'fail' || r.status === 'login' || r.status === 'skip');
+  const head = b.name + ' 예약 발행 ' + ok + '편 완료' + (bad.length ? ' · 검사 걸림·멈춤 ' + bad.length + '건(임시저장됨)' : '') + ' (' + (config.runsInApp ? '앱' : '백그라운드') + ')';
   const text = new Date().toLocaleString() + ' ' + head + '\n' + results.map(line).join('\n') +
     (bad.length ? '\n\n진단:\n' + bad.map(r => (r.diag || '') + (r.skipped ? '\n건너뜀: ' + r.skipped.join(' / ') : '')).join('\n') : '') +
     results.filter(r => r.skipped && r.skipped.length).map(r => '\n건너뜀: ' + r.skipped.join(' / ')).join('');
