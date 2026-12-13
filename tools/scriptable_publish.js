@@ -131,6 +131,7 @@ async function futureLines(blog) {
     if (!l.trim() || /^#/.test(l) || /^폴더\t/.test(l)) return false;
     const c = l.split('\t'), k = String(c[1] || '').trim().toLowerCase();
     if (k && k !== blog) return false;
+    if (/예약됨|발행됨|완료/.test(c[4] || '')) return false;  // naver_paste v47: 5번째 칸 '예약됨'이면 이미 올린 글
     const m = String(c[2] || '').match(/(\d{4})-(\d\d?)-(\d\d?)\s+(\d\d?):(\d\d)/);
     return m && new Date(+m[1], +m[2] - 1, +m[3], +m[4], +m[5]).getTime() > now;
   });

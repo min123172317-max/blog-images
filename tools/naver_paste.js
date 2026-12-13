@@ -38,6 +38,7 @@
  * v16: 형광펜 번짐이 v15에도 그대로 → 대표 사진에서 나눠 붙이기를 끔(본문 통째, 네이버가 사진을 다시 올리면 그 사진을 대표로).
  *      관련 글은 '함께 읽으면' 줄까지 → 카드 → 유의사항, 나누는 곳 끝에 빈칸(\u00A0). 카테고리는 리액트 처리기 직접 호출 추가. 목록에 '지난 진단 복사'.
  * v17: 카테고리 아래 칸을 칸 전체 글자로 찾기, 링크 창 '확인' 단추를 창 전체에서 찾아 누르기(12/10 진단).
+ * v46b→v47: 12/13 민국 — 손으로 예약한 글이 목록·대기열에 '안 올린 글'로 다시 뜸: publish_queue.tsv 5번째 칸 '예약됨'이면 이미 올린 글로 보고 대기열·목록에서 뺌.
  * v46: 12/13 민국 — 무인 모드 링크 카드: 확인을 눌러도 창이 그대로면 미리보기를 더 기다렸다 확인 다시(최대 2번), 막힌 상태를 진단에 남김.
  * v45: 12/13 민국 — 신길15 발행 뒤 다음 글로 안 넘어감: 맨 위 글쓰기 화면에서 발행하면 페이지가 블로그로 넘어가 스크립트가 꺼짐. 무인 모드는 빈 화면이어도 항상 스크립트가 띄운 글쓰기 칸(페이지 이동 막힘) 안에서 씀.
  * v44: 12/13 민국 — 무인 대기열이 한 단계에서 45초 넘게 멈추면 화면에 단계 이름·초 + '진단 복사' 단추(지난 진단에도 저장).
@@ -99,7 +100,7 @@
   var API = 'https://api.github.com/repos/' + REPO + '/contents/?ref=main';
   var LIST_MAX = 12;  // 안 올린 글을 이만큼 보여 줌(v32: 하루 5편씩이라 8 → 12)
   var SCAN_MAX = 20;  // v29: 발행한 글이 섞여도 안 올린 글 8개가 차도록 최근 폴더를 더 훑음
-  var VER = 'v46';
+  var VER = 'v47';
   var REP_UPLOAD = false;  // B안 스위치(나눠 붙이기 + 앞부분 끝 줄바꿈 없는 빈칸). 기본은 끔
   var REP_REPLACE = true;  // v18 A안: 통째 붙인 뒤 첫 사진 칸 선택 → 위 도구줄 '교체' → 파일칸에 00.jpg → 그 자리에서 네이버 사진 → '대표'. 형광펜에 손대지 않음
   var REP_UPLOAD_NOTE = '';  // v16: 끔. 대표 사진에서 본문을 나눠 붙이면 커서가 형광펜을 이어받아 번짐(12/9·12/10 위례) → 통째 붙여넣고, 네이버가 사진을 스스로 다시 올린 뒤 대표 지정
@@ -1153,6 +1154,8 @@
     else { pubMatch([p]); q = pubHits[p.folder]; pubHits = null; }  // 목록 밖에서 한 편만 볼 때
     if (q) return { on: true, label: '✅ 블로그에 있음' + (q.x.date ? ' · ' + String(q.x.date).replace(/\s+/g, ' ').trim() : '') + (q.fuzzy ? ' · 제목 바꿔 올림' : '') };
     if (m) return { on: true, label: m.when ? '⏰ 예약 발행 ' + m.when : '✅ 발행함' };
+    var qd = queueDone[p.folder];
+    if (qd) return { on: true, label: '⏰ ' + qd.how + (qd.when ? ' ' + qd.when : '') };  // v47
     return { on: false, label: '' };
   }
 
@@ -2976,12 +2979,14 @@
   }
   // ---------- v37: 무인 예약 발행 대기열 ----------
   // data/publish_queue.tsv: 폴더<TAB>블로그(seoul/minsom)<TAB>예약(YYYY-MM-DD HH:MM)<TAB>카테고리(빈칸=자동)
-  var queueReset = 0;  // v42: 대기열 파일의 '# reset: YYYY-MM-DD HH:MM'(한국 시각) 이전 '검사 걸림' 기록은 무시 → 처음부터 다시
+  var queueReset = 0, queueDone = {};  // v42: 대기열 파일의 '# reset: YYYY-MM-DD HH:MM'(한국 시각) 이전 '검사 걸림' 기록은 무시 → 처음부터 다시
   async function loadQueue() {
     var r = await fetch(RAW + 'data/publish_queue.tsv?t=' + Date.now(), { cache: 'no-store' });
     if (!r.ok) return [];
     var tx = await r.text(), rm = tx.match(/^#\s*reset:\s*(\d{4})-(\d\d)-(\d\d)\s+(\d\d):(\d\d)/m);
     queueReset = rm ? Date.UTC(+rm[1], +rm[2] - 1, +rm[3], +rm[4] - 9, +rm[5]) : 0;
+    queueDone = {};  // v47: 5번째 칸이 '예약됨'·'발행됨'이면 이미 올린 글(손으로 올린 글도) → 대기열·목록에서 뺌
+    tx.split('\n').forEach(function (l) { var c = l.replace(/\r$/, '').split('\t'); if (c[0] && /예약됨|발행됨|완료/.test(c[4] || '')) queueDone[c[0].trim()] = { when: String(c[2] || '').trim().replace(/^\d{4}-0?(\d+)-0?(\d+)/, '$1/$2'), how: (c[4] || '').trim() }; });
     return tx.split('\n').map(function (l) { return l.replace(/\r$/, ''); })
       .filter(function (l) { return l.trim() && !/^#/.test(l) && !/^폴더\t/.test(l); }).map(function (l) {
         var c = l.split('\t'), m = String(c[2] || '').match(/(\d{4})-(\d\d?)-(\d\d?)\s+(\d\d?):(\d\d)/);
@@ -3097,6 +3102,7 @@
       if (lastPop) h += '<div style="font-weight:400;font-size:2.8vw;color:#888;margin-top:1vw">지난 작성 중 창: ' + lastPop.replace(/</g, '&lt;') + '</div>';
       if (last) h += '<div style="font-weight:400;font-size:2.8vw;color:#888;margin-top:1vw">지난 사진 진단: ' + last.replace(/</g, '&lt;') + '</div>';
       // v29: 이미 발행한 글은 아래로 접어 둠(회색). '발행한 글 보기'를 누르면 펼쳐짐
+      try { await loadQueue(); } catch (e) {}  // v47: 대기열의 '예약됨' 표시를 목록에도 반영
       pubHits = null; pubMatch(posts);
       posts.forEach(function (p) { p.pub = pubState(p); });
       var fresh = posts.filter(function (p) { return !p.pub.on; }).slice(0, LIST_MAX);
@@ -3154,7 +3160,7 @@
     }
   }
 
-  if (window.__msTest) { window.__msTest({ stallWatch: stallWatch, setLoop: function (v) { QUEUE_LOOP = v; }, insertCard: insertCard, allDocs: allDocs, ensureBlank: ensureBlank, blankInfo: blankInfo, editorDoc: editorDoc, loadQueue: loadQueue, queueTodo: queueTodo, queueSkip: queueSkip, say: say, autoPublish: autoPublish, publishPrep: publishPrep, makePost: makePost, related: related, guessCat: guessCat, ctx: ctx, showOptions: showOptions, watchReopen: watchReopen, replaceRep: replaceRep, uploadInPlace: uploadInPlace, setRep: setRep, hlDiag: hlDiag, readState: readState, pubDiag: function () { return pubDiag; }, pubState: pubState, markPubDone: markPubDone, setNowTime: setNowTime, judge: judge, listPosts: listPosts, optKey: optKey, injectThumb: injectThumb, insertCard: insertCard, loadPost: loadPost, stripUrlText: stripUrlText, cardCount: cardCount, pubMatch: pubMatch, setPosts: function (ps) { pubHits = null; pubMatch(ps); } }); return; }  // 시험용(평소엔 없음)
+  if (window.__msTest) { window.__msTest({ stallWatch: stallWatch, setLoop: function (v) { QUEUE_LOOP = v; }, pubState: pubState, insertCard: insertCard, allDocs: allDocs, ensureBlank: ensureBlank, blankInfo: blankInfo, editorDoc: editorDoc, loadQueue: loadQueue, queueTodo: queueTodo, queueSkip: queueSkip, say: say, autoPublish: autoPublish, publishPrep: publishPrep, makePost: makePost, related: related, guessCat: guessCat, ctx: ctx, showOptions: showOptions, watchReopen: watchReopen, replaceRep: replaceRep, uploadInPlace: uploadInPlace, setRep: setRep, hlDiag: hlDiag, readState: readState, pubDiag: function () { return pubDiag; }, pubState: pubState, markPubDone: markPubDone, setNowTime: setNowTime, judge: judge, listPosts: listPosts, optKey: optKey, injectThumb: injectThumb, insertCard: insertCard, loadPost: loadPost, stripUrlText: stripUrlText, cardCount: cardCount, pubMatch: pubMatch, setPosts: function (ps) { pubHits = null; pubMatch(ps); } }); return; }  // 시험용(평소엔 없음)
   start();
   setTimeout(function () { done('실행됨'); }, 8000);
 })();
