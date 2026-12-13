@@ -38,6 +38,7 @@
  * v16: 형광펜 번짐이 v15에도 그대로 → 대표 사진에서 나눠 붙이기를 끔(본문 통째, 네이버가 사진을 다시 올리면 그 사진을 대표로).
  *      관련 글은 '함께 읽으면' 줄까지 → 카드 → 유의사항, 나누는 곳 끝에 빈칸(\u00A0). 카테고리는 리액트 처리기 직접 호출 추가. 목록에 '지난 진단 복사'.
  * v17: 카테고리 아래 칸을 칸 전체 글자로 찾기, 링크 창 '확인' 단추를 창 전체에서 찾아 누르기(12/10 진단).
+ * v36: 12/13 진단 — 카드가 늦게 생겨 '안 생김'으로 보고 주소 글자를 넣던 게 원인 → 확인 눌림·창 닫힘·미리보기 있음이면 주소 글자 안 넣음, 지우기에 끌어선택 추가
  * v35: 12/13 민국 — '함께 읽으면' 줄 끝에 붙은 파란 주소도 지움(h부터 주소 끝만 골라 붙여넣기로 빈칸 바꾸기 → 삭제키), 임시저장 직전 한 번 더
  * v34: 12/12 민국 — 태그 특수문자 정리: 지번 '444-12' → '444', 그 밖 특수문자 삭제(네이버가 '-' 태그 거부)
  * v33: 12/11 민국 — 관련 글이 없어도 '함께 읽으면'에 늘 링크: 조회수 높은 글(data/popular_posts.tsv, tools/popular_posts.py) → 없으면 이 블로그 최근 글
@@ -77,7 +78,7 @@
   var API = 'https://api.github.com/repos/' + REPO + '/contents/?ref=main';
   var LIST_MAX = 12;  // 안 올린 글을 이만큼 보여 줌(v32: 하루 5편씩이라 8 → 12)
   var SCAN_MAX = 20;  // v29: 발행한 글이 섞여도 안 올린 글 8개가 차도록 최근 폴더를 더 훑음
-  var VER = 'v35';
+  var VER = 'v36';
   var REP_UPLOAD = false;  // B안 스위치(나눠 붙이기 + 앞부분 끝 줄바꿈 없는 빈칸). 기본은 끔
   var REP_REPLACE = true;  // v18 A안: 통째 붙인 뒤 첫 사진 칸 선택 → 위 도구줄 '교체' → 파일칸에 00.jpg → 그 자리에서 네이버 사진 → '대표'. 형광펜에 손대지 않음
   var REP_UPLOAD_NOTE = '';  // v16: 끔. 대표 사진에서 본문을 나눠 붙이면 커서가 형광펜을 이어받아 번짐(12/9·12/10 위례) → 통째 붙여넣고, 네이버가 사진을 스스로 다시 올린 뒤 대표 지정
@@ -1427,6 +1428,21 @@
     near.forEach(function (c) { if (!isCardComp(c)) textParas(c).forEach(function (p) { if (urlRange(d, p, url)) list.push(p); }); });
     return { ri: ri, card: card, list: list };
   }
+  // v36: 손가락으로 주소 처음(h)부터 끝까지 끌어 고르는 것처럼 마우스·포인터 이벤트로 편집기 자체 선택을 맞춤(글자 선택만 바꾸면 편집기가 모름)
+  async function dragSelect(d, r) {
+    var rs = r.getClientRects(); if (!rs.length) return;
+    var w = d.defaultView, a = rs[0], z = rs[rs.length - 1];
+    var x0 = a.left + 1, y0 = a.top + a.height / 2, x1 = z.right - 1, y1 = z.top + z.height / 2;
+    var t0 = d.elementFromPoint(x0, y0) || r.startContainer.parentElement, t1 = d.elementFromPoint(x1, y1) || t0;
+    var fire = function (el, t, x, y, b) { try { var E = t.indexOf('pointer') === 0 && w.PointerEvent ? w.PointerEvent : w.MouseEvent; el.dispatchEvent(new E(t, { bubbles: true, cancelable: true, view: w, clientX: x, clientY: y, buttons: b, button: 0, isPrimary: true })); } catch (e) {} };
+    fire(t0, 'pointerdown', x0, y0, 1); fire(t0, 'mousedown', x0, y0, 1);
+    fire(t1, 'pointermove', x1, y1, 1); fire(t1, 'mousemove', x1, y1, 1);
+    var sl = d.getSelection(); sl.removeAllRanges(); sl.addRange(r);
+    fire(t1, 'pointerup', x1, y1, 0); fire(t1, 'mouseup', x1, y1, 0);
+    try { d.dispatchEvent(new w.Event('selectionchange')); } catch (e) {}
+    await sleep(300);
+    if (d.getSelection().toString().indexOf('http') < 0) { sl = d.getSelection(); sl.removeAllRanges(); sl.addRange(r); await sleep(200); }
+  }
   async function stripUrlText(d, url, log) {
     var T = urlTargets(d, url);
     if (T.ri < 0 || !T.list.length) return '';
@@ -1436,7 +1452,9 @@
     for (var i = 0; i < T.list.length; i++) {
       var p = T.list[i], ok = false;
       var ways = [
+        ['끌어선택+붙여넣기', async function (ed, r) { await dragSelect(d, r); pasteOnly(focusedEl() || ed, ' ', ' '); }],
         ['붙여넣기', function (ed) { pasteOnly(ed, ' ', ' '); }],
+        ['끌어선택+Backspace', async function (ed, r) { await dragSelect(d, r); key(focusedEl() || ed, 'Backspace'); }],
         ['beforeinput', function (ed) { var w = d.defaultView; ed.dispatchEvent(new w.InputEvent('beforeinput', { inputType: 'deleteContentBackward', bubbles: true, cancelable: true })); }],
         ['delete', function () { d.execCommand('delete', false, null); }],
         ['Backspace', function (ed) { key(ed, 'Backspace'); }]
@@ -1448,7 +1466,7 @@
           if (!r) { ok = true; break; }
           var sl = d.getSelection(); sl.removeAllRanges(); sl.addRange(r);
           await sleep(200);  // 편집기가 선택(h~주소 끝)을 읽을 시간
-          ways[k][1](ed);
+          await ways[k][1](ed, r);
         } catch (e) { log.push('주소 지우기 ' + ways[k][0] + ' 오류:' + e.message); }
         for (var w = 0; w < 6; w++) { await sleep(250); if (gone(p)) break; }
         if (gone(p)) { await sleep(1500); if (gone(p)) { ok = true; how.push(ways[k][0]); } }  // 되살아나면 다음 방식
@@ -1486,12 +1504,17 @@
       var sb = pop.querySelector('[class*="search"], [class*="oglink-button"], [class*="btn_search"]');
       if (sb) { sb.click(); for (var w2 = 0; w2 < 12 && !ready(); w2++) await sleep(300); }
     }
+    var previewSeen = ready();
     log.push('미리보기=' + (ready() ? '있음' : '없음'));
     var cb = confirmBtn();
     if (cb) await pressUntil(cb, function () { return cards() > c0 || !inp(); }, '링크확인', 8);
     for (var w3 = 0; w3 < 40 && cards() <= c0; w3++) await sleep(300);
     if (cards() > c0) return how;
     if (!inp()) { for (var w4 = 0; w4 < 20 && cards() <= c0; w4++) await sleep(300); if (cards() > c0) return how; }
+    // v36: 12/13 진단 — '미리보기=있음'·확인 눌림·링크창 닫힘인데 카드 칸이 늦게 생겨 '카드 안 생김'으로 보고 주소 글자를 넣음
+    //      → 그 주소가 '함께 읽으면' 줄 끝에 붙고, 편집기가 지우기를 되돌려 남던 것. 확인 뒤 창이 닫혔고 미리보기가 있었으면 카드가 오는 중으로 보고
+    //      주소 글자를 넣지 않습니다(조금 더 기다림).
+    if (!inp() && cb && previewSeen) { for (var w5 = 0; w5 < 20 && cards() <= c0; w5++) await sleep(300); log.push(cards() > c0 ? '카드 늦게 생김' : '카드 아직 안 보임, 확인 눌림·창 닫힘이라 주소 글자 안 넣음'); return how + (cards() > c0 ? '·늦게' : '·확인됨'); }
     // 실패: 창 닫기(취소·닫기만)
     if (inp()) { var x = null; pop.querySelectorAll('button').forEach(function (b) { if (!x && /^(취소|닫기)$/.test(txt(b)) || (!x && /close|cancel/i.test(String(b.className)))) x = b; }); if (x) x.click(); else keyAll(i, 'Escape', 27); await sleep(500); }
     log.push('카드 안 생김(확인단추 ' + (cb ? '있음' : '없음') + ', 칸: ' + Array.prototype.slice.call(d.querySelectorAll('.se-content .se-component')).slice(-4).map(function (c) { return String(c.className).replace(/se-component\s*/, '').slice(0, 30); }).join('|') + ')');
