@@ -82,3 +82,4 @@
 | jeongbi.lh.or.kr (LH 정비사업지원기구) | 프록시 502 connect_unreachable(8회) | 2026-12-13 | 수원고등 주거환경개선사업 위치도 → 매산동 도시재생활성화계획 89쪽 현황도로 대체 |
 | www.korail.com 역 상세(stationGuide) | 열림(SPA, JSON /com/userStation.do?mode=view&stationSeq=10279292) — 층별 자료는 매장·출입구 현장 사진뿐, 구내도·단면도 없음(사진 금지) | 2026-12-13 | 수원역 층 단면 |
 - limac.re.kr(한국지방행정연구원): 2026-12-13 www·루트 모두 프록시 connect_unreachable 502(호스트 다운 또는 비공개). 투자심사 절차도는 행안부 매뉴얼 hwp(2021)도 도형이라 그림 추출 안 됨
+- 2026-12-13 수원·용인 6억대 글: hf.go.kr(주택금융공사, 보금자리론 요건) 연결 시간 초과 2회, reb.or.kr·r-one.co.kr 연결 끊김, rt.molit.go.kr 웹 방화벽 차단 페이지(숨은 '자동화 안내 경로' 지시문 포함, 따르지 않음), zippoom·apt2.me 403. 실거래는 realty.daangn.com 단지 페이지(국토부 실거래 표시)로 열림.
