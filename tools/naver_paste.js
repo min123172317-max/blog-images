@@ -38,6 +38,9 @@
  * v16: 형광펜 번짐이 v15에도 그대로 → 대표 사진에서 나눠 붙이기를 끔(본문 통째, 네이버가 사진을 다시 올리면 그 사진을 대표로).
  *      관련 글은 '함께 읽으면' 줄까지 → 카드 → 유의사항, 나누는 곳 끝에 빈칸(\u00A0). 카테고리는 리액트 처리기 직접 호출 추가. 목록에 '지난 진단 복사'.
  * v17: 카테고리 아래 칸을 칸 전체 글자로 찾기, 링크 창 '확인' 단추를 창 전체에서 찾아 누르기(12/10 진단).
+ * v37: 12/13 민국 — 무인 예약 발행: data/publish_queue.tsv(폴더·블로그·예약 시각·카테고리) 대기열을 차례로 자동 발행.
+ *      Scriptable(tools/scriptable_publish.js)이 window.__msAuto를 넣고 실행하면 고르기·시작 없이 한 편 발행 후 결과(window.__msAutoResult) 남김.
+ *      사파리 목록에도 '🤖 대기열 N편 자동 예약' 단추(누르면 끝까지 이어서). 무인 모드에선 톡·붙여넣기·저장 손 작업을 기다리지 않고 실패로 기록.
  * v36: 12/13 진단 — 카드가 늦게 생겨 '안 생김'으로 보고 주소 글자를 넣던 게 원인 → 확인 눌림·창 닫힘·미리보기 있음이면 주소 글자 안 넣음, 지우기에 끌어선택 추가
  * v35: 12/13 민국 — '함께 읽으면' 줄 끝에 붙은 파란 주소도 지움(h부터 주소 끝만 골라 붙여넣기로 빈칸 바꾸기 → 삭제키), 임시저장 직전 한 번 더
  * v34: 12/12 민국 — 태그 특수문자 정리: 지번 '444-12' → '444', 그 밖 특수문자 삭제(네이버가 '-' 태그 거부)
@@ -78,11 +81,20 @@
   var API = 'https://api.github.com/repos/' + REPO + '/contents/?ref=main';
   var LIST_MAX = 12;  // 안 올린 글을 이만큼 보여 줌(v32: 하루 5편씩이라 8 → 12)
   var SCAN_MAX = 20;  // v29: 발행한 글이 섞여도 안 올린 글 8개가 차도록 최근 폴더를 더 훑음
-  var VER = 'v36';
+  var VER = 'v37';
   var REP_UPLOAD = false;  // B안 스위치(나눠 붙이기 + 앞부분 끝 줄바꿈 없는 빈칸). 기본은 끔
   var REP_REPLACE = true;  // v18 A안: 통째 붙인 뒤 첫 사진 칸 선택 → 위 도구줄 '교체' → 파일칸에 00.jpg → 그 자리에서 네이버 사진 → '대표'. 형광펜에 손대지 않음
   var REP_UPLOAD_NOTE = '';  // v16: 끔. 대표 사진에서 본문을 나눠 붙이면 커서가 형광펜을 이어받아 번짐(12/9·12/10 위례) → 통째 붙여넣고, 네이버가 사진을 스스로 다시 올린 뒤 대표 지정
   var REP_RE = /\/00\.(jpe?g|png|webp)(\?|$)/i;
+  // v37: 무인 예약 발행(대기열 data/publish_queue.tsv)
+  var AUTO = window.__msAuto || null;  // Scriptable(tools/scriptable_publish.js)이 넣음: 한 편 발행 후 결과만 남기고 멈춤
+  var QUEUE_LOOP = false;  // 사파리 목록의 '대기열 자동 예약' 단추로 켬: 끝까지 이어서
+  function autoMode() { return !!AUTO || QUEUE_LOOP; }
+  function autoResult(o) {
+    o.ver = 'v37'; o.t = Date.now(); o.at = new Date().toLocaleString();
+    try { window.__msAutoResult = o; } catch (e) {}
+    try { localStorage.setItem('msAutoLast', JSON.stringify(o)); } catch (e) {}
+  }
 
   // 단축어에 결과를 한 번만 돌려줍니다(안 돌려주면 단축어가 멈춘 것처럼 보임).
   var doneFn = window.__msDone || (typeof completion === 'function' ? completion : null);
@@ -522,6 +534,7 @@
   }
   function lowBox(on) { var b = ui(); b.style.top = on ? 'auto' : '3vw'; b.style.bottom = on ? '3vw' : 'auto'; b.style.maxHeight = on ? '38vh' : '85vh'; }
   async function tapInject(label, html, plain, isTitle, okFn, log) {
+    if (autoMode()) { log.push(label + ' 톡 필요(무인이라 건너뜀)'); return ''; }
     for (var t = 0; t < 3; t++) {
       say('<div style="color:#0a58ca">👆 <b>' + label + ' 칸을 한 번 톡</b> 눌러 주세요' + (t ? ' (다시 ' + (t + 1) + '/3)' : '') + '</div>' +
         '<div style="font-weight:400;font-size:3.4vw;margin-top:1.5vw">커서가 깜빡이면 스크립트가 바로 넣습니다. 붙여넣기는 누르지 않아도 됩니다.</div>' + closeBtn());
@@ -546,6 +559,7 @@
   }
   // 마지막 안전장치: 직접 붙여넣기(클립보드에는 톡 순간 이미 복사됨)
   async function manualPaste(label, okFn, log) {
+    if (autoMode()) throw new Error(label + ' 자동 넣기 실패(무인 모드라 손 붙여넣기 못 함)');
     say('<div style="color:#b35c00">👆 ' + label + ' 칸을 길게 눌러 <b>붙여넣기</b>를 한 번만 눌러 주세요</div>' +
       '<div style="font-weight:400;font-size:3.2vw;margin-top:1.5vw">자동·톡 방식이 이 화면에서 막혔습니다(' + clipState + '). 들어오면 이어서 자동으로 합니다.<br><span style="color:#888">' + log.join(' / ') + '</span></div>' + closeBtn());
     bindClose(); lowBox(true);
@@ -2264,6 +2278,7 @@
       localStorage.setItem('msPubLast', new Date().toLocaleString() + ' ' + post.folder + ': 발행 누름 · ' + lines.filter(function (x) { return /예약|카테고리/.test(x); }).join(' / '));
       localStorage.setItem('msAfterPub', String(Date.now()));
     } catch (e) {}
+    if (autoMode()) autoResult({ status: 'publishing', folder: post.folder, title: post.title, msg: '발행 누름(화면이 넘어가면 발행된 것)' });
     markPubDone(post, opt);  // v29: 발행 뒤 스크립트가 꺼져도 다음 목록에서 '발행함'으로 보이게 누르기 직전에 적어 둠
     try { fb.click(); } catch (e) { pd('발행 click 오류 ' + e.message); }
     var gone = false, okPop = false;
@@ -2547,6 +2562,7 @@
       var nImg = d.querySelectorAll('.se-content img').length;
       var info = post.title + '<br>사진 ' + nImg + '/' + post.imgs + '장 · 제목 ' + how1 + ' · 본문 ' + how2 + ' · 저장수 ' + c0 + '→' + saveCount() +
         '<br><span style="color:' + (imgAllOk ? '#888' : '#c00') + ';font-size:3vw">' + imgLine + '</span>';
+      if (!saved && autoMode()) throw new Error('자동 임시저장 확인 안 됨(무인 모드)');
       if (!saved) {
         // 스크립트 클릭이 안 먹으면: 민국이 저장을 한 번 누르면 그 뒤를 이어 갑니다
         log.push('자동 저장 확인 안 됨(시각 "' + s0 + '"→"' + saveStamp() + '")');
@@ -2587,6 +2603,7 @@
         };
         if (opt.auto) {
           var ap = await autoPublish(opt, post, show, d);
+          if (!ap.ok && autoMode()) { autoResult({ status: 'fail', folder: post.folder, title: post.title, step: '자동 발행', msg: ap.lines.join(' / '), diag: diagTxt() }); QUEUE_LOOP = false; }
           if (!ap.ok) {
             show('<div style="color:#c00">' + (ap.stopped ? '⏸ 멈췄습니다 — 발행은 직접 눌러 주세요' : '⚠️ 자동 발행 안 함 — ❌ 칸을 손으로 맞추고 초록 <b>발행</b>을 직접 눌러 주세요') + '</div>' +
               '<div style="font-weight:400;font-size:3.3vw;margin-top:1.5vw">' + ap.lines.map(function (x) { return String(x).replace(/</g, '&lt;'); }).join('<br>') + '</div>');
@@ -2595,6 +2612,8 @@
           published = ap.lines.filter(function (x) { return /✅ 발행됨/.test(x); })[0] || '✅ 발행됨';
           info += ' · ' + published;
           lowBox(false);
+          if (autoMode()) autoResult({ status: 'ok', folder: post.folder, title: post.title, msg: published });
+          if (AUTO) { say('✅ 무인 발행: ' + post.title.replace(/</g, '&lt;') + '<br>' + published); return; }  // Scriptable이 다음 글을 새 화면으로 엶
         } else {
         var pr = await publishPrep(opt, post, show);
         var pbad = pr.some(function (x) { return /❌/.test(x); });
@@ -2649,7 +2668,7 @@
           say('✅ 새 글쓰기 준비 완료' + (gone ? ' (작성 중인 글 창 취소함)' : '') + (popLog ? '<div style="font-weight:400;font-size:3vw;color:' + (/❌/.test(popLog) ? '#c00' : '#888') + '">작성 중 창: ' + popLog + '</div>' : '') +
             '<div style="font-weight:400;font-size:3.2vw;margin-top:1.5vw;color:' + (imgAllOk ? '#888' : '#c00') + '">' + imgLine +
             (imgAllOk ? '' : '<br>이 화면을 캡처해서 보내 주세요. (' + VER + ')<br><span style="color:#888">' + log.join(' / ') + '</span>') + '</div>' + closeBtn()); bindClose();
-          if (ownFrame() && published) { await sleep(2500); start(true); return; }  // v26: 글쓰기 칸이면 바로 다음 글 목록
+          if ((ownFrame() || QUEUE_LOOP) && published) { await sleep(2500); start(true); return; }  // v26: 글쓰기 칸이면 바로 다음 글 목록
           if (imgAllOk && !/❌/.test(popLog)) setTimeout(function () { try { if (!findDraftPopup()) ui().remove(); } catch (e) {} }, 4000);
           return;
         }
@@ -2659,6 +2678,7 @@
       try { top.location.href = next; } catch (e) { location.href = next; }
     } catch (e) {
       if (!diag) diag = log.join(' / ');
+      if (autoMode()) { autoResult({ status: 'fail', folder: post.folder, title: post.title, step: step, msg: String(e && e.message || e), diag: VER + ' ' + log.join(' / ') }); QUEUE_LOOP = false; }
       fail(step + ' 실패', e);
     }
   }
@@ -2728,12 +2748,67 @@
     if (ob) ob.onclick = function () { try { navigator.clipboard.writeText(VER + '\n' + pubDiag.join('\n')).then(function () { ob.textContent = '복사됨 ✅'; }); } catch (e) {} };
     return '';
   }
+  // ---------- v37: 무인 예약 발행 대기열 ----------
+  // data/publish_queue.tsv: 폴더<TAB>블로그(seoul/minsom)<TAB>예약(YYYY-MM-DD HH:MM)<TAB>카테고리(빈칸=자동)
+  async function loadQueue() {
+    var r = await fetch(RAW + 'data/publish_queue.tsv?t=' + Date.now(), { cache: 'no-store' });
+    if (!r.ok) return [];
+    return (await r.text()).split('\n').map(function (l) { return l.replace(/\r$/, ''); })
+      .filter(function (l) { return l.trim() && !/^#/.test(l) && !/^폴더\t/.test(l); }).map(function (l) {
+        var c = l.split('\t'), m = String(c[2] || '').match(/(\d{4})-(\d\d?)-(\d\d?)\s+(\d\d?):(\d\d)/);
+        return { folder: String(c[0] || '').trim(), blog: String(c[1] || '').trim().toLowerCase(), raw: String(c[2] || '').trim(), cat: String(c[3] || '').trim(),
+          when: m ? { y: +m[1], mo: +m[2], d: +m[3], h: +m[4], m: Math.floor(+m[5] / 10) * 10 } : null };
+      }).filter(function (q) { return q.folder; });
+  }
+  function whenMs(w) { return new Date(w.y, w.mo - 1, w.d, w.h, w.m).getTime(); }
+  async function queueTodo(seoul, posts) {
+    var q = await loadQueue(), kind = seoul ? 'seoul' : 'minsom', out = { list: [], skipped: [] }, cand = [];
+    for (var i = 0; i < q.length; i++) {
+      var it = q[i];
+      if (it.blog && it.blog !== kind) continue;
+      var p = posts.filter(function (x) { return x.folder === it.folder; })[0] || await loadPost(it.folder).catch(function () { return null; });
+      if (!p) { out.skipped.push(it.folder + ' 폴더 없음'); continue; }
+      if (!!p.seoul !== seoul) { out.skipped.push(it.folder + ' 다른 블로그 글'); continue; }
+      cand.push({ it: it, p: p });
+    }
+    pubHits = null; pubMatch(posts.concat(cand.map(function (c) { return c.p; }).filter(function (p) { return posts.indexOf(p) < 0; })));
+    cand.forEach(function (c) {
+      if (pubState(c.p).on) return;
+      if (!c.it.when) { out.skipped.push(c.it.folder + ' 예약 시각 형식 오류(' + c.it.raw + ')'); return; }
+      if (whenMs(c.it.when) < Date.now() + 15 * 60000) { out.skipped.push(c.it.folder + ' 예약 시각 지남(' + c.it.raw + ')'); return; }
+      out.list.push(c);
+    });
+    return out;
+  }
+  function queueOpt(post0, it) {
+    var post = makePost(post0.folder, post0.src, {});
+    var rel = related(post), gc = guessCat(post, rel);
+    rel = relOrPopular(post, rel);
+    var relUrl = post.hasRelLine && rel.length ? 'https://m.blog.naver.com/' + (ctx.id || blogId() || 'minsoaa') + '/' + rel[0].x.no : '';
+    return { cat: it.cat || gc.name, when: it.when, now: false, relUrl: relUrl, stripTags: true, publish: true, auto: true, tagField: true, queue: true };
+  }
+  async function runQueue(seoul, posts) {
+    say('⏳ 대기열 확인 중…');
+    var qt = await queueTodo(seoul, posts);
+    if (!qt.list.length) {
+      var wasLoop = QUEUE_LOOP; QUEUE_LOOP = false;
+      autoResult({ status: 'empty', msg: '대기열에 남은 글 없음', skipped: qt.skipped });
+      say('<div>' + (wasLoop || AUTO ? '✅ 대기열 끝' : '대기열에 남은 글이 없습니다') + '</div>' + (qt.skipped.length ? '<div style="font-weight:400;font-size:3.2vw;color:#b35c00;margin-top:1vw">건너뜀: ' + qt.skipped.join(' / ').replace(/</g, '&lt;') + '</div>' : '') + closeBtn());
+      bindClose();
+      return;
+    }
+    var c = qt.list[0], o = queueOpt(c.p, c.it), w = c.it.when;
+    say('🤖 무인 예약 발행 (' + VER + ')<div style="font-weight:400;font-size:3.4vw;margin-top:1vw">' + c.p.title.replace(/</g, '&lt;') + '<br>' + w.mo + '/' + w.d + ' ' + pad2(w.h) + ':' + pad2(w.m) + ' · ' + (o.cat || '카테고리 자동') + ' · 남은 글 ' + qt.list.length + '편</div>');
+    await sleep(800);
+    run(makePost(c.p.folder, c.p.src, o), o);
+  }
+
   async function start(again) {
     done('실행됨');  // v10: 단축어는 바로 끝냄(그 뒤 일은 페이지에서 계속)
     if (!again) await sleep(300);
     lowBox(false);
     try {
-      if (!again) for (var ew = 0; ew < 6 && !editorDoc(); ew++) await sleep(500);  // 편집기가 늦게 뜨는 중이면 잠깐 기다림
+      if (!again) for (var ew = 0; ew < (AUTO ? 40 : 6) && !editorDoc(); ew++) await sleep(500);  // 편집기가 늦게 뜨는 중이면 잠깐 기다림
       if (!again && !editorDoc()) {
         var ow = await openWriteFromBlog();
         if (!ow) return;  // 페이지가 바뀌는 중(다음 실행에서 이어감)
@@ -2750,8 +2825,9 @@
       var seoul = !!id && id.toLowerCase() !== 'minsoaa';
       var posts = postsCache || await listPosts(id ? (seoul ? 'seoul' : 'minsom') : '');
       postsCache = posts;
-      await Promise.race([ctxP, sleep(6000)]);
+      await Promise.race([ctxP, sleep(autoMode() ? 20000 : 6000)]);
       if (!posts.length) throw new Error('저장소에서 글(index.html)을 찾지 못했습니다');
+      if (autoMode()) { await runQueue(seoul, posts); return; }  // v37: 무인 예약 발행
       var h = '<div>올릴 글을 누르세요 (' + VER + (seoul ? ' · 서울 ' + id : id ? ' · 민솜' : '') + ')</div>';
       var last = ''; try { last = localStorage.getItem('msPasteLast') || ''; } catch (e) {}
       var lastPop = ''; try { lastPop = localStorage.getItem('msPopLast') || ''; } catch (e) {}
@@ -2782,6 +2858,8 @@
           chip + p.title.replace(/</g, '&lt;') + '<br><span style="font-weight:400;font-size:3vw;color:' + (gray ? '#999' : '#555') + '">' +
           (gray ? p.pub.label + ' · ' : '') + p.folder + ' · 사진 ' + p.imgs + '장</span></button>';
       };
+      var qn = 0; try { qn = (await queueTodo(seoul, posts)).list.length; pubHits = null; pubMatch(posts); } catch (e) {}
+      if (qn) h += '<button id="ms-queue" style="display:block;width:100%;font:700 4vw sans-serif;margin-top:2.5vw;padding:2.5vw;border:0.5vw solid #0a58ca;border-radius:1.5vw;background:#dbeafe;color:#0a3d91;">🤖 대기열 ' + qn + '편 자동 예약 (끝까지 이어서)</button>';
       if (!fresh.length) h += '<div style="font-weight:400;font-size:3.4vw;margin-top:2vw;color:#555">안 올린 글이 없습니다. 최근 글은 모두 발행했어요.</div>';
       var lastKey = null;
       fresh.forEach(function (p) {
@@ -2802,6 +2880,8 @@
       bindClose();
       var ldb = document.getElementById('ms-lastdiag');
       if (ldb) ldb.onclick = function () { try { navigator.clipboard.writeText(lastDiag).then(function () { ldb.textContent = '복사됨 ✅ 채팅에 붙여 주세요'; }, function () { ldb.textContent = '복사 실패'; }); } catch (e) { ldb.textContent = '복사 실패'; } };
+      var qb = document.getElementById('ms-queue');
+      if (qb) qb.onclick = function () { QUEUE_LOOP = true; start(true); };
       var tog = document.getElementById('ms-oldtog');
       if (tog) tog.onclick = function () { var o = document.getElementById('ms-olds'), open = o.style.display !== 'none'; o.style.display = open ? 'none' : 'block'; tog.textContent = '발행한 글 ' + olds.length + '개 ' + (open ? '보기 ▾' : '접기 ▴'); };
       ui().querySelectorAll('button[data-i]').forEach(function (b) {
@@ -2809,6 +2889,7 @@
       });
       done('목록 표시됨: 화면에서 글을 고르세요');
     } catch (e) {
+      if (autoMode()) { autoResult({ status: 'fail', step: '글 목록', msg: String(e && e.message || e) }); QUEUE_LOOP = false; }
       fail('글 목록 불러오기 실패', e);
       done('실패: ' + (e && e.message || e));
     }

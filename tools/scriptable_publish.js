@@ -1,0 +1,125 @@
+// 민솜 무인 예약 발행 — Scriptable v1 (2026-12-13)
+// 하는 일: data/publish_queue.tsv 대기열에서 안 올린 글을 한 편씩
+//   글쓰기 화면 열기 → tools/naver_paste.js(무인 모드) 실행 → 결과 확인 → 다음 글 … → 끝나면 휴대폰 알림.
+// 설치(휴대폰만): Scriptable 앱 → 오른쪽 위 + → 아래 한 줄만 붙여넣고, 위 제목을 눌러 이름을 '민솜 발행'으로.
+//   const s = await new Request('https://raw.githubusercontent.com/min123172317-max/blog-images/main/tools/scriptable_publish.js?t=' + Date.now()).loadString(); await eval('(async () => {' + s + '\n})()');
+// 이 파일을 고치면 Scriptable 쪽은 그대로 두어도 다음 실행부터 새 코드가 적용됩니다.
+// 로그인: Scriptable 안 브라우저는 사파리와 로그인이 따로입니다 → 처음 한 번 메뉴의 '네이버 로그인'에서 로그인('로그인 상태 유지' 켜기).
+//   서울·민솜이 다른 아이디면 발행할 블로그 아이디로 로그인되어 있어야 합니다(바꿀 때 다시 로그인).
+// 실행 방법: ① 앱에서 실행 → 메뉴  ② 단축어 '스크립트 실행'(앱에서 실행 켜기)에 입력 'seoul' 또는 'minsom' → 메뉴 없이 바로 발행
+//   단축어 개인 자동화(특정 시간)에 ②를 넣으면 그 시각에 자동으로 돕니다. 화면이 잠겨 있으면 iOS가 앱을 못 열 수 있습니다.
+
+const RAW = 'https://raw.githubusercontent.com/min123172317-max/blog-images/main/';
+const BLOGS = { seoul: { id: 'minsadong17', name: '서울' }, minsom: { id: 'minsoaa', name: '민솜' } };
+// 사파리 '데스크탑 웹사이트 요청'과 같은 PC 화면을 받기 위한 표시
+const UA = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15';
+const PER_POST_MS = 8 * 60 * 1000;  // 한 편 최대 8분
+const MAX_POSTS = 8;
+const fm = FileManager.local();
+const LOG = fm.joinPath(fm.documentsDirectory(), 'ms_publish_last.txt');
+
+function sleep(ms) { return new Promise(r => Timer.schedule(ms, false, r)); }
+async function ev(wv, js) { return await wv.evaluateJavaScript(js, false); }
+function writeUrl(id) { return 'https://blog.naver.com/PostWriteForm.naver?blogId=' + id + '&Redirect=Write&redirect=Write&widgetTypeCall=true&directAccess=false'; }
+
+async function login(blog) {
+  const b = BLOGS[blog] || BLOGS.seoul;
+  const wv = new WebView();
+  const req = new Request('https://nid.naver.com/nidlogin.login?mode=form&url=' + encodeURIComponent('https://blog.naver.com/' + b.id));
+  req.headers = { 'User-Agent': UA };
+  await wv.loadRequest(req);
+  await wv.present(true);  // 로그인 후 왼쪽 위 '닫기'
+  const a = new Alert();
+  a.title = '로그인 창을 닫았습니다';
+  a.message = '발행을 실행하면 로그인됐는지 먼저 확인합니다. 로그인이 풀려 있으면 알림으로 알려 드립니다.';
+  a.addAction('확인');
+  await a.present();
+}
+
+function line(r, i) {
+  const icon = r.status === 'ok' ? '✅' : r.status === 'empty' ? '🏁' : r.status === 'login' ? '🔑' : '❌';
+  return (i + 1) + '. ' + icon + ' ' + (r.title || '') + (r.title ? ' — ' : '') + (r.msg || '') + (r.step ? ' [' + r.step + ']' : '');
+}
+
+async function publish(blog) {
+  const b = BLOGS[blog] || BLOGS.seoul;
+  const wv = new WebView();
+  if (config.runsInApp) wv.present(true);  // 앱에서 돌면 진행 화면을 보여 줌(닫아도 계속 돎)
+  const results = [];
+  for (let n = 0; n < MAX_POSTS; n++) {
+    const t0 = Date.now();
+    const req = new Request(writeUrl(b.id) + '&msn=' + t0);
+    req.headers = { 'User-Agent': UA };
+    try { await wv.loadRequest(req); } catch (e) { results.push({ status: 'fail', msg: '글쓰기 화면 열기 실패 ' + e }); break; }
+    await sleep(2500);
+    let href = '';
+    try { href = await ev(wv, 'location.href'); } catch (e) {}
+    if (/nid\.naver\.com/.test(href)) { results.push({ status: 'login', msg: '네이버 로그인이 풀려 있음 → 메뉴에서 로그인' }); break; }
+    await ev(wv, "window.__msAutoResult=null;window.__msAuto={one:true,blog:'" + blog + "'};" +
+      "fetch('" + RAW + "tools/naver_paste.js?t='+Date.now()).then(function(r){return r.text()}).then(function(t){(0,eval)(t)})" +
+      ".catch(function(e){window.__msAutoResult={status:'fail',step:'불러오기',msg:String(e),t:Date.now()}});'started'");
+    let res = null, lastHref = href;
+    while (Date.now() - t0 < PER_POST_MS) {
+      await sleep(4000);
+      let j = null;
+      try {
+        j = JSON.parse(await ev(wv, "(function(){var o=window.__msAutoResult||null;if(!o){try{o=JSON.parse(localStorage.getItem('msAutoLast')||'null')}catch(e){}}return JSON.stringify({o:o,href:location.href})})()"));
+      } catch (e) { continue; }  // 화면이 넘어가는 중
+      lastHref = j.href;
+      const o = j.o;
+      if (!o || !(o.t >= t0)) continue;
+      if (o.status !== 'publishing') { res = o; break; }
+      // 발행을 누른 뒤 네이버가 글 화면으로 넘기면 스크립트가 꺼짐 → 넘어간 것 = 발행된 것
+      if (!/PostWriteForm|postwrite/i.test(j.href)) { res = Object.assign({}, o, { status: 'ok', msg: '발행 누른 뒤 글 화면으로 넘어감(발행됨)' }); break; }
+    }
+    if (!res) res = { status: 'fail', msg: '8분 안에 결과 없음', step: String(lastHref).replace(/^https:\/\/blog\.naver\.com/, '').slice(0, 60) };
+    results.push(res);
+    if (res.status !== 'ok') break;  // 실패하면 멈춤(같은 글을 되풀이하지 않게). 'empty'(남은 글 없음)도 여기서 끝
+  }
+  const ok = results.filter(r => r.status === 'ok').length;
+  const bad = results.filter(r => r.status === 'fail' || r.status === 'login');
+  const head = b.name + ' 예약 발행 ' + ok + '편 완료' + (bad.length ? ' · 멈춤 1건' : '');
+  const text = new Date().toLocaleString() + ' ' + head + '\n' + results.map(line).join('\n') +
+    (bad.length ? '\n\n진단:\n' + bad.map(r => (r.diag || '') + (r.skipped ? '\n건너뜀: ' + r.skipped.join(' / ') : '')).join('\n') : '') +
+    results.filter(r => r.skipped && r.skipped.length).map(r => '\n건너뜀: ' + r.skipped.join(' / ')).join('');
+  fm.writeString(LOG, text);
+  const nt = new Notification();
+  nt.title = head;
+  nt.body = results.map(line).join('\n').slice(0, 900);
+  await nt.schedule();
+  return text;
+}
+
+async function showLast() {
+  const t = fm.fileExists(LOG) ? fm.readString(LOG) : '지난 결과가 없습니다.';
+  Pasteboard.copy(t);
+  const a = new Alert();
+  a.title = '지난 결과 (복사됨 → 채팅에 붙여 주세요)';
+  a.message = t.slice(0, 1500);
+  a.addAction('확인');
+  await a.present();
+}
+
+const param = String(args.shortcutParameter || (args.queryParameters && args.queryParameters.mode) || '').trim().toLowerCase();
+let out = '';
+if (BLOGS[param]) out = await publish(param);
+else if (param === 'login') await login('seoul');
+else {
+  const a = new Alert();
+  a.title = '민솜 무인 발행';
+  a.message = '대기열(data/publish_queue.tsv)의 안 올린 글을 차례로 예약 발행합니다.';
+  a.addAction('서울 블로그 발행 시작');
+  a.addAction('민솜 블로그 발행 시작');
+  a.addAction('네이버 로그인 (서울)');
+  a.addAction('네이버 로그인 (민솜)');
+  a.addAction('지난 결과 보기·복사');
+  a.addCancelAction('취소');
+  const i = await a.presentSheet();
+  if (i === 0) out = await publish('seoul');
+  else if (i === 1) out = await publish('minsom');
+  else if (i === 2) await login('seoul');
+  else if (i === 3) await login('minsom');
+  else if (i === 4) await showLast();
+}
+if (out) Script.setShortcutOutput(out);
+Script.complete();
