@@ -6,12 +6,12 @@ feed_log.tsv 칸(탭 구분, 첫 줄 머리글):
 관측일시  주소  주제키  원제목  게시일  노출칸  노출순서  읽은수
 예: 2026-12-16 04:10  https://...  동탄역_환승센터  (원제목)  2026-12-15  머니스토리  4  5069
 
-판정(가장 최근 관측일 기준):
+판정(가장 최근 관측일 기준, 잠정 1,500/700/300 — 2026-12-23 7일 분포로 확정):
   새로뜸 = 오늘 처음 보임
-  상승   = 하루 증가 2,000명 이상이고 전날 증가보다 큼  → 바로 쓰기
-  지속   = 3일 이상 보였고 하루 증가 1,000명 이상       → 검색형·정리형으로 쓰기
+  상승   = 하루 증가 1,500명 이상이고 전날 증가보다 큼  → 바로 쓰기
+  지속   = 3일 이상 보였고 하루 증가 700명 이상         → 검색형·정리형으로 쓰기
   보통   = 그 밖
-  식음   = 하루 증가 500명 미만                          → 버림
+  식음   = 하루 증가 300명 미만                          → 버림
   빠짐   = 직전 관측일에는 있었는데 오늘 없음
 사용: python3 tools/feed_track.py [feed_log.tsv 경로] [--all]
 """
@@ -70,11 +70,11 @@ for url, obs in by_url.items():
         state = "새로뜸"
     elif gain is None:
         state = "보통"
-    elif gain < 500:
+    elif gain < 300:
         state = "식음"
-    elif gain >= 2000 and (prev_gain is None or gain > prev_gain):
+    elif gain >= 1500 and (prev_gain is None or gain > prev_gain):
         state = "상승"
-    elif len(seen_days) >= 3 and gain >= 1000:
+    elif len(seen_days) >= 3 and gain >= 700:
         state = "지속"
     else:
         state = "보통"
