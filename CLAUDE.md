@@ -32,6 +32,7 @@
 | 글감 찾아줘 | rules/topic.md(v13: 1번 = A 7~10 + B 7~10 + 서울 2, 큰 이슈 모드 1-4, B안은 2-26) + rules/angle.md 3(각도 렌즈) |
 | 글 써줘 / 최종 원고로 발행해줘 | rules/write.md + rules/angle.md(독창 각도, 원고 전에) + rules/human.md(AI 느낌 막기) (2026-12-07) |
 | 글감 방에서 "N번 글 써줘"·"N번 서울 글 써줘" / 글 방에서 "최종 원고로 발행해줘" | rules/handoff.md (새 채팅방 자동 넘기기, 2026-11-19) + 해당 명령 파일 |
+| "바로 올려줘" / "N번 (서울) 바로 올려줘" (글 안 보고 글·이미지·서식·main 반영까지 한 번에, 링크 한 줄) | rules/handoff.md 7-E (2026-12-15) + 그 안에 적힌 write·angle·human·image·format 규칙 |
 | 서울 이미지 방에서 "민솜 버전으로 만들어줘" 또는 "민솜 버전으로 만들어줘: [서울 글 폴더]" (서울교통 글 → 민솜판) | rules/handoff.md 7-C (새 방에서 write·image·format까지 한 번에, 2026-11-25) |
 | 이미지 찾아줘 | rules/image.md + rules/format.md 5-5~5-7(표·형광펜) + rules/human.md 4(이미지 AI 느낌). 사이트 요령은 rules/sites.md를 열기 직전 grep(전부 읽지 않음) |
 | 허브글 써줘: [노선] (여러 노선이면 쉼표로, 5차 국가철도망 특집) | rules/hub.md (원고·이미지·서식까지 확인 없이 한 번에, 2026-12-03) |
