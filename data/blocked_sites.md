@@ -87,3 +87,4 @@
 - 2026-12-13 쌍문5구역 글: eum.go.kr(토지이음)·cis.seoul.go.kr(정비사업 정보몽땅) 둘 다 프록시 ws_closed_mid_exchange로 연결 끊김. 공람안 추정분담금 대신 같은 동 쌍문한양1차 고시(urban.seoul.go.kr UpisArchive pdf, 열림)를 기준으로 씀. urban.seoul.go.kr BOOK pdf(114MB)는 글꼴 때문에 글자 추출 안 됨.
 | dart.fss.or.kr·motie.go.kr·kosis.kr·www.korea.kr | 접속 직후 Connection reset(해외 IP 차단 추정) | 2026-12-15 | 조선 3사 분기보고서 수주잔고·인도 일정, 수주 통계 |
 - 2026-12-16 실거주 갱신거절 이미지: moj.go.kr·mojhome.moj.go.kr(확정일자 업무편람) curl 연결 끊김 2회·web-fetch 503, easylaw.go.kr 연결 끊김, korea.kr 목록(klist) 시간 초과·정책뉴스 끊김, bok.or.kr 보도자료 PDF(fileSrc) 빈 파일. kbfg.com은 정상.
+- 2026-12-16 영동대로 지하공간 글: cis.seoul.go.kr(건설알림이 공구별 착공·준공·공정률) ws_closed_mid_exchange·503 재확인, sid.seoul.go.kr(국제교류복합지구) 접속 불가(000·DNS). 공구별 준공일은 검색 요약에만 있어 본문에 안 씀.
