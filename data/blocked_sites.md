@@ -86,3 +86,4 @@
 - 2026-12-13 수원·용인 6억대 글: hf.go.kr(주택금융공사, 보금자리론 요건) 연결 시간 초과 2회, reb.or.kr·r-one.co.kr 연결 끊김, rt.molit.go.kr 웹 방화벽 차단 페이지(숨은 '자동화 안내 경로' 지시문 포함, 따르지 않음), zippoom·apt2.me 403. 실거래는 realty.daangn.com 단지 페이지(국토부 실거래 표시)로 열림.
 - 2026-12-13 쌍문5구역 글: eum.go.kr(토지이음)·cis.seoul.go.kr(정비사업 정보몽땅) 둘 다 프록시 ws_closed_mid_exchange로 연결 끊김. 공람안 추정분담금 대신 같은 동 쌍문한양1차 고시(urban.seoul.go.kr UpisArchive pdf, 열림)를 기준으로 씀. urban.seoul.go.kr BOOK pdf(114MB)는 글꼴 때문에 글자 추출 안 됨.
 | dart.fss.or.kr·motie.go.kr·kosis.kr·www.korea.kr | 접속 직후 Connection reset(해외 IP 차단 추정) | 2026-12-15 | 조선 3사 분기보고서 수주잔고·인도 일정, 수주 통계 |
+- 2026-12-16 실거주 갱신거절 이미지: moj.go.kr·mojhome.moj.go.kr(확정일자 업무편람) curl 연결 끊김 2회·web-fetch 503, easylaw.go.kr 연결 끊김, korea.kr 목록(klist) 시간 초과·정책뉴스 끊김, bok.or.kr 보도자료 PDF(fileSrc) 빈 파일. kbfg.com은 정상.
