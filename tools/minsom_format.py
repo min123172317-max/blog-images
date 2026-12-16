@@ -709,11 +709,14 @@ def review(ms, paras_all, wide=False):
     # 짧은 꼬리 문단(1~2문장)은 형광펜을 칠하기 애매하므로 앞 문단에 합칩니다.
     def nsent(x):
         return len([s for s in SENT_SPLIT.split(x) if s.strip()])
-    shortp, longp, badsec = 0, 0, []
+    shortp, longp, badsec, _np_all = 0, 0, [], 0
     for sec in ms["sections"]:
         ps = [x for x in sec["paras"] if not x.startswith(TABLE_MARK) and x.replace(" ", "") != READ_MORE.replace(" ", "")]  # 2026-11-25: 맨 끝 '함께 읽으면' 줄은 문단 수·짧은 문단 점검에서 뺀다(서식 단계에서 자동 삽입되는 줄)
+        # 2026-12-16 human.md 2-10과 맞춤: 한 문장 문단·5~6문장 문단을 섞으라는 새 규칙과 부딪혀
+        # 짧은 문단은 글 전체 문단의 25%를 넘을 때만, 긴 문단은 7문장 이상만 알림(아래 shortp 판정)
         shortp += sum(1 for x in ps if nsent(x) < 3)
-        longp += sum(1 for x in ps if nsent(x) > 4)
+        longp += sum(1 for x in ps if nsent(x) > 6)
+        _np_all += len(ps)
         if not 3 <= len(ps) <= 5:
             badsec.append("%s %d문단" % (sec["title"][:10], len(ps)))
     # 2026-12-07 주간(write.md 3-4): 문단 200자 이내
@@ -725,14 +728,14 @@ def review(ms, paras_all, wide=False):
     tt = re.findall(r"(?:^|[\s(])((?:같은 )?(?:과장|국장|위원장|팀장|실장)(?:은|이) )", _all_text(ms))
     if tt:
         warns.append("직함 줄임말 %d곳(%s) — 발언 주체는 '화성시는'처럼 기관 이름으로(write.md 3-6)" % (len(tt), tt[0].strip()))
-    if shortp:
-        warns.append("소제목 안 1~2문장 문단 %d개 (문단은 3~4문장, 짧은 꼬리 문단은 앞 문단에 합침)" % shortp)
+    if shortp and shortp > 0.25 * max(_np_all, 1):
+        warns.append("소제목 안 1~2문장 문단 %d개 — 전체 문단의 25%% 넘음 (한 문장 문단은 결정적 숫자·사실 하나일 때만, human.md 2-10)" % shortp)
     # 2026-11-25 민국: "영향이 작다"로 끝내지 말고 영향이 큰 곳을 소개(write.md 3-8 독자 영향 시험)
     _body = "\n".join("\n".join(sec["paras"]) for sec in ms["sections"])
     if re.search(r"영향(은|이)\s*(작|크지 않|미미)", _body):
         warns.append("'영향이 작다' 표현 — 영향이 큰 동네·사업장을 근거와 함께 소개하는 문장으로 바꿈(write.md 3-8)")
     if longp:
-        warns.append("문장이 5개 이상인 문단 %d개 (문단은 3~4문장)" % longp)
+        warns.append("문장이 7개 이상인 문단 %d개 (긴 문단은 5~6문장까지, human.md 2-10)" % longp)
     if badsec:
         warns.append("소제목 문단 수가 3~5개 밖: %s" % ", ".join(badsec))
     # ---- AI 티 2단계(2026-11-24 분석): 같은 어미 반복·명사형 종결·출처 머리말 반복·같은 숫자 반복 ----
