@@ -432,6 +432,8 @@ AI_COUNTS = [(r"뿐만 아니라", 1, "'~뿐만 아니라'"),
              (r"(?:^|[.!]\s)(또한|아울러|한편|특히|이는|이에) ", 3, "'또한·아울러·한편·특히·이는'으로 여는 문장"),
              (r"(전망입니다|보입니다|관건입니다|중요합니다|것입니다)\.", 3, "'~전망·보입니다·관건·중요합니다'로 닫는 문장"),
              (r"[가-힣A-Za-z0-9]+, [가-힣A-Za-z0-9]+, [가-힣A-Za-z0-9]+(?:까지| 등|[와과이가을를은는의에])", 3, "셋 나열('A, B, C')")]
+# 2026-12-16 민국 "사람이 안 쓰는 추상 판정 표현을 고칠 것"(human.md 2-11). 12월 원고 104편 실측: '갈립니다' 58편(92회)·'계산입니다' 31편·'구조입니다' 22편·'순서입니다' 20편.
+ABSTRACT_JUDGE = re.compile(r"갈립니다|갈린다|갈림길|계산입니다|계산이 나옵니다|구조입니다|구조라서|순서입니다|몫입니다|뜻입니다|차이입니다|숙제|그림입니다|지점입니다|대목입니다|이야기입니다|신호입니다|무게중심|지형이 바뀝")
 READER_TOWNS = "동탄|화성|병점|봉담|향남|수원|영통|광교|매교|용인|기흥|수지|처인|남사|성남|분당|판교|야탑|위례|평택|지제|고덕|오산"
 
 
@@ -782,6 +784,21 @@ def review(ms, paras_all, wide=False):
         # 2026-12-07 실측: 7~11월 터진 글 변동 0.44~0.50·25자 이하 14~22% / 11-16 이후 글 0.24~0.34·11% 이하
         if cv < 0.40 or short < 0.15:
             warns.append("문장 리듬이 고름(길이 변동 %.2f, 25자 이하 짧은 문장 %.0f%%) — 옛 터진 글 기준 0.40 이상·15%% 이상(human.md 2-1)" % (cv, short * 100))
+    aj = ABSTRACT_JUDGE.findall(text_only)
+    if len(aj) > 2:
+        warns.append("추상 판정 표현 %d곳(%s) — 글당 2곳 이내. '무엇이 몇 분·몇 원·몇 년 차이 나는지' 사실 문장으로 바꿈(human.md 2-11)" % (len(aj), ",".join(sorted(set(aj))[:5])))
+    # 2026-12-16 문단 리듬(human.md 2-10): 12월 원고 2,886문단이 문단당 3.5문장 ± 0.6으로 거의 같았음
+    pcounts = []
+    for sec in ms["sections"]:
+        for x in sec["paras"]:
+            if x.startswith(TABLE_MARK) or len(x) < 40:
+                continue
+            pcounts.append(len([t for t in re.split(r"(?<=[다요])\.\s*", x) if t.strip()]))
+    if len(pcounts) >= 10:
+        pm = sum(pcounts) / len(pcounts)
+        psd = (sum((c - pm) ** 2 for c in pcounts) / len(pcounts)) ** 0.5
+        if psd < 0.9:
+            warns.append("문단 길이가 고름(문단당 %.1f문장 ± %.1f) — 한 문장 문단과 5문장 넘는 문단을 섞음(human.md 2-10)" % (pm, psd))
     if not ms["tags"]:
         warns.append("태그 줄이 없습니다.")
     return warns, len(body)
