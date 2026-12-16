@@ -712,13 +712,14 @@ def review(ms, paras_all, wide=False):
     shortp, longp, badsec = 0, 0, []
     for sec in ms["sections"]:
         ps = [x for x in sec["paras"] if not x.startswith(TABLE_MARK) and x.replace(" ", "") != READ_MORE.replace(" ", "")]  # 2026-11-25: 맨 끝 '함께 읽으면' 줄은 문단 수·짧은 문단 점검에서 뺀다(서식 단계에서 자동 삽입되는 줄)
-        shortp += sum(1 for x in ps if nsent(x) < 3)
-        longp += sum(1 for x in ps if nsent(x) > 4)
-        if not 3 <= len(ps) <= 5:
+        # 2026-12-16 도구 오류 수정(human.md 2-10과 충돌): 한 문장 문단과 5~6문장 문단은 허용, 2문장 문단·7문장 이상만 알림
+        shortp += sum(1 for x in ps if nsent(x) == 2)
+        longp += sum(1 for x in ps if nsent(x) > 6)
+        if not 3 <= len(ps) <= 6:
             badsec.append("%s %d문단" % (sec["title"][:10], len(ps)))
     # 2026-12-07 주간(write.md 3-4): 문단 200자 이내
     longc = [x for sec in ms["sections"] for x in sec["paras"]
-             if not x.startswith(TABLE_MARK) and len(x) > 200]
+             if not x.startswith(TABLE_MARK) and len(x) > (320 if nsent(x) >= 5 else 200)]  # 2026-12-16: 5~6문장 문단(human.md 2-10)은 320자까지
     if longc:
         warns.append("200자 넘는 문단 %d개 — 둘로 나누거나 줄임(write.md 3-4) 예: %s…" % (len(longc), longc[0][:20]))
     # 2026-12-07 주간(write.md 3-6): 회의록 발언은 기관 이름이 주어, 직함 줄임말 금지
@@ -726,15 +727,15 @@ def review(ms, paras_all, wide=False):
     if tt:
         warns.append("직함 줄임말 %d곳(%s) — 발언 주체는 '화성시는'처럼 기관 이름으로(write.md 3-6)" % (len(tt), tt[0].strip()))
     if shortp:
-        warns.append("소제목 안 1~2문장 문단 %d개 (문단은 3~4문장, 짧은 꼬리 문단은 앞 문단에 합침)" % shortp)
+        warns.append("소제목 안 2문장 문단 %d개 (한 문장 문단 또는 3~6문장으로, human.md 2-10)" % shortp)
     # 2026-11-25 민국: "영향이 작다"로 끝내지 말고 영향이 큰 곳을 소개(write.md 3-8 독자 영향 시험)
     _body = "\n".join("\n".join(sec["paras"]) for sec in ms["sections"])
     if re.search(r"영향(은|이)\s*(작|크지 않|미미)", _body):
         warns.append("'영향이 작다' 표현 — 영향이 큰 동네·사업장을 근거와 함께 소개하는 문장으로 바꿈(write.md 3-8)")
     if longp:
-        warns.append("문장이 5개 이상인 문단 %d개 (문단은 3~4문장)" % longp)
+        warns.append("문장이 7개 이상인 문단 %d개 (문단은 1~6문장, human.md 2-10)" % longp)
     if badsec:
-        warns.append("소제목 문단 수가 3~5개 밖: %s" % ", ".join(badsec))
+        warns.append("소제목 문단 수가 3~6개 밖: %s" % ", ".join(badsec))
     # ---- AI 티 2단계(2026-11-24 분석): 같은 어미 반복·명사형 종결·출처 머리말 반복·같은 숫자 반복 ----
     run, runs = 0, 0
     for s in sents:
