@@ -86,6 +86,7 @@
 - 2026-12-13 수원·용인 6억대 글: hf.go.kr(주택금융공사, 보금자리론 요건) 연결 시간 초과 2회, reb.or.kr·r-one.co.kr 연결 끊김, rt.molit.go.kr 웹 방화벽 차단 페이지(숨은 '자동화 안내 경로' 지시문 포함, 따르지 않음), zippoom·apt2.me 403. 실거래는 realty.daangn.com 단지 페이지(국토부 실거래 표시)로 열림.
 - 2026-12-13 쌍문5구역 글: eum.go.kr(토지이음)·cis.seoul.go.kr(정비사업 정보몽땅) 둘 다 프록시 ws_closed_mid_exchange로 연결 끊김. 공람안 추정분담금 대신 같은 동 쌍문한양1차 고시(urban.seoul.go.kr UpisArchive pdf, 열림)를 기준으로 씀. urban.seoul.go.kr BOOK pdf(114MB)는 글꼴 때문에 글자 추출 안 됨.
 | dart.fss.or.kr·motie.go.kr·kosis.kr·www.korea.kr | 접속 직후 Connection reset(해외 IP 차단 추정) | 2026-12-15 | 조선 3사 분기보고서 수주잔고·인도 일정, 수주 통계 |
+| g2b.go.kr·nuri.g2b.go.kr (나라장터·누리장터) | 프록시 ws_closed_mid_exchange로 접속 직후 끊김(www·nuri 둘 다) | 2026-12-17 | 샛별마을 시공자 선정 입찰공고(하나자산신탁 2026-12-15) 원문 → 민간 입찰공고 원문을 못 열어 보도만 남음 |
 - 2026-12-16 실거주 갱신거절 이미지: moj.go.kr·mojhome.moj.go.kr(확정일자 업무편람) curl 연결 끊김 2회·web-fetch 503, easylaw.go.kr 연결 끊김, korea.kr 목록(klist) 시간 초과·정책뉴스 끊김, bok.or.kr 보도자료 PDF(fileSrc) 빈 파일. kbfg.com은 정상.
 - 2026-12-16 영동대로 지하공간 글: cis.seoul.go.kr(건설알림이 공구별 착공·준공·공정률) ws_closed_mid_exchange·503 재확인, sid.seoul.go.kr(국제교류복합지구) 접속 불가(000·DNS). 공구별 준공일은 검색 요약에만 있어 본문에 안 씀.
 - 2026-12-17 부울경 광역철도 글: ulsan.go.kr(보도자료·고시공고)·busan.go.kr(그림 /data/synap 포함) curl Connection reset 반복 → web-fetch로는 본문 일부(요약) 읽힘. pimac.kdi.re.kr 400 Request Blocked. korea.kr은 --http1.1 + --retry 4로 열림(목록은 첫 요청 끊김 잦음).
