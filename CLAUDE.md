@@ -28,7 +28,7 @@
 | 글감 찾아줘 | rules/topic.md + rules/angle.md 3 |
 | 글 써줘 / 최종 원고로 발행해줘 | rules/write.md + rules/angle.md + rules/human.md (재개발·재건축·시리즈 글이면 + rules/write_extra.md) |
 | 글감 방 "N번 (서울) 글 써줘" / 글 방 "최종 원고로 발행해줘" | rules/handoff.md + 해당 명령 파일 |
-| "바로 올려줘" / "N번 (서울) 바로 올려줘" | rules/handoff.md 7-E + 그 안에 적힌 파일 |
+| "바로 올려줘" / "N번 (서울) 바로 올려줘" / ★"바로"가 들어간 모든 명령("바로 보여줘"·"바로 글 써줘" 등) | rules/handoff.md 7-E + 그 안에 적힌 파일 |
 | 서울 이미지 방 "민솜 버전으로 만들어줘(: 서울 글 폴더)" | rules/handoff_minsompan.md |
 | 이미지 찾아줘 | rules/image.md + rules/format.md 5-5~5-7 + rules/human.md 4. 사이트 요령은 rules/sites.md를 열기 직전 grep |
 | 허브글 써줘: [노선] | rules/hub.md |
