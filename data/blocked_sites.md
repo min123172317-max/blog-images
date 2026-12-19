@@ -94,3 +94,4 @@
 - 2026-12-19 주간 최적화(피드백 2회 이상 모음): openapi.seoul.go.kr:8088(서울 지하철 역별 승하차 API) 포트 차단 2회 / innocity.molit.go.kr(혁신도시) 연결 끊김 3회 / mafra.go.kr(농식품부) 끊김 → korea.kr actuallyView로 대체 / dapa.go.kr 상세 400·mnd.go.kr 접속 불가(000) / kra.co.kr(마사회) 이사회·약도 페이지 500 / anyang.go.kr 'www.' 없이 끊김(www. 붙이면 열림), 고시공고 emwsWebView.do 오류 리다이렉트 / pimac.kdi.re.kr 400 Request Blocked.
 - 2026-12-19 동탄역롯데캐슬 단지 시리즈 글: api.kbland.kr(KB시세 단지 검색) '요청 오류' 페이지 2회 → KB시세는 realty.daangn.com 단지 페이지(KB시세 최저~최고·기준일 표시)로 읽힘. 국토부 실거래는 m.richgo.ai 단지 페이지(국토부 신고 평형별 계약일·층·가격 표시)도 열림.
 | www.suwonudc.co.kr (수원도시공사 공영주차장 목록) | curl TLS 검증 실패(인증서 체인), web-fetch 에이전트로는 열림 | 2026-12-19 | 꽃뫼환승 143면 등 주차장 시설 목록 |
+| gnews.gg.go.kr 보도(number=64209·66866)·www.gg.go.kr boardView(입찰방법 공고)·ggc.go.kr 의원 블로그·petitions.gg.go.kr | 429바이트 차단 페이지 | 2026-12-20 | 강동하남남양주선 2~6공구 계약의뢰·유찰 공식 근거 → 강동구 핫이슈 페이지(1공구)·하남시 보도자료로 대체 |
