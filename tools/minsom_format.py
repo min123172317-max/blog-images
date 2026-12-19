@@ -651,7 +651,7 @@ def review(ms, paras_all, wide=False):
     if rq:
         warns.append("본문 물음표 문장 %d개 (본문은 평서문, 질문은 소제목에만)" % len(rq))
     # ---- 구조 ----
-    if ms["seoul"]:   # 서울 규격: 소제목 5~6개, 3,500~5,500자 (rules/seoul.md 6-4)
+    if ms["seoul"] and not NEWS:   # 서울 규격: 소제목 5~6개, 3,500~5,500자 (rules/seoul.md 6-4). 2026-12-19: 서울 소식글은 아래 NEWS 규격(relay.md R-3)
         if not 5 <= len(ms["sections"]) <= 6:
             warns.append("소제목 %d개 (서울 글은 5~6개)" % len(ms["sections"]))
         if not 3500 <= len(body) <= 5500:
