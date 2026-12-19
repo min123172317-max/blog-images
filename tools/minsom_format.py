@@ -451,10 +451,16 @@ def series_six(ms):
     return any(l.split("|")[0].strip() == "6" for l in open(gp, encoding="utf-8"))
 
 
+NEWS = False   # 2026-12-19 민국: 소식글(--news) = 소제목 3~4개, 1,800~2,500자, 인사이트는 마지막 1개, 각도후보·판정 3줄 생략(write.md 3-4-1)
+VERDICT_LINE = re.compile(r"^(단계|영향|변수|판정|맞는 가족|피할 가족)\s*:")
+
+
 def insight_nums(gp, nsec):
     """2026-12-07 민국: 소제목 5~7개. 인사이트 = 마지막 3개(필수) + 관문 파일에 줄을 쓴 3번 이후 번호.
     5개 → 3·4·5, 6개 → 4·5·6(+3), 7개 → 5·6·7(+3·4)."""
     import os
+    if NEWS:
+        return (str(max(1, nsec)),)
     nsec = max(5, min(7, nsec))
     must = [str(n) for n in range(nsec - 2, nsec + 1)]
     extra = []
@@ -477,7 +483,9 @@ def gate_check(manuscript_path, ms):
         return ["인사이트관문.txt 없음 — 3·4·5번 인사이트 관문을 통과하기 전에는 원고를 보여주지 않음(write.md 0-1)"]
     # 2026-12-07 민국: 독창 각도 절차(rules/angle.md 2 ⑤)·소재 시험(rules/human.md 3)
     ap_ = os.path.join(os.path.dirname(os.path.abspath(manuscript_path)), "각도후보.txt")
-    if not os.path.exists(ap_):
+    if NEWS:
+        pass
+    elif not os.path.exists(ap_):
         warns.append("각도후보.txt 없음 — 흔한 각도 목록·렌즈 L1~L9 후보 9개·시험표를 먼저(angle.md 2)")
     else:
         al = [l.strip() for l in open(ap_, encoding="utf-8") if l.strip()]
@@ -648,7 +656,15 @@ def review(ms, paras_all, wide=False):
             warns.append("소제목 %d개 (서울 글은 5~6개)" % len(ms["sections"]))
         if not 3500 <= len(body) <= 5500:
             warns.append("분량 약 %d자 (서울 글은 3,500~5,500자)" % len(body))
+    elif NEWS:   # 2026-12-19 민국: 소식글 2편은 글자 수 차등(write.md 3-4-1)
+        if not 3 <= len(ms["sections"]) <= 4:
+            warns.append("소제목 %d개 (소식글은 3~4개: 정보 2~3 + 마지막 인사이트 1)" % len(ms["sections"]))
+        if not 1800 <= len(body) <= 2500:
+            warns.append("분량 약 %d자 (소식글은 1,800~2,500자)" % len(body))
     else:
+        # 2026-12-19 민국: 긴 글은 서문에 '민솜 판정 3줄'(write.md 3-4-2)
+        if not ms["hub"] and sum(1 for x in ms["intro"] if VERDICT_LINE.match(x.strip())) < 3:
+            warns.append("서문 판정 3줄 없음 — 서문 끝에 '단계:'·'영향:'·'변수:'(단지 시리즈는 '판정:'·'맞는 가족:'·'피할 가족:') 세 줄(write.md 3-4-2)")
         nsec = len(ms["sections"])   # 2026-12-07 민국: 소제목 5~7개(옛 형식), 앞 2~4개 정보 + 마지막 3개 이상 인사이트
         if not 5 <= nsec <= 7:
             warns.append("소제목 %d개 (5~7개: 앞 정보 2~4개 + 마지막 인사이트 3개 이상)" % nsec)
@@ -833,7 +849,10 @@ def main():
     ap.add_argument("-o", "--out", default="index.html")
     ap.add_argument("--check", action="store_true", help="서식 페이지를 만들지 않고 원고 점검만")
     ap.add_argument("--wide", action="store_true", help="넓히기·특집 글: 제목 동탄 필수 검사 대신 동탄 사용 금지 검사(write.md 0-2)")
+    ap.add_argument("--news", action="store_true", help="소식글(하루 2편): 소제목 3~4개·1,800~2,500자·인사이트 마지막 1개(write.md 3-4-1)")
     a = ap.parse_args()
+    global NEWS
+    NEWS = a.news
 
     try:
         ms = parse_manuscript(open(a.manuscript, encoding="utf-8").read())

@@ -27,6 +27,7 @@
 |---|---|
 | 글감 찾아줘 | rules/topic.md + rules/angle.md 3 |
 | 글 써줘 / 최종 원고로 발행해줘 | rules/write.md + rules/angle.md + rules/human.md (재개발·재건축·시리즈 글이면 + rules/write_extra.md) |
+| 단지 시리즈 글 써줘: [단지] (장점7·단점3) | rules/complex_series.md + rules/write.md + rules/angle.md + rules/human.md |
 | 글감 방 "N번 (서울) 글 써줘" / 글 방 "최종 원고로 발행해줘" | rules/handoff.md + 해당 명령 파일 |
 | "바로 올려줘" / "N번 (서울) 바로 올려줘" / ★"바로"가 들어간 모든 명령("바로 보여줘"·"바로 글 써줘" 등) | rules/handoff.md 7-E + 그 안에 적힌 파일 |
 | 서울 이미지 방 "민솜 버전으로 만들어줘(: 서울 글 폴더)" | rules/handoff_minsompan.md |
@@ -44,6 +45,7 @@
 
 ## 최상위 원칙 (자세한 것은 각 파일)
 - ★★발행 흐름: 글 방(초고·수정) → "최종 원고로 발행해줘" → 이미지 방(사진·출처·중복 검사 → 글 폴더 index.html을 main에 push → 미리보기 링크 https://min123172317-max.github.io/blog-images/글폴더/ 한 줄) → 민국이 아이폰 단축어(tools/naver_paste.js)로 발행. 시각을 말한 글은 data/publish_queue.tsv 대기열(rules/handoff_queue.md). 서식 페이지 artifact·HTML 코드 블록·사진 설명 블록은 요청 때만. 발행 뒤에는 저장소를 고쳐도 네이버 글이 안 바뀝니다.
+- ★★★하루 5편 = 긴 글 3 + 소식글 2(글자 수 차등, write.md 3-4-1). 긴 글은 서문 판정 3줄(3-4-2)·사전 영점 조준(3-11-1 ⑤-1), 마지막 댓글 질문 0건, 확정값·추정값 칸 분리.
 - ★★★글 형식: '본문 3줄 요약' → 자동 목차 → 서문 → 소제목 5~7개. 원고 전에 angle.md로 독창 각도, human.md로 AI 느낌 막기. 남의 글 구조·각도를 따라 쓰는 벤치마킹은 하지 않습니다.
 - ★★★인사이트 방향: 독자 피부 질문 → 창의적·현실적 주장 → 공식 자료로 뒷받침. 정부 계산을 그대로 옮긴 교과서 결론은 인사이트가 아닙니다(write.md 0-0).
 - ★★소제목 역할: 앞 = 정보, 마지막 3개 = 인사이트(write.md 0-1, 도구가 `인사이트관문.txt`로 점검). 인사이트가 문서 옮기기면 원고를 보여주지 않습니다.
