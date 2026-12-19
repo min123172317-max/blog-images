@@ -6,6 +6,8 @@
   ① 썸네일 00.jpg가 최근 N일 글의 썸네일·본문 사진과 거의 같음 → '멈춤'(홈판에서 같은 글로 보임)
   ② 본문 사진이 이전 글 사진과 거의 같음(재사용) → 글당 2장까지만 허용, 넘으면 '확인 필요'
   ③ 같은 글 안에서 거의 같은 사진이 바로 이어짐(같은 양식 슬라이드·같은 바탕 지도) → '확인 필요'
+  ④ 지시.txt 출처 칸(2026-12-19 민국): 행정구역도(행정지도·관내도·행정구역도) → '멈춤'(image.md 4-1-1),
+     같은 출처 3장 이상(통계 사이트는 표가 달라도 기관 하나로 셈: 부동산원 R-ONE·KB·KOSIS·실거래) → '멈춤'(image.md 4-4)
 판정: 16x16 평균 해시 + 9x8 차이 해시를 둘 다 써서, 두 거리 모두 기준 이하일 때만 '거의 같음'(색만 다른 다른 그림을 잘못 잡지 않게).
 
 실행(저장소 맨 위에서):
@@ -24,6 +26,18 @@ try:
     from PIL import Image
 except ImportError:  # 보통 깔려 있음. 없으면 설치 안내만 하고 끝냄
     sys.exit("Pillow가 없습니다: pip install pillow 후 다시 실행")
+
+ADMIN_MAP = re.compile(r"행정\s*지도|행정구역\s*도|관내도|행정구역\s*\d+개\s*구|행정구역도")
+PORTALS = [("한국부동산원 R-ONE", r"부동산원|R-?ONE"), ("KB", r"KB"), ("통계청 KOSIS", r"KOSIS|통계청"), ("국토부 실거래가", r"실거래가\s*공개|rt\.molit")]
+SRC_MAX = 2
+
+
+def src_key(src):
+    for name, pat in PORTALS:
+        if re.search(pat, src, re.I):
+            return name
+    return re.sub(r"\(.*?\)", "", src).strip()
+
 
 TH_A = 14   # 평균 해시(256비트) 거리 기준
 TH_D = 12   # 차이 해시(64비트) 거리 기준
@@ -113,6 +127,23 @@ def main():
         if near(H[x], H[y]):
             warn.append("같은 글 안 이어진 사진이 거의 같은 모양: %s · %s (human.md 4: 종류를 바꾸거나 사이에 다른 그림)"
                         % (os.path.basename(x), os.path.basename(y)))
+
+    # ④ 출처 칸: 행정구역도 금지 · 같은 출처 쏠림 금지
+    plan = os.path.join(folder, "지시.txt")
+    if os.path.isfile(plan):
+        groups = {}
+        for line in open(plan, encoding="utf-8"):
+            if not line.startswith("사진:") or "출처:" not in line:
+                continue
+            fn = line.split("|")[0].replace("사진:", "").strip()
+            src = line.split("출처:", 1)[1].strip()
+            if ADMIN_MAP.search(src):
+                stop.append("%s 행정구역도(구·동 경계 지도)는 쓰지 않음 → 노선·역·구역·단지·사업지가 그려진 그림으로: %s" % (fn, src))
+            groups.setdefault(src_key(src), []).append(fn)
+        for k, fns in groups.items():
+            if len(set(fns)) > SRC_MAX:
+                stop.append("같은 출처 %d장(글당 %d장까지): %s ← %s → 다른 기관 자료로 바꿈"
+                            % (len(set(fns)), SRC_MAX, k, ", ".join(sorted(set(fns)))))
 
     print("비교: 이 글 %d장 / 지난 %d일 글 사진 %d장" % (len(mine), a.days, len(others)))
     if reused and len(reused) <= REUSE_MAX:
