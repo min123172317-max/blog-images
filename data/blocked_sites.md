@@ -90,3 +90,4 @@
 - 2026-12-16 실거주 갱신거절 이미지: moj.go.kr·mojhome.moj.go.kr(확정일자 업무편람) curl 연결 끊김 2회·web-fetch 503, easylaw.go.kr 연결 끊김, korea.kr 목록(klist) 시간 초과·정책뉴스 끊김, bok.or.kr 보도자료 PDF(fileSrc) 빈 파일. kbfg.com은 정상.
 - 2026-12-16 영동대로 지하공간 글: cis.seoul.go.kr(건설알림이 공구별 착공·준공·공정률) ws_closed_mid_exchange·503 재확인, sid.seoul.go.kr(국제교류복합지구) 접속 불가(000·DNS). 공구별 준공일은 검색 요약에만 있어 본문에 안 씀.
 - 2026-12-17 부울경 광역철도 글: ulsan.go.kr(보도자료·고시공고)·busan.go.kr(그림 /data/synap 포함) curl Connection reset 반복 → web-fetch로는 본문 일부(요약) 읽힘. pimac.kdi.re.kr 400 Request Blocked. korea.kr은 --http1.1 + --retry 4로 열림(목록은 첫 요청 끊김 잦음).
+- 2026-12-19 주간 최적화(피드백 2회 이상 모음): openapi.seoul.go.kr:8088(서울 지하철 역별 승하차 API) 포트 차단 2회 / innocity.molit.go.kr(혁신도시) 연결 끊김 3회 / mafra.go.kr(농식품부) 끊김 → korea.kr actuallyView로 대체 / dapa.go.kr 상세 400·mnd.go.kr 접속 불가(000) / kra.co.kr(마사회) 이사회·약도 페이지 500 / anyang.go.kr 'www.' 없이 끊김(www. 붙이면 열림), 고시공고 emwsWebView.do 오류 리다이렉트 / pimac.kdi.re.kr 400 Request Blocked.

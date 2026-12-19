@@ -1,4 +1,4 @@
-# 민솜 자료 경로 모음 (2026-12-11, image.md 4-6-1~4-6-3 + write.md 3-16을 옮김, 내용 동일)
+# 민솜 자료 경로 모음 (image.md 4-6-1~4-6-3 + write.md 3-16 + seoul.md 6-9·6-11 사이트 요령, grep 전용)
 읽는 법: 처음부터 다 읽지 않습니다. 사이트·기관·문서를 열기 직전에 그 이름으로 grep해 해당 줄만 봅니다(예: `grep -n "korea.kr\|정책브리핑" rules/sites.md`).
 막힌 사이트는 data/blocked_sites.md가 먼저입니다. 번호(4-6-1~4-6-3, 3-16)는 다른 규칙이 가리키므로 바꾸지 않습니다.
 
@@ -66,3 +66,22 @@
   - KB 통계: kbland.kr 자동 접속은 끊김 → kbfg.com 주택시장리뷰 PDF(reportList.do→FileDown.do).
   - 도시기본계획 원문: 화성은 고시공고가 아니라 '부서별 새소식' q_bbsCode=1183. 170MB급 PDF는 run_in_background로 먼저 받고 %%EOF로 끝까지 받았는지 확인.
   - HWP 원문: `pip install olefile` 뒤 BodyText 스트림을 zlib(-15)로 풀고 레코드 tag 67(문단 텍스트)을 UTF-16으로 읽습니다.
+
+
+## C. 서울 블로그용 (seoul.md 6-9·6-11에서 옮김, 2026-12-19, 원문 그대로)
+  · 통합심의 결과(2026-11-18 목동 재건축 글): 웹검색 대신 www.seoul.go.kr/news/news_report.do?bbsNo=158&srchKey=sj&srchText=통합심의&cntPerPage=40 목록에서 회차별 글(nttNo)을 열고, 첨부 hwp(seoulboard getFile)를 받아 본문 텍스트에서 단지명을 grep합니다(웹검색 약 2회 절약). 목록·첨부가 끊기면 2~3회 재시도합니다.
+  · ★1단계는 정비사업 정보몽땅 구역 페이지(2026-11-17 노량진1구역 글: 검색 0회로 3장 확보). 웹검색 1회로 cafeId(구역 조합 페이지 주소의 cafeId=…)를 찾은 뒤 아래 4개를 바로 받습니다. 위치도 `https://cleanup.seoul.go.kr/cafe/mastr-cleanup-bsnsSumry/execute.do?cafeId=ID&stepSeCode=103&div=locImage`, 배치도 `div=posImage`, 조감도 `div=sceImage`(썸네일 후보), 단위세대 평면도 `https://cleanup.seoul.go.kr/service/opendata/cafeOthbc/vscrCafe.do?cafeId=ID&othbcIemSn=205`(84 타입 img는 '84A' 표 바로 뒤). 페이지 HTML에서 `/servlet/image…` 주소를 grep해 받습니다. 정보몽땅 그림은 사업시행인가 당시 계획일 수 있으므로 최신 세대수·층수는 서울시 보도자료 첨부 도면을 우선합니다(옛 배치도는 '계획 변경 전후'·'공사비 기준 계획' 증명에 씀).
+  · 정보몽땅 메모(2026-11-25): stepSeCode는 추진위 101·조합 102·사업시행 이후 103 / 조합설립 전 단지는 정보몽땅을 건너뛰고 고시문·수권분과 보도자료로 / 추진현황 표 고시일이 고시문과 다르면 캡처하지 않음 / 84 평면도는 없을 수 있음 / 서울 노선 글은 도시철도망 보고서를 pdftotext로 먼저 / news.seoul.go.kr/citybuild 첨부 zip은 cp949라 python zipfile로 풂.
+  · ★보도자료 제목에는 단지명이 없을 때가 많습니다(예: 「제13차 신속통합기획 수권분과위원회 개최결과」, 2026-11-17 풍납극동 글). 단지명 제목 검색이 비면 웹검색하지 말고 회의 종류로 목록을 찾습니다: `www.seoul.go.kr/news/news_report.do?bbsNo=158&srchKey=sj&srchText=수권분과`(또는 통합심의·도시계획위원회) → 회의일 다음 1~3일 등록 글. 한 첨부에 여러 안건 보도자료가 들어 있으므로 본문에서 단지명을 확인합니다.
+  · hwpx 첨부는 zip입니다: `unzip -q 파일 -d 폴더` 뒤 BinData/의 원본 그림을 쓰고, Contents/section0.xml에서 각 그림 앞 글자(□ 위치도·배치도·조감도)로 어느 단지 그림인지 확인합니다(PDF 캡처보다 해상도 높음, 검색 0회). hwp(옛 형식)는 tools/hwp_images.py.
+  · 자치구 '재건축단지·재개발구역' 현황 페이지(예: 송파구 www.songpa.go.kr/www/contents.do?key=6165)에 추진내역 날짜와 '정비사업 추진단계' 그림이 있어 1번 소제목(지금 어느 단계) 자료로 씁니다. 건축계획 줄은 옛 안일 수 있으니(풍납극동: 45층 570세대로 남아 있었음) 날짜·단계만 근거로 쓰고, 캡처는 추진내역 마지막 줄~추진단계 그림만 자릅니다.
+  · 정비구역 지정 고시가 나면 서울시보 고시문 PDF(urban.seoul.go.kr/UpisArchive/DATA/PM/pdf/…, 서울도시공간포털)를 1번 소제목 1순위로 엽니다(정비구역 결정도·토지이용계획도). 웹검색 allowed_domains에 urban.seoul.go.kr을 넣으면 바로 나옵니다.
+  · 서울 자료원(2026-11-17 서부선 글에서 확인, 검색 0회로 먼저 엶): ① 서울시 교통 뉴스 news.seoul.go.kr/traffic/?s=노선명 (보도 본문 그림·첨부 pdf, 도시철도망 구축계획 본보고서 archives/519066: 노선별 노선도·사업비·재원조달 표) ② 서울시 보도자료 www.seoul.go.kr/news/news_report.do?nttNo=… 첨부 hwp(seoulboard.seoul.go.kr/comm/getFile, 큰 파일은 백그라운드로 받음; 그림은 tools/hwp_images.py, 1쪽 줄글은 hwp 안 PrvImage) ③ 정비사업 정보몽땅 cleanup.seoul.go.kr 구역 사업개요의 위치도(div=locImage)·배치도(posImage)·조감도(sceImage) ④ 연계 광역철도는 korea.kr 국토부 보도자료 pdf '참고' 노선도. ⑤ 서울시 예산서 사업설명서 yesan.seoul.go.kr/upload/…pdf(웹검색 allowed_domains에 yesan.seoul.go.kr, "사업명(민자)" 검색 1회): 철도 총사업비·국비/시비/민자 분담·연장·정거장 수·추진경위(협약·실시계획 날짜)가 5쪽 안에 있어 사업비 소제목 근거로 바로 씀(2026-11-18 동북선 글: 2021 예산서로 총사업비 1조4,360억 확인).
+
+## D. 2026-12-19 주간 최적화로 더한 요령 (피드백 반복·헛걸음)
+  - korea.kr pressReleaseList의 srchKeyword는 무시됨 → klist.py 날짜별 목록이나 최신 목록 1~2쪽만 훑기. 목록·보도자료 첫 요청 끊김이 잦으니 --http1.1 + --retry 4.
+  - 농식품부(mafra.go.kr) 보도·설명자료는 끊김 → korea.kr '사실은 이렇습니다'(actuallyView)에서 같은 PDF를 받음(klist.py는 pressReleaseList만 봄).
+  - 안양시: anyang.go.kr는 'www.' 없이 curl하면 끊기고 www.를 붙이면 열림. 고시공고(emwsWebView.do)는 오류 페이지로 리다이렉트 → 보도자료(selectPressRelease)·contents.do를 씀. 보도자료 첨부 jpg는 대부분 행사·청사 사진.
+  - 서울 지하철 역간거리·소요시간: data.go.kr 2026판은 소요시간 열이 빠짐 → 서울열린데이터광장 OA-12034. 역별 승하차 openapi.seoul.go.kr:8088은 포트 차단(blocked_sites).
+  - 역 층·출구·단지 거리: data.go.kr 국가철도공단 역구조·엘리베이터·철도역 정보 + 시 공동주택현황(좌표)으로 검색 없이.
+  - 레저세·지방세 세목 글: 국회예산정책처 「대한민국 조세」(세목별 징수액 그래프·지역별 표)부터.
