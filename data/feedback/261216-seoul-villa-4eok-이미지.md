@@ -2,7 +2,7 @@
 글: 서울 빌라 평균 4억 돌파, 지수로 다시 재면 3억 9천…20년 넘은 빌라 웃돈은 서북·도심권에만
 날짜: 2026-12-16
 사용량: 웹검색 0회, 문서 열기 6개(R-ONE 통계표 5개, 서울시 신통 후보지 PDF), 헛걸음 2개(R-ONE '지도' 탭은 연립 평균가격 표에 없음, 처음 지역 선택이 화면 왼쪽 숨은 트리에 걸려 적용 안 됨)
-상태: 대기
+상태: 보류(1회 — 다음 주 같은 지적이 또 나오면 반영, 주간 최적화 2026-12-19)
 1. [더 나은 방법] R-ONE 차트 캡처를 Playwright 스크립트로 정리해 drafts/261216-seoul-villa-4eok/rone_chart_cap.js에 둠. 요점: 지역 선택은 팝업 트리 [id^=expn_cls]·[id^=expn_grp]의 dynatree에서 select → a[name=expnPopApply] → button[name=easySearch]; 차트 종류·축은 iframe statComChartPage.do 안(select '시계열 기준', button[title=세로막대]); 개수는 input#labelFor13. tools/rone_cap.js로 옮기고 rules/sites.md에 R-ONE 항목 추가 제안 → 통계 글 이미지 작업 시간 절반
 2. [더 나은 방법] 1600폭 화면 캡처 → cap.py 12 241 1588 932가 패널(제목~범례) 그대로. 통계표 제목이 이미지 안에 들어가 출처가 분명함
 3. [규칙 확인] 썸네일 00.jpg가 R-ONE 꺾은선 그래프(글 방 추천). 4-2 '종류'에 그래프가 명시되지 않음 → 통계 글은 지도형 그림이 없으므로 '숫자 흐름 그래프(4-1-1 ②)도 썸네일 가능'을 4-2에 명시 제안
