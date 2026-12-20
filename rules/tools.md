@@ -19,5 +19,6 @@
 - data/my_questions.tsv(민국 질문 칸) · data/question_bank.tsv(옛 B안)
 - data/inbox/(뮤즈·피클·Claude 우편함) · data/inbox/토론/(뮤즈·피클 토론방)
 - data/muse_topics/·data/pickle_topics/(글감 재료) · data/topic_results.tsv(글감 성적) · data/selection_log.tsv(글감 40개 선택 이유) · data/delivered.tsv(배달 기록)
+- data/yearend/originals/(연말결산 1~19번 원글 사진 원본·목록.tsv, 수정·삭제 금지, yearend.md Y-6) · data/yearend/muse_test_01-10.tsv(1~10번 출처 보강 목록) · data/originals_index/(전체 글 사진 목록, 뮤즈 재작업 중이라 아직 안 씀)
 - data/publish_queue.tsv(발행 대기열) · data/feedback/(작업 피드백) · data/weekly_compare.tsv(주간 비교표)
 - data/blog_stats.tsv·views_monthly.tsv·views_weekly.tsv·views_daily.tsv·monthly_summary.tsv(통계)
