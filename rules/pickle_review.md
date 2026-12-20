@@ -1,4 +1,5 @@
 # 민솜 규칙: 피클 연습 글 점검 (Claude 쪽, v1 2026-12-20 민국 확정)
+> ★2026-12-20 민국 확정: 피클 글쓰기 중단. 이 파일은 기록으로만 남깁니다. 피클은 글감만(data/pickle_topics/README.md).
 피클 규칙은 rules/pickle_write.md, 주고받는 파일은 data/pickle_write/(README). 민국은 원고를 붙여 넣지 않습니다. 붙여 넣었더라도 저장소 파일을 기준으로 봅니다.
 
 ## 명령
