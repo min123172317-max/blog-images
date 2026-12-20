@@ -81,6 +81,8 @@ HUB_HEAD = re.compile(r"^■\s*(.+)$")
 HUB_POINT = re.compile(r"^(\S*\s*)?(포인트|발견|관점|분석|시선)\s*(\d+)\s*[.:|]\s*(.+)$")   # 머리말 낱말은 민국이 고른 것 1개만 씀
 URL_LINE = re.compile(r"^https?://\S+$")
 POINT_BG = "#ffd8a8"
+# 2026-12-20 민국: 연말결산 기획 노트 머리줄 = 19px 굵게 + [민솜 연말결산 YYYY] 글자만 주황 형광펜(발견 N과 같은 모양, rules/yearend.md Y-2)
+YE_NOTE = re.compile(r"^(\[민솜 [^\]]+\])\s*(기획 노트)$")
 
 
 def die(msg):
@@ -327,6 +329,11 @@ def build(ms, spec):
                 out.append('<p style="margin:0;font-size:19px;font-weight:700;">%s<mark style="background:%s;'
                            'font-weight:700;">%s %s</mark> %s</p>' % (esc(emo) + " " if emo else "", POINT_BG,
                                                                      esc(mm.group(2)), mm.group(3), esc(mm.group(4))))
+                continue
+            if YE_NOTE.match(text):
+                mm = YE_NOTE.match(text)
+                out.append('<p style="margin:0;font-size:19px;font-weight:700;"><mark style="background:%s;'
+                           'font-weight:700;">%s</mark> %s</p>' % (POINT_BG, esc(mm.group(1)), esc(mm.group(2))))
                 continue
             if ms["hub"] and URL_LINE.match(text):
                 out.append('<p style="margin:0;"><a href="%s">%s</a></p>' % (html.escape(text), esc(text)))
