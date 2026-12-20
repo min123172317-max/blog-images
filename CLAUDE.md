@@ -38,7 +38,7 @@
 | 서울 글감 찾아줘 | rules/seoul_topic.md |
 | 서울 글 써줘 / 최종 원고로 발행해줘 | rules/seoul.md + rules/write.md(seoul.md 6-12 항목만) + rules/angle.md + rules/human.md |
 | 서울 이미지 찾아줘 | rules/seoul_image.md + rules/image.md + rules/format.md 5-5~5-7 |
-| 예약 '민솜 릴레이 ① 선정'(04:20)·'② 집필'(05:05) | rules/relay.md + 그 안에 적힌 파일 |
+| (새벽 릴레이 예약은 2026-12-20 폐지. '당장' 명령만 아래 줄) | — |
 | ★'당장'이 들어간 명령("당장 글감" = 후보·조준까지, "당장 써줘"·"당장 민솜 3편" = 끝까지 자동, 뒤에 "철도 우선"처럼 바람을 붙일 수 있음) | rules/relay.md R-5 + 그 안에 적힌 파일 |
 | 피클 글 확인해줘 / 피클 과제 넣어줘 (★2026-12-20 피클 글쓰기 중단: 새 과제 넣지 않고 "중단됐습니다, 피클은 글감만"이라고 답함) | rules/pickle_review.md (기록용. 피클 글감 규칙은 data/pickle_topics/README.md) |
 | 통계 캡처를 올림 / 조회수 분석해줘 | rules/stats.md |
