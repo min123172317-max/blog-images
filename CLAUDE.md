@@ -38,6 +38,7 @@
 | 서울 글 써줘 / 최종 원고로 발행해줘 | rules/seoul.md + rules/write.md(seoul.md 6-12 항목만) + rules/angle.md + rules/human.md |
 | 서울 이미지 찾아줘 | rules/seoul_image.md + rules/image.md + rules/format.md 5-5~5-7 |
 | 예약 '민솜 릴레이 ① 선정'(04:20)·'② 집필'(05:05) | rules/relay.md + 그 안에 적힌 파일 |
+| ★'당장'이 들어간 명령("당장 글감"·"당장 써줘"·"당장 민솜 3편") | rules/relay.md R-5 + 그 안에 적힌 파일 |
 | 통계 캡처를 올림 / 조회수 분석해줘 | rules/stats.md |
 | 규칙을 바꾸기 전 근거 확인 | rules/data.md |
 | 규칙 최적화(매주 수요일 00:00 예약, 실패 시 "규칙 최적화 해줘") | rules/weekly.md + data/feedback/README.md |
