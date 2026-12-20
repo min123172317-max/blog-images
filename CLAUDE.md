@@ -40,6 +40,7 @@
 | 서울 이미지 찾아줘 | rules/seoul_image.md + rules/image.md + rules/format.md 5-5~5-7 |
 | 예약 '민솜 릴레이 ① 선정'(04:20)·'② 집필'(05:05) | rules/relay.md + 그 안에 적힌 파일 |
 | ★'당장'이 들어간 명령("당장 글감" = 후보·조준까지, "당장 써줘"·"당장 민솜 3편" = 끝까지 자동, 뒤에 "철도 우선"처럼 바람을 붙일 수 있음) | rules/relay.md R-5 + 그 안에 적힌 파일 |
+| ★피클 글 확인해줘 / 피클 과제 넣어줘: … / 피클 비교 분석해줘 | rules/pickle_review.md (피클 쪽 규칙 rules/pickle_write.md, 주고받는 곳 data/pickle_write/) |
 | 통계 캡처를 올림 / 조회수 분석해줘 | rules/stats.md |
 | 규칙을 바꾸기 전 근거 확인 | rules/data.md |
 | 규칙 최적화(매주 수요일 00:00 예약, 실패 시 "규칙 최적화 해줘") | rules/weekly.md + data/feedback/README.md |
