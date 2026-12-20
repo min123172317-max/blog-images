@@ -4,7 +4,7 @@
 ## 명령
 P-1. "피클 글 확인해줘"(= "피클 점검해줘")
   ① `git pull origin main` → data/pickle_write/log.tsv에서 상태 `완료`·`수정완료` 줄을 모두 찾음(없으면 "점검할 피클 글 없음" 한 줄 + 알림).
-  ② 줄마다: drafts/폴더/ 전부 읽음 → `python3 tools/minsom_format.py drafts/폴더/원고.txt --check`(서울 C는 같은 명령, 중간 글이면 분량 경고 제외) → 내용 점검(P-3) → 루트/폴더/가 있으면 사진 점검(`python3 -I tools/img_dup.py 폴더`, image.md 4-3·4-4).
+  ② 줄마다: drafts/폴더/ 전부 읽음 → `python3 tools/minsom_format.py drafts/폴더/원고.txt --check`(중간 글이면 `--mid`, 관문 파일이 drafts에 있으므로 drafts 경로로) → 셀프점검.txt 첫 줄 '읽음:' 영수증 확인(없으면 반드시 고칠 것 1번으로) → 내용 점검(P-3) → 루트/폴더/가 있으면 사진 점검(`python3 -I tools/img_dup.py 폴더`, image.md 4-3·4-4).
   ③ data/pickle_write/review/폴더.md에 결과(형식 P-4). 수정완료 재점검이면 같은 파일 맨 위에 `## 재점검 날짜`로 덧붙임.
   ④ log.tsv 그 줄 상태를 `수정요청` 또는 `통과`로, 메모에 한 줄. 통과 + 루트 폴더(사진·지시.txt)가 있으면 바로 P-2까지.
   ⑤ data/inbox/pickle.md 맨 위에 `## [새로] 날짜 | 보낸이: Claude | 점검 결과: 폴더 — 수정요청/통과`(review 파일 경로 한 줄). 커밋 하나로 작업 브랜치 → main.
@@ -20,3 +20,4 @@ P-4. review 파일 형식: `상태:` 한 줄 → `## 한 줄 평` → `## 반드
 P-5. "피클 과제 넣어줘: [주제·유형·메모]" → orders.md 표 맨 아래에 `대기` 한 줄(번호 P다음) → main push → 답 한 줄 "P○ 넣었습니다" + 피클에게 할 말 "피클 과제 해줘". 주제가 없으면 topic.md 기준으로 검색형 후보 3개를 순위·이유와 함께 보여 주고 고르게 함.
 P-6. "피클 비교 분석해줘" → orders.md에서 비교 과제(원글 있음)를 찾아 원글(루트 폴더 원고.txt 또는 blog_stats.tsv의 글)과 피클 글을 표로 비교: 제목·3줄 요약·조준 질문 반영·인사이트 3개의 새 문장·근거 수·숫자 오류·AI 티·분량. 끝에 "피클이 반복하는 실수 TOP 5"와 rules/pickle_write.md에 넣을 문장 제안. 결과는 data/pickle_write/review/비교-날짜.md, 답변은 요약 5줄 이내.
 P-7. 반복 실수가 2편 이상에서 같으면 rules/pickle_write.md에 바로 한 줄 추가(CLAUDE.md 0 ★피드백 예외: 같은 실수 2회)하고 inbox에 알림.
+P-8. 과제표 맞추기: 점검 때 orders.md와 log.tsv를 대조해 피클이 빠뜨린 상태·폴더 칸을 Claude가 채우고 review '다음'에 한 줄로 알림.

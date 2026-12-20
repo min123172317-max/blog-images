@@ -448,7 +448,8 @@ AI_WORDS3 = ["다양한", "중요한 역할", "기대를 모으", "관심이 쏠
              "날개를 달", "시너지", "윈윈", "결론적으로", "종합하면", "요약하면", "새로운 국면", "변곡점", "게임 체인저",
              "청신호", "빨간불", "기대감이 커", "눈길을 끈", "이목이 집중", "향후 귀추", "더욱 주목", "한층 더", "획기적",
              "패러다임", "랜드마크로 거듭", "미래 가치", "가치가 재조명", "핵심 축", "중심축", "허브로 도약", "도약할 전망",
-             "천장", "그릇", "빈 날짜", "가림막"]   # 2026-12-19 주간: 비유 낱말(민국 지적 2회)
+             "천장", "그릇", "빈 날짜", "가림막",   # 2026-12-19 주간: 비유 낱말(민국 지적 2회)
+             "듣기 싫은 사실"]   # 2026-12-20: 규칙 문구(complex_series 2-5)를 원고에 그대로 옮긴 틀 문장(피클 2편 반복)
 # (정규식, 글당 한도, 설명)
 AI_COUNTS = [(r"뿐만 아니라", 1, "'~뿐만 아니라'"),
              (r"에 있어(서)? ", 0, "'~에 있어(서)' 번역투"),
@@ -475,6 +476,10 @@ def series_six(ms):
     return any(l.split("|")[0].strip() == "6" for l in open(gp, encoding="utf-8"))
 
 
+MID = False    # 2026-12-20 민국: 피클 '검색형 중간 글'(--mid) = 소제목 5개, 3,000~4,000자(rules/pickle_write.md 5-5)
+# 2026-12-20 도구 보강(피클 연습 글 점검): '~다.' 평서체 문장, 서문 끝 안내 문장은 도구가 못 잡았음
+PLAIN_END = re.compile(r"(?<![니])다\.?$")
+INTRO_GUIDE = re.compile(r"(맞춰|짚어|살펴|따져|정리해|알아)(봤|보았|봅)습니다|공식 문서로 .{0,10}(정리|확인)")
 NEWS = False   # 2026-12-19 민국: 소식글(--news) = 소제목 3~4개, 1,800~2,500자, 인사이트는 마지막 1개, 각도후보·판정 3줄 생략(write.md 3-4-1)
 VERDICT_LINE = re.compile(r"^(단계|영향|변수|판정|맞는 가족|피할 가족)\s*:")
 
@@ -664,6 +669,13 @@ def review(ms, paras_all, wide=False):
     if empty:
         warns.append("빈 문장 %d곳 (지워도 사실이 줄지 않는 문장은 뺌, write.md 3-6): %s" % (
             len(empty), " / ".join("[%s] %s…" % (k, s[:30]) for k, s in empty[:3])))
+    plain = [x.strip() for x in ms["summary"] + [y for p in paras_all if not p.startswith(TABLE_MARK) for y in SENT_SPLIT.split(p)]
+             if x.strip() and PLAIN_END.search(x.strip()) and not VERDICT_LINE.match(x.strip())]
+    if plain:   # 2026-12-20: 민솜·서울 모두 '~입니다'체(human.md 2-12). '~다.' 평서체가 섞이면 알림
+        warns.append("'~다.' 평서체 문장 %d개 ('~입니다'체로) 예: %s…" % (len(plain), plain[0][:25]))
+    guide = [x for x in ms["intro"] if INTRO_GUIDE.search(x)]
+    if guide:   # write.md 3-4: 서문 끝 안내 문장("공식 문서로 짚어봤습니다") 금지
+        warns.append("서문 안내 문장 %d곳 (write.md 3-4) 예: %s…" % (len(guide), INTRO_GUIDE.search(guide[0]).group(0)))
     na = len(re.findall(r"이 아니라|가 아니라", text_only))
     if na > 2:
         warns.append("'A가 아니라 B' 문형 %d곳 (글당 2곳 이내)" % na)
@@ -693,8 +705,10 @@ def review(ms, paras_all, wide=False):
         if not 5 <= nsec <= 7:
             warns.append("소제목 %d개 (5~7개: 앞 정보 2~4개 + 마지막 인사이트 3개 이상)" % nsec)
         lo, hi = (4000, 5000) if nsec <= 5 else (5000, 6500)
+        if MID:
+            lo, hi = 3000, 4000
         if len(body) > hi or len(body) < lo:
-            warns.append("분량 약 %d자 (소제목 5개 4,000~5,000자, 6~7개 5,000~6,500자)" % len(body))
+            warns.append("분량 약 %d자 (%s)" % (len(body), "검색형 중간 글은 3,000~4,000자(--mid)" if MID else "소제목 5개 4,000~5,000자, 6~7개 5,000~6,500자"))
     # 2026-11-25 민국 긴급 수정: 소제목은 명사형·'~한 이유'로 끝냄. '~나요'·'~까요' 같은 '~요' 질문 어미 금지.
     # 2026-12-19 주간: 명사 '수요·필요·중요·주요·개요'로 끝나는 소제목은 '~요' 어미가 아님(도구 오탐 수정)
     yo = [s["title"] for s in ms["sections"]
@@ -873,10 +887,12 @@ def main():
     ap.add_argument("-o", "--out", default="index.html")
     ap.add_argument("--check", action="store_true", help="서식 페이지를 만들지 않고 원고 점검만")
     ap.add_argument("--wide", action="store_true", help="넓히기·특집 글: 제목 동탄 필수 검사 대신 동탄 사용 금지 검사(write.md 0-2)")
+    ap.add_argument("--mid", action="store_true", help="피클 검색형 중간 글: 소제목 5개·3,000~4,000자(rules/pickle_write.md 5-5)")
     ap.add_argument("--news", action="store_true", help="소식글(하루 2편): 소제목 3~4개·1,800~2,500자·인사이트 마지막 1개(write.md 3-4-1)")
     a = ap.parse_args()
-    global NEWS
+    global NEWS, MID
     NEWS = a.news
+    MID = a.mid
 
     try:
         ms = parse_manuscript(open(a.manuscript, encoding="utf-8").read())
