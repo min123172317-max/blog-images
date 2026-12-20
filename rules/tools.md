@@ -17,7 +17,7 @@
 - addressbook.tsv(근거 문서·쪽·사진 주소록) · data/blocked_sites.md(막힌 사이트) · rules/sites.md(사이트·자료 경로)
 - data/topic_keywords.tsv(메인 키워드) · data/special_bank.tsv(특집 자료 창고) · data/series.tsv(시리즈·추천 예약) · data/rail_angles.tsv(철도 '다른 시각' 창고) · data/rail_interest.tsv(노선 관심도 상·중·하)
 - data/my_questions.tsv(민국 질문 칸) · data/question_bank.tsv(옛 B안)
-- data/inbox/(뮤즈·피클·Claude 우편함) · data/inbox/토론/(뮤즈·피클 토론방)
+- data/pickle_write/(피클 연습 글 과제표 orders.md·진행 log.tsv·점검 review/, 규칙 rules/pickle_write.md·pickle_review.md) · data/inbox/(뮤즈·피클·Claude 우편함) · data/inbox/토론/(뮤즈·피클 토론방)
 - data/muse_topics/·data/pickle_topics/(글감 재료) · data/topic_results.tsv(글감 성적) · data/selection_log.tsv(글감 40개 선택 이유) · data/delivered.tsv(배달 기록)
 - data/yearend/originals/(연말결산 1~19번 원글 사진 원본·목록.tsv, 수정·삭제 금지, yearend.md Y-6) · data/yearend/muse_test_01-10.tsv(1~10번 출처 보강 목록) · data/originals_index/(7월~11월 12일 옛 글 사진 목록·출처 단서, image.md 4-6 1-1단계, README)
 - data/publish_queue.tsv(발행 대기열) · data/feedback/(작업 피드백) · data/weekly_compare.tsv(주간 비교표)
