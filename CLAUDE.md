@@ -27,6 +27,7 @@
 |---|---|
 | 글감 찾아줘 | rules/topic.md + rules/angle.md 3 |
 | 글 써줘 / 최종 원고로 발행해줘 | rules/write.md + rules/angle.md + rules/human.md (재개발·재건축·시리즈 글이면 + rules/write_extra.md) |
+| ★연말 특집 시리즈 쓸게 / 연말결산 N번 써줘 / 연말 특집 N번 (매년 12월, 1월 달력 포함) | rules/yearend.md + rules/write.md + rules/angle.md + rules/human.md |
 | 단지 시리즈 글 써줘: [단지] (장점7·단점3) | rules/complex_series.md + rules/write.md + rules/angle.md + rules/human.md |
 | 글감 방 "N번 (서울) 글 써줘" / 글 방 "최종 원고로 발행해줘" | rules/handoff.md + 해당 명령 파일 |
 | "바로 올려줘" / "N번 (서울) 바로 올려줘" / ★"바로"가 들어간 모든 명령("바로 보여줘"·"바로 글 써줘" 등) | rules/handoff.md 7-E + 그 안에 적힌 파일 |
