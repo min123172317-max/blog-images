@@ -82,6 +82,7 @@ HUB_POINT = re.compile(r"^(\S*\s*)?(포인트|발견|관점|분석|시선)\s*(\d
 URL_LINE = re.compile(r"^https?://\S+$")
 POINT_BG = "#ffd8a8"
 # 2026-12-20 민국: 연말결산 기획 노트 머리줄 = 19px 굵게 + [민솜 연말결산 YYYY] 글자만 주황 형광펜(발견 N과 같은 모양, rules/yearend.md Y-2)
+VERDICT_LABEL = re.compile(r"(단계|영향|변수):( [^.\s]{1,6})?")   # 판정 3줄 머리 항목만 칠할 때(2026-12-20)
 YE_NOTE = re.compile(r"^(\[민솜 [^\]]+\])\s*(기획 노트)$")
 
 
@@ -277,7 +278,16 @@ def build(ms, spec):
             die("여러 문단에 있는 글자 조각(더 길게 적어 주세요): " + snip)
         return hits[0]
 
+    # 2026-12-20 민국: 서문 판정 3줄은 머리 항목('단계: 추진'·'영향:'·'변수:')만 형광펜(문장 전체 아님, rules/yearend.md Y-2)
+    label_marks = {}
     for color, snip in spec["marks"]:
+        if VERDICT_LABEL.fullmatch(snip):
+            hits = [(bb, pp) for bb, paras in enumerate(blocks) for pp, t in enumerate(paras)
+                    if not t.startswith(TABLE_MARK) and t.startswith(snip)]
+            if len(hits) != 1:
+                die("판정 머리 항목을 한 줄로 찾지 못함: " + snip)
+            label_marks[hits[0]] = (color, snip)
+            continue
         b, p = find_para(snip)
         sents = SENT_SPLIT.split(blocks[b][p])
         idx = [k for k, s in enumerate(sents) if snip in s]
@@ -337,6 +347,13 @@ def build(ms, spec):
                 continue
             if ms["hub"] and URL_LINE.match(text):
                 out.append('<p style="margin:0;"><a href="%s">%s</a></p>' % (html.escape(text), esc(text)))
+                continue
+            if (b, p) in label_marks:
+                lc, ls = label_marks[(b, p)]
+                out.append('<p style="margin:0;"><mark style="background:%s;font-weight:700;">%s</mark>%s</p>'
+                           % (lc, esc(ls), esc(text[len(ls):])))
+                for item in photos.get((b, p), []):
+                    out.append(img_html(item))
                 continue
             sents = SENT_SPLIT.split(text)
             colored = dict(marks.get((b, p), []))
