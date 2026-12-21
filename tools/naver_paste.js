@@ -38,6 +38,8 @@
  * v16: 형광펜 번짐이 v15에도 그대로 → 대표 사진에서 나눠 붙이기를 끔(본문 통째, 네이버가 사진을 다시 올리면 그 사진을 대표로).
  *      관련 글은 '함께 읽으면' 줄까지 → 카드 → 유의사항, 나누는 곳 끝에 빈칸(\u00A0). 카테고리는 리액트 처리기 직접 호출 추가. 목록에 '지난 진단 복사'.
  * v17: 카테고리 아래 칸을 칸 전체 글자로 찾기, 링크 창 '확인' 단추를 창 전체에서 찾아 누르기(12/10 진단).
+ * v49: 12/22 민국 — 한꺼번에 예약이 1편 뒤 '0편 예약 끝'으로 멈춤: 발행 뒤 '작성 중 백업' 청소(제목이 든 저장 칸 삭제)가 예약 계획(msPlan)과
+ *      발행 기록(msPubDone)까지 지웠음 → 이 도구의 저장 칸(ms…)은 청소에서 뺌. 화면을 '글 고르기 → 시간 정하기' 두 단계로 새로 만듦.
  * v48: 12/21 민국 — '여러 편 한꺼번에 예약'(민솜·서울 둘 다, 대기열 파일이 비어도 늘 보임): 글을 올릴 순서대로 누르고 시작(마지막 예약 뒤/지금부터/직접)·간격·
  *      분 랜덤·날짜별 편수(오늘 7·내일 3)를 정하면 예약 시각을 미리 보여 주고, 시작하면 끝까지 이어서 예약. 중간에 끊기면 '하던 예약 이어서'.
  *      (전에는 publish_queue.tsv에 안 올린 줄이 있을 때만 🤖 단추가 떠서, 대기열이 비자 사라졌음)
@@ -103,7 +105,7 @@
   var API = 'https://api.github.com/repos/' + REPO + '/contents/?ref=main';
   var LIST_MAX = 20;  // 안 올린 글을 이만큼 보여 줌(v32: 하루 5편씩이라 8 → 12, v48: 하루 10편까지 20)
   var SCAN_MAX = 40;  // v29: 발행한 글이 섞여도 안 올린 글 8개가 차도록 최근 폴더를 더 훑음
-  var VER = 'v48';
+  var VER = 'v49';
   var REP_UPLOAD = false;  // B안 스위치(나눠 붙이기 + 앞부분 끝 줄바꿈 없는 빈칸). 기본은 끔
   var REP_REPLACE = true;  // v18 A안: 통째 붙인 뒤 첫 사진 칸 선택 → 위 도구줄 '교체' → 파일칸에 00.jpg → 그 자리에서 네이버 사진 → '대표'. 형광펜에 손대지 않음
   var REP_UPLOAD_NOTE = '';  // v16: 끔. 대표 사진에서 본문을 나눠 붙이면 커서가 형광펜을 이어받아 번짐(12/9·12/10 위례) → 통째 붙여넣고, 네이버가 사진을 스스로 다시 올린 뒤 대표 지정
@@ -883,6 +885,7 @@
     return v;
   }
   var BK_RE = /back.?up|auto.?save|temp.?save|draft|writing|unsaved|restore|recover/i;
+  var OWN_RE = /^ms(Plan|Pub|Queue|Auto|Paste|Pop|Write|After|Back)/;  // v49: 이 도구가 쓰는 칸(제목이 들어 있어도 지우면 안 됨)
   function storageWins() {
     var wins = [window];
     allDocs().forEach(function (d) { if (d.defaultView && wins.indexOf(d.defaultView) < 0) wins.push(d.defaultView); });
@@ -907,7 +910,7 @@
           for (var i = 0; i < S.length; i++) ks.push(S.key(i));
           ks.forEach(function (k) {
             var v = S.getItem(k) || '';
-            if (v.length < 50) return;
+            if (v.length < 50 || OWN_RE.test(k)) return;
             var u = nz(unesc(v));
             if (u.indexOf(key1) >= 0 || u.indexOf(key2) >= 0 || BK_RE.test(k)) { S.removeItem(k); n++; }
           });
@@ -927,7 +930,7 @@
           for (var i = 0; i < S.length; i++) ks.push(S.key(i));
           ks.forEach(function (k) {
             var v = S.getItem(k) || '';
-            if (v.length > 50 && nz(v).indexOf(key1) >= 0) { S.removeItem(k); n++; }
+            if (v.length > 50 && !OWN_RE.test(k) && nz(v).indexOf(key1) >= 0) { S.removeItem(k); n++; }
           });
         } catch (e) {}
       });
@@ -2569,7 +2572,7 @@
     [/세금|대출|DSR|취득세|양도세|보유세|종부세|규제|정책|청약|LTV|토지거래허가|전세대출/, ['정책 대출 세금', '규제']],
     [/내집마련|갈아타기|매수\s*후기|실전/, ['내집마련 실전기']],
     [/거래량|미분양|금리|시장|신호|가격\s*추이|매매가|전세가|입주\s*물량/, ['시장 신호 읽기', '거래']],
-    [/재개발/, ['재개발']], [/재건축/, ['재건축']], [/지하철|철도|노선|역\b|GTX|트램|버스/, ['서울교통']]
+    [/재개발/, ['재개발', '재개발재건축']], [/재건축/, ['재건축', '재개발재건축']], [/호선|환승센터|[가-힣]선\s*(연장|재공고|개통|착공)|지하철|철도|노선|역\b|GTX|트램|버스/, ['서울교통']]
   ];
   function guessCat(post, rel) {
     var leaf = ctx.cats.filter(function (c) { return c.parent != null; });
@@ -2581,9 +2584,9 @@
     var why = '';
     if (best) why = '비슷한 예전 글 ' + rel.slice(0, 6).filter(function (r) { return r.x.cat === best; }).length + '편';
     var kw = '';
-    for (var i = 0; i < CAT_KW.length; i++) if (CAT_KW[i][0].test(post.title)) { var nm = CAT_KW[i][1].filter(function (n) { return pool.some(function (c) { return c.name === n; }); })[0]; if (nm) { kw = nm; break; } }
+    for (var i = 0; i < CAT_KW.length; i++) if (CAT_KW[i][0].test(post.title)) { var nm = CAT_KW[i][1].map(function (n) { return (pool.filter(function (c) { return ncat(c.name) === ncat(n); })[0] || {}).name; }).filter(Boolean)[0]; if (nm) { kw = nm; break; } }
     // 제목에 세금·대출·시장 같은 뚜렷한 낱말이 있으면 그것을, 아니면 비슷한 글의 카테고리를
-    if (kw && kw !== (byNo[best] || {}).name && /정책|내집|시장|재개발|재건축|거래|규제/.test(kw)) return { name: kw, why: '제목 낱말' };
+    if (kw && kw !== (byNo[best] || {}).name && /정책|내집|시장|재개발|재건축|거래|규제|서울교통/.test(kw)) return { name: kw, why: '제목 낱말' };
     if (best) return { name: byNo[best].name, why: why };
     if (kw) return { name: kw, why: '제목 낱말' };
     var big = pool.slice().sort(function (a, b) { return (b.cnt || 0) - (a.cnt || 0); })[0];
@@ -3122,7 +3125,7 @@
   function gapWord(g) { return (g >= 60 ? Math.floor(g / 60) + '시간' : '') + (g >= 60 && g % 60 ? ' ' : '') + (g % 60 ? g % 60 + '분' : ''); }
   function planTodo(seoul, posts) {
     var pl = planLoad(seoul), out = { list: [], skipped: [], done: [] };
-    if (!pl) return out;
+    if (!pl) { out.lost = true; return out; }
     pubHits = null; pubMatch(posts);
     var sm = skipMap();
     pl.items.forEach(function (it) {
@@ -3135,83 +3138,131 @@
     });
     return out;
   }
+  // v49: 두 화면(① 글 고르기 → ② 시간 정하기). 선택 칸 대신 큰 단추, 결과는 시간표로 바로 보임. 시간표의 글을 누르면 그 글만 10분씩·카테고리 조정
+  var PL_CSS = '<style>#ms-paste-box{color-scheme:light}#ms-paste-box .pw{font:400 3.7vw/1.45 -apple-system,sans-serif;color:#1b1f24}#ms-paste-box .pw button,#ms-paste-box .pw select,#ms-paste-box .pw input{font:600 3.7vw/1.3 -apple-system,sans-serif;color:#1b1f24;box-sizing:border-box;-webkit-appearance:none;appearance:none;margin:0;height:auto;box-shadow:none}' +
+    '#ms-paste-box .pw .hd{display:flex;align-items:center;justify-content:space-between;font-weight:800;font-size:5vw}#ms-paste-box .pw .x{border:0;background:#eef0f3;border-radius:9vw;padding:1.6vw 3.4vw}' +
+    '#ms-paste-box .pw .lb{font-weight:800;font-size:4vw;margin:5vw 0 1.8vw}#ms-paste-box .pw .sub{font-size:3.2vw;color:#656d76}' +
+    '#ms-paste-box .pw .row{display:flex;gap:1.6vw}#ms-paste-box .pw .chip{flex:1;border:.3vw solid #d5dae0;background:#fff;border-radius:2.4vw;padding:2.5vw .5vw;text-align:center}#ms-paste-box .pw .chip.on{background:#0b57d0;border-color:#0b57d0;color:#fff}' +
+    '#ms-paste-box .pw .post{display:flex;align-items:center;gap:3vw;width:100%;text-align:left;border:.3vw solid #d5dae0;background:#fff;border-radius:2.6vw;padding:2.8vw;margin-top:1.8vw}#ms-paste-box .pw .post.on{border-color:#0b57d0;background:#eaf1fe}' +
+    '#ms-paste-box .pw .no{flex:none;width:7.4vw;height:7.4vw;line-height:6.8vw;border-radius:50%;border:.3vw solid #b8c0c9;text-align:center;color:#fff;font-weight:800}#ms-paste-box .pw .on .no{background:#0b57d0;border-color:#0b57d0}' +
+    '#ms-paste-box .pw .day{display:flex;align-items:center;justify-content:space-between;border-bottom:.3vw solid #1b1f24;padding:0 0 1.4vw;margin-top:4vw;font-weight:800;font-size:4.2vw}#ms-paste-box .pw .step{display:flex;align-items:center;gap:2.4vw}#ms-paste-box .pw .step b{min-width:10vw;text-align:center}#ms-paste-box .pw .step button{width:9.5vw;height:9.5vw;padding:0;border:.3vw solid #b8c0c9;border-radius:50%;background:#fff;font-size:5vw;text-align:center}' +
+    '#ms-paste-box .pw .it{display:flex;gap:3vw;width:100%;text-align:left;border:0;border-bottom:.2vw solid #e3e7eb;border-radius:0;background:#fff;padding:2.3vw 0}#ms-paste-box .pw .it .tm{flex:none;width:14vw;font-weight:800;font-size:4.2vw;color:#0b57d0}#ms-paste-box .pw .it .ti{flex:1;font-weight:500}' +
+    '#ms-paste-box .pw .ed{background:#f3f5f8;border-radius:2.4vw;padding:2.4vw;margin:1.4vw 0}#ms-paste-box .pw .fld{border:.3vw solid #b8c0c9;border-radius:2vw;background:#fff;padding:2vw}' +
+    '#ms-paste-box .pw .ft{position:sticky;bottom:-3vw;display:flex;gap:2vw;background:#fff;padding:3vw 0;margin:3vw 0 -3vw;border-top:.2vw solid #e3e7eb}#ms-paste-box .pw .ft button{padding:3.4vw 3vw;border-radius:2.6vw;border:.3vw solid #b8c0c9;background:#fff}#ms-paste-box .pw .ft .go{flex:1;border-color:#0b57d0;background:#0b57d0;color:#fff;font-size:4.4vw;font-weight:800}#ms-paste-box .pw .ft .go.off{background:#b8c0c9;border-color:#b8c0c9}' +
+    '#ms-paste-box .pw .warn{background:#fff4e0;color:#7a4b00;border-radius:2vw;padding:2.2vw;margin-top:2.4vw;font-size:3.4vw}</style>';
+  // 네이버 글쓰기 화면 위쪽 '예약 발행 N건' 숫자(없으면 -1)
+  function naverReserved() {
+    var n = -1;
+    allDocs().forEach(function (d) { d.querySelectorAll('button, a, span, div').forEach(function (e) { if (n >= 0 || e.closest('#ms-paste-box') || (e.textContent || '').length > 20) return; var m = nz(e.textContent).match(/^예약발행(\d+)건$/); if (m) n = +m[1]; }); });
+    return n;
+  }
   function showPlanner(seoul, posts, fresh) {
+    var esc = function (s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;'); };
     var key = 'msPlanOpts_' + (seoul ? 'seoul' : 'minsom'), sv = {}; try { sv = JSON.parse(localStorage.getItem(key) || '{}') || {}; } catch (e) {}
     var taken = takenTimes(seoul, posts), last = taken[taken.length - 1] || 0, hasLast = last > Date.now() - 6 * 3600000;
-    var sel = [], cur = null, counts = [null, null, null], base = -1;
-    var opt = function (v, t, on) { return '<option value="' + v + '"' + (on ? ' selected' : '') + '>' + t + '</option>'; };
-    var hours = function (a, b, on) { var r = ''; for (var i = a; i <= b; i++) r += opt(i * 60, pad2(i) + ':00', i * 60 === on); return r; };
-    var S = function (id, inner, w) { return '<select id="ms-pl-' + id + '" style="' + IN + 'width:' + (w || '100%') + '">' + inner + '</select>'; };
-    var H = function (t) { return '<div style="margin-top:3vw">' + t + '</div>'; };
-    var B = 'font:700 3.8vw sans-serif;padding:2vw 3.5vw;margin:2vw 2vw 0 0;border:0.4vw solid #111;border-radius:1.5vw;';
-    var t0 = nextAt('07:30');
-    var h = '<div>📅 여러 편 한꺼번에 예약 · ' + (seoul ? '서울' : '민솜') + '</div>' + H('① 올릴 순서대로 글을 누르세요') +
-      '<button id="ms-pl-all" style="' + B + 'margin-top:1vw;background:#fff">모두 고르기</button><button id="ms-pl-none" style="' + B + 'margin-top:1vw;background:#fff">모두 빼기</button><div id="ms-pl-posts"></div>' +
-      H('② 언제부터') + S('mode', (hasLast ? opt('last', '마지막 예약(' + dayName(last) + ' ' + hm(last) + ') 다음부터', true) : '') + opt('now', '지금부터(30분 뒤)', !hasLast) + opt('pick', '날짜·시각 직접 고르기')) +
-      '<div id="ms-pl-pick" style="display:none;margin-top:1vw"><input type="date" id="ms-pl-date" value="' + ymd(t0) + '" style="' + IN + 'width:40vw"> ' + S('hh', Array.from({ length: 24 }, function (_, i) { return opt(i, pad2(i), i === 7); }).join(''), '17vw') + ' : ' + S('mm', [0, 10, 20, 30, 40, 50].map(function (m) { return opt(m, pad2(m), m === 30); }).join(''), '17vw') + '</div>' +
-      H('③ 간격') + S('gap', [60, 90, 120, 150, 180, 240, 300, 360].map(function (g) { return opt(g, gapWord(g), g === (sv.gap || 120)); }).join(''), '32vw') + ' ' +
-      S('rnd', [0, 10, 20, 30, 40, 50].map(function (r) { return opt(r, r ? '앞뒤 ' + r + '분 랜덤' : '랜덤 없음', r === (sv.rnd == null ? 30 : sv.rnd)); }).join(''), '42vw') +
-      H('④ 하루에 올리는 시간대') + S('ds', hours(5, 12, sv.ds || 420), '28vw') + ' ~ ' + S('de', hours(17, 23, sv.de || 1320), '28vw') +
-      H('⑤ 날짜별 편수') + '<div id="ms-pl-days"></div><div id="ms-pl-out" style="margin-top:3vw;padding:2.5vw;border:0.4vw solid #0a58ca;border-radius:1.5vw;background:#f2f7ff"></div>' +
-      '<button id="ms-pl-re" style="' + B + 'background:#fff">🎲 시각 다시 뽑기</button><br><button id="ms-pl-go" style="' + B + 'font-size:4.2vw;background:#e5f8cd">예약 시작</button><button id="ms-pl-back" style="' + B + 'background:#eee">목록</button>';
-    say(h);
+    var nv = naverReserved(), known = taken.filter(function (t) { return t > Date.now(); }).length;
+    var o = { mode: hasLast ? 'last' : 'now', pick: nextAt('07:30').getTime(), gap: sv.gap || 120, rnd: sv.rnd == null ? 30 : sv.rnd, ds: sv.ds || 420, de: sv.de || 1320, counts: [], taken: taken };
+    var sel = [], cur = [], notes = [], base = 0, open = -1, more = false, cats = {};
+    var catNames = ctx.cats.filter(function (c) { return c.parent != null; }).map(function (c) { return c.name; });
+    if (!catNames.length) catNames = ctx.cats.map(function (c) { return c.name; });
+    var catOf = function (p) { if (cats[p.folder] == null) cats[p.folder] = queueOpt(p, {}).cat || ''; return cats[p.folder]; };
     var $ = function (id) { return document.getElementById('ms-pl-' + id); };
-    var read = function () {
-      var dp = ($('date').value || ymd(t0)).split('-');
-      return { n: sel.length, mode: $('mode').value, pick: new Date(+dp[0], dp[1] - 1, +dp[2], +$('hh').value, +$('mm').value).getTime(), gap: +$('gap').value, rnd: +$('rnd').value, ds: +$('ds').value, de: +$('de').value, counts: counts, taken: taken };
+    var paint = function (h) { var b = ui(), y = b.scrollTop; b.innerHTML = PL_CSS + '<div class="pw">' + h + '</div>'; b.style.top = '2vw'; b.style.maxHeight = '94vh'; b.scrollTop = y; };
+    var click = function (attr, fn) { ui().querySelectorAll('[' + attr + ']').forEach(function (e) { e.onclick = function () { fn(e.getAttribute(attr)); }; }); };
+    var head = function (t) { return '<div class="hd"><span>' + t + ' <span class="sub">' + (seoul ? '서울' : '민솜') + '</span></span><button class="x" id="ms-pl-back">닫기</button></div>'; };
+    var chips = function (attr, list, v) { return '<div class="row">' + list.map(function (c) { return '<button class="chip' + (c[0] === v ? ' on' : '') + '" ' + attr + '="' + c[0] + '">' + c[1] + '</button>'; }).join('') + '</div>'; };
+    var common = function () { $('back').onclick = function () { start(true); }; };
+
+    var step1 = function () {
+      paint(head('올릴 글 고르기') + '<div class="sub">누른 순서대로 올라갑니다</div>' +
+        fresh.map(function (p, i) { var n = sel.indexOf(p) + 1; return '<button class="post' + (n ? ' on' : '') + '" data-pl="' + i + '"><span class="no">' + (n || '') + '</span><span>' + esc(p.title) + '</span></button>'; }).join('') +
+        '<div class="ft"><button id="ms-pl-all">' + (sel.length === fresh.length ? '모두 빼기' : '모두 고르기') + '</button><button class="go' + (sel.length ? '' : ' off') + '" id="ms-pl-next">' + (sel.length ? sel.length + '편 시간 정하기' : '글을 골라 주세요') + '</button></div>');
+      common();
+      click('data-pl', function (i) { var p = fresh[+i], k = sel.indexOf(p); if (k < 0) sel.push(p); else sel.splice(k, 1); o.counts = []; step1(); });
+      $('all').onclick = function () { if (sel.length === fresh.length) sel = []; else fresh.forEach(function (p) { if (sel.indexOf(p) < 0) sel.push(p); }); o.counts = []; step1(); };
+      $('next').onclick = function () { if (!sel.length) return; make(); ui().scrollTop = 0; step2(); };
     };
-    var drawPosts = function () {
-      $('posts').innerHTML = fresh.map(function (p, i) {
-        var n = sel.indexOf(p) + 1;
-        return '<button data-pl="' + i + '" style="display:block;width:100%;text-align:left;font:' + (n ? 700 : 400) + ' 3.5vw/1.35 sans-serif;margin-top:1.3vw;padding:2vw;border:0.4vw solid ' + (n ? '#2e7d32' : '#bbb') + ';border-radius:1.5vw;background:' + (n ? '#e5f8cd' : '#fff') + ';color:#111">' + (n ? '<b style="color:#2e7d32">' + n + '번</b> ' : '○ ') + p.title.replace(/</g, '&lt;') + '</button>';
-      }).join('');
-      $('posts').querySelectorAll('button').forEach(function (b) { b.onclick = function () { var p = fresh[+b.getAttribute('data-pl')], i = sel.indexOf(p); if (i < 0) sel.push(p); else sel.splice(i, 1); drawPosts(); draw(); }; });
+    // 시각 다시 계산. 첫날이 바뀌면 날짜별 편수도 자동으로 되돌림
+    var make = function () {
+      o.n = sel.length; open = -1;
+      var b0 = dayAt(planStart(o), 0); if (b0 !== base) { base = b0; o.counts = []; }
+      var b = buildPlan(o); cur = b.times; notes = b.notes;
     };
-    var draw = function () {
-      $('pick').style.display = $('mode').value === 'pick' ? 'block' : 'none';
-      var o = read(), st = planStart(o);
-      if (dayAt(st, 0) !== base) { base = dayAt(st, 0); counts = o.counts = [null, null, null]; }  // 첫날이 바뀌면 편수 칸도 새로
-      $('days').innerHTML = [0, 1, 2].map(function (k) {
-        var r = opt('', '자동', counts[k] == null); for (var i = 0; i <= Math.max(10, sel.length); i++) r += opt(i, i + '편', counts[k] === i);
-        return '<div style="margin-top:1vw;font-weight:400;font-size:3.6vw"><span style="display:inline-block;width:34vw">' + dayName(dayAt(st, k)) + '</span><select data-day="' + k + '" style="' + IN + 'width:26vw">' + r + '</select></div>';
-      }).join('');
-      $('days').querySelectorAll('select').forEach(function (s) { s.onchange = function () { counts[+s.getAttribute('data-day')] = s.value === '' ? null : +s.value; draw(); }; });
-      cur = null;
-      if (!sel.length) { $('out').innerHTML = '글을 고르면 예약 시각이 여기 나옵니다.'; $('go').textContent = '예약 시작'; return; }
-      var b = buildPlan(o), day = '', x = '<div>예약 시각 미리보기</div>';
-      cur = b.times.length === sel.length ? b.times : null;
-      b.times.forEach(function (t, i) {
-        var dn = dayName(t);
-        if (dn !== day) { day = dn; x += '<div style="margin-top:1.5vw;color:#0a3d91">' + dn + ' · ' + b.times.filter(function (y) { return dayName(y) === dn; }).length + '편</div>'; }
-        x += '<div style="font-weight:400;font-size:3.4vw"><b>' + hm(t) + '</b> ' + sel[i].title.replace(/</g, '&lt;').slice(0, 34) + '</div>';
+    var perDay = function () {
+      var r = [0, 0]; cur.forEach(function (t) { var k = Math.round((dayAt(t, 0) - base) / 864e5); while (r.length <= k) r.push(0); r[k]++; });
+      if (r[r.length - 1] > 0 && r.length < 7) r.push(0);
+      return r;
+    };
+    // ＋: 다른 날(뒤쪽부터)에서 한 편 가져옴 · －: 다음 날로 한 편 넘김 → 합계는 늘 고른 편수
+    var move = function (k, d) {
+      var c = perDay(), j;
+      if (d > 0) { for (j = c.length - 1; j >= 0 && (j === k || !c[j]); j--); if (j < 0) return; c[j]--; c[k]++; }
+      else { if (!c[k]) return; c[k]--; if (k + 1 < c.length) c[k + 1]++; else if (k > 0) c[k - 1]++; else return; }
+      o.counts = c; make(); step2();
+    };
+    var nudge = function (i, d) {
+      var t = cur[i] + d * TEN, lo = Math.max(i ? cur[i - 1] + TEN : 0, Date.now() + 25 * MIN1), hi = i < cur.length - 1 ? cur[i + 1] - TEN : Infinity;
+      if (t < lo || t > hi) return; cur[i] = t; step2();
+    };
+    var step2 = function () {
+      var c = perDay(), idx = 0, h = head('시간 정하기');
+      if (nv > known) h += '<div class="warn">네이버에 예약된 글이 ' + nv + '건인데 이 도구가 시각을 아는 글은 ' + known + '건입니다. 겹치지 않게 아래 시간표를 확인해 주세요.</div>';
+      h += '<div class="lb">언제부터 올릴까요?</div>' + chips('data-mode', (hasLast ? [['last', '이어서']] : []).concat([['now', '지금부터'], ['pick', '직접 선택']]), o.mode);
+      if (o.mode === 'last') h += '<div class="sub" style="margin-top:1.4vw">마지막 예약 ' + dayName(last) + ' ' + hm(last) + ' 다음부터 이어집니다</div>';
+      if (o.mode === 'pick') { var pd0 = new Date(o.pick); h += '<div class="row" style="margin-top:1.8vw"><input class="fld" style="flex:2" type="date" id="ms-pl-date" value="' + ymd(pd0) + '"><input class="fld" style="flex:1" type="time" step="600" id="ms-pl-time" value="' + hm(o.pick) + '"></div>'; }
+      h += '<div class="lb">몇 시간마다?</div>' + chips('data-gap', [[60, '1시간'], [120, '2시간'], [180, '3시간'], [240, '4시간'], [360, '6시간']], o.gap);
+      h += '<div class="lb">시간을 얼마나 섞을까요?</div>' + chips('data-rnd', [[0, '안 섞기'], [10, '조금'], [30, '보통'], [50, '많이']], o.rnd) +
+        '<div class="sub" style="margin-top:1.4vw">' + (o.rnd ? '정한 간격에서 앞뒤 최대 ' + o.rnd + '분씩 달라집니다' : '정한 간격 그대로 올라갑니다') + '</div>';
+      h += '<button class="x" id="ms-pl-more" style="margin-top:3vw">하루 ' + pad2(o.ds / 60) + '시~' + pad2(o.de / 60) + '시 사이에 올리기 ' + (more ? '▴' : '▾') + '</button>';
+      if (more) h += '<div class="ed"><div class="sub">첫 글</div>' + chips('data-ds', [6, 7, 8, 9, 10].map(function (x) { return [x * 60, x + '시']; }), o.ds) + '<div class="sub" style="margin-top:1.6vw">마지막 글</div>' + chips('data-de', [19, 20, 21, 22, 23].map(function (x) { return [x * 60, x + '시']; }), o.de) + '</div>';
+      h += '<div class="lb" style="font-size:4.6vw">이렇게 올라갑니다</div><div class="sub">＋－로 날짜별 편수를, 글을 누르면 시각과 카테고리를 바꿉니다</div>';
+      notes.forEach(function (n) { h += '<div class="warn">' + n + '</div>'; });
+      c.forEach(function (n, k) {
+        h += '<div class="day"><span>' + dayName(dayAt(base, k)) + '</span><span class="step"><button data-minus="' + k + '">－</button><b>' + n + '편</b><button data-plus="' + k + '">＋</button></span></div>';
+        for (var q = 0; q < n; q++, idx++) {
+          h += '<button class="it" data-it="' + idx + '"><span class="tm">' + hm(cur[idx]) + '</span><span class="ti">' + esc(sel[idx].title) + '<br><span class="sub">' + esc(catOf(sel[idx]) || '카테고리 자동') + '</span></span></button>';
+          if (open === idx) h += '<div class="ed"><div class="row"><button class="chip" data-nudge="-1">10분 앞으로</button><button class="chip" data-nudge="1">10분 뒤로</button></div>' +
+            (catNames.length ? '<div class="sub" style="margin-top:1.8vw">카테고리 ▾</div><select class="fld" id="ms-pl-cat" style="width:100%">' + catNames.map(function (x) { return '<option' + (x === catOf(sel[idx]) ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join('') + '</select>' : '') + '</div>';
+        }
       });
-      b.notes.forEach(function (n) { x += '<div style="font-weight:400;font-size:3.2vw;color:#b35c00;margin-top:1vw">' + n + '</div>'; });
-      $('out').innerHTML = x; $('go').textContent = sel.length + '편 예약 시작';
+      h += '<div class="ft"><button id="ms-pl-prev">이전</button><button id="ms-pl-re">다시 섞기</button><button class="go" id="ms-pl-go">' + sel.length + '편 예약하기</button></div>';
+      paint(h); common();
+      var set = function (attr, k, num) { click(attr, function (v) { o[k] = num ? +v : v; make(); step2(); }); };
+      set('data-mode', 'mode'); set('data-gap', 'gap', 1); set('data-rnd', 'rnd', 1); set('data-ds', 'ds', 1); set('data-de', 'de', 1);
+      click('data-minus', function (k) { move(+k, -1); }); click('data-plus', function (k) { move(+k, 1); });
+      click('data-it', function (i) { open = open === +i ? -1 : +i; step2(); }); click('data-nudge', function (d) { nudge(open, +d); });
+      if ($('cat')) $('cat').onchange = function () { cats[sel[open].folder] = $('cat').value; step2(); };
+      var pk = function () { var a = $('date').value.split('-'), b = $('time').value.split(':'); if (a.length < 3 || b.length < 2) return; o.pick = new Date(+a[0], a[1] - 1, +a[2], +b[0], Math.floor(+b[1] / 10) * 10).getTime(); make(); step2(); };
+      if ($('date')) { $('date').onchange = pk; $('time').onblur = pk; }
+      $('more').onclick = function () { more = !more; step2(); };
+      $('prev').onclick = function () { ui().scrollTop = 0; step1(); };
+      $('re').onclick = function () { make(); step2(); };
+      $('go').onclick = go;
     };
-    ['mode', 'date', 'hh', 'mm', 'gap', 'rnd', 'ds', 'de'].forEach(function (id) { $(id).onchange = draw; });
-    $('all').onclick = function () { fresh.forEach(function (p) { if (sel.indexOf(p) < 0) sel.push(p); }); drawPosts(); draw(); };
-    $('none').onclick = function () { sel = []; drawPosts(); draw(); };
-    $('re').onclick = draw;
-    $('back').onclick = function () { start(true); };
-    $('go').onclick = function () {
-      if (!cur) return;
-      if (cur[0] < Date.now() + 20 * MIN1) { draw(); $('out').insertAdjacentHTML('afterbegin', '<div style="color:#c00">시간이 지나 예약 시각을 다시 뽑았습니다. 확인하고 한 번 더 눌러 주세요.</div>'); return; }
-      var o = read(), sm = skipMap();
+    var go = function () {
+      if (cur.length !== sel.length) return;
+      if (cur[0] < Date.now() + 20 * MIN1) { make(); notes.unshift('시간이 지나 시각을 다시 정했습니다. 확인하고 한 번 더 눌러 주세요.'); step2(); return; }
+      var sm = skipMap();
       sel.forEach(function (p) { delete sm[p.folder]; });  // 전에 검사에 걸렸어도 다시 고른 글은 다시 시도
       try {
         localStorage.setItem('msQueueSkip', JSON.stringify(sm));
         localStorage.setItem(key, JSON.stringify({ gap: o.gap, rnd: o.rnd, ds: o.ds, de: o.de }));
-        localStorage.setItem(planKey(seoul), JSON.stringify({ t: Date.now(), items: sel.map(function (p, i) { return { folder: p.folder, title: p.title, when: msWhen(cur[i]) }; }) }));
+        localStorage.setItem(planKey(seoul), JSON.stringify({ t: Date.now(), items: sel.map(function (p, i) { return { folder: p.folder, title: p.title, when: msWhen(cur[i]), cat: catOf(p) }; }) }));
       } catch (e) { fail('예약 계획 저장 실패', e); return; }
       PLAN_ON = true; QUEUE_LOOP = true; start(true);
     };
-    drawPosts(); draw();
+    ui().scrollTop = 0; step1();
   }
 
   async function runQueue(seoul, posts) {
     say('⏳ 대기열 확인 중…');
     stallWatch(function () { return { folder: '', step: '다음 글 불러오기(대기열 확인)', log: [] }; });  // v44
     var plan = PLAN_ON && !AUTO, qt = plan ? planTodo(seoul, posts) : await queueTodo(seoul, posts);
+    if (plan && qt.lost) {  // v49: 계획이 없는데 '끝'이라고 하지 않음
+      QUEUE_LOOP = PLAN_ON = false;
+      say('<div style="color:#c00">❌ 예약 계획이 사라졌습니다</div><div style="font-weight:400;font-size:3.4vw;margin-top:1vw">남은 글은 예약되지 않았습니다. 네이버 예약 목록을 확인한 뒤 이 화면을 캡처해서 보내 주세요. (' + VER + ')</div>' + closeBtn());
+      bindClose(); return;
+    }
     if (plan && !qt.list.length) {  // v48: 한꺼번에 예약 끝 → 결과 정리
       QUEUE_LOOP = PLAN_ON = false;
       try { localStorage.removeItem(planKey(seoul)); } catch (e) {}
@@ -3229,7 +3280,7 @@
       return;
     }
     var c = qt.list[0], o = queueOpt(c.p, c.it), w = c.it.when;
-    say('🤖 무인 예약 발행 (' + VER + ')<div style="font-weight:400;font-size:3.4vw;margin-top:1vw">' + c.p.title.replace(/</g, '&lt;') + '<br>' + w.mo + '/' + w.d + ' ' + pad2(w.h) + ':' + pad2(w.m) + ' · ' + (o.cat || '카테고리 자동') + ' · 남은 글 ' + qt.list.length + '편</div>');
+    say('🤖 무인 예약 발행 (' + VER + ')<div style="font-weight:400;font-size:3.4vw;margin-top:1vw">' + c.p.title.replace(/</g, '&lt;') + '<br>' + w.mo + '/' + w.d + ' ' + pad2(w.h) + ':' + pad2(w.m) + ' · ' + (o.cat || '카테고리 자동') + (plan ? ' · ' + (qt.done.length + qt.skipped.length + 1) + '/' + (qt.done.length + qt.skipped.length + qt.list.length) + '편째' : ' · 남은 글 ' + qt.list.length + '편') + '</div>');
     await sleep(800);
     run(makePost(c.p.folder, c.p.src, o), o);
   }
