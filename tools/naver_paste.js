@@ -38,6 +38,9 @@
  * v16: 형광펜 번짐이 v15에도 그대로 → 대표 사진에서 나눠 붙이기를 끔(본문 통째, 네이버가 사진을 다시 올리면 그 사진을 대표로).
  *      관련 글은 '함께 읽으면' 줄까지 → 카드 → 유의사항, 나누는 곳 끝에 빈칸(\u00A0). 카테고리는 리액트 처리기 직접 호출 추가. 목록에 '지난 진단 복사'.
  * v17: 카테고리 아래 칸을 칸 전체 글자로 찾기, 링크 창 '확인' 단추를 창 전체에서 찾아 누르기(12/10 진단).
+ * v48: 12/21 민국 — '여러 편 한꺼번에 예약'(민솜·서울 둘 다, 대기열 파일이 비어도 늘 보임): 글을 올릴 순서대로 누르고 시작(마지막 예약 뒤/지금부터/직접)·간격·
+ *      분 랜덤·날짜별 편수(오늘 7·내일 3)를 정하면 예약 시각을 미리 보여 주고, 시작하면 끝까지 이어서 예약. 중간에 끊기면 '하던 예약 이어서'.
+ *      (전에는 publish_queue.tsv에 안 올린 줄이 있을 때만 🤖 단추가 떠서, 대기열이 비자 사라졌음)
  * v46b→v47: 12/13 민국 — 손으로 예약한 글이 목록·대기열에 '안 올린 글'로 다시 뜸: publish_queue.tsv 5번째 칸 '예약됨'이면 이미 올린 글로 보고 대기열·목록에서 뺌.
  * v46: 12/13 민국 — 무인 모드 링크 카드: 확인을 눌러도 창이 그대로면 미리보기를 더 기다렸다 확인 다시(최대 2번), 막힌 상태를 진단에 남김.
  * v45: 12/13 민국 — 신길15 발행 뒤 다음 글로 안 넘어감: 맨 위 글쓰기 화면에서 발행하면 페이지가 블로그로 넘어가 스크립트가 꺼짐. 무인 모드는 빈 화면이어도 항상 스크립트가 띄운 글쓰기 칸(페이지 이동 막힘) 안에서 씀.
@@ -98,9 +101,9 @@
   var REPO = 'min123172317-max/blog-images';
   var RAW = 'https://raw.githubusercontent.com/' + REPO + '/main/';
   var API = 'https://api.github.com/repos/' + REPO + '/contents/?ref=main';
-  var LIST_MAX = 12;  // 안 올린 글을 이만큼 보여 줌(v32: 하루 5편씩이라 8 → 12)
-  var SCAN_MAX = 20;  // v29: 발행한 글이 섞여도 안 올린 글 8개가 차도록 최근 폴더를 더 훑음
-  var VER = 'v47';
+  var LIST_MAX = 20;  // 안 올린 글을 이만큼 보여 줌(v32: 하루 5편씩이라 8 → 12, v48: 하루 10편까지 20)
+  var SCAN_MAX = 40;  // v29: 발행한 글이 섞여도 안 올린 글 8개가 차도록 최근 폴더를 더 훑음
+  var VER = 'v48';
   var REP_UPLOAD = false;  // B안 스위치(나눠 붙이기 + 앞부분 끝 줄바꿈 없는 빈칸). 기본은 끔
   var REP_REPLACE = true;  // v18 A안: 통째 붙인 뒤 첫 사진 칸 선택 → 위 도구줄 '교체' → 파일칸에 00.jpg → 그 자리에서 네이버 사진 → '대표'. 형광펜에 손대지 않음
   var REP_UPLOAD_NOTE = '';  // v16: 끔. 대표 사진에서 본문을 나눠 붙이면 커서가 형광펜을 이어받아 번짐(12/9·12/10 위례) → 통째 붙여넣고, 네이버가 사진을 스스로 다시 올린 뒤 대표 지정
@@ -1095,7 +1098,7 @@
   function markPubDone(post, opt) {
     try {
       var m = pubDoneMap(), w = opt && opt.when;
-      m[post.folder] = { t: Date.now(), title: post.title, when: w ? w.mo + '/' + w.d + ' ' + pad2(w.h) + ':' + pad2(w.m) : '' };
+      m[post.folder] = { t: Date.now(), title: post.title, when: w ? w.mo + '/' + w.d + ' ' + pad2(w.h) + ':' + pad2(w.m) : '', at: w ? whenMs(w) : 0, blog: post.seoul ? 'seoul' : 'minsom' };  // v48: at·blog = 다음 예약을 이어 붙일 기준
       var ks = Object.keys(m).sort(function (a, b) { return m[b].t - m[a].t; });
       ks.slice(80).forEach(function (k) { delete m[k]; });  // 오래된 기록은 80개까지만
       localStorage.setItem('msPubDone', JSON.stringify(m));
@@ -2506,7 +2509,7 @@
       show('<div>⏳ 블로그 글 목록에서 발행됐는지 확인 중…</div>');
       if (await blogHasTitle(post.title)) { gone = true; pd('블로그 글 목록에 제목 있음 → 발행됨'); }
     }
-    if (!gone) { unmarkPubDone(post.folder); return { ok: false, lines: lines.concat(['❌ 발행 단추를 눌렀는데 화면이 안 바뀜 — 블로그에서 확인해 주세요' + (opt.when ? '(예약 글은 글 목록 예약 칸)' : '')]) }; }
+    if (!gone) { unmarkPubDone(post.folder); if (PLAN_ON) queueSkip(post.folder, '발행을 눌렀는데 확인이 안 됨: 블로그 예약 글 목록을 먼저 확인'); return { ok: false, lines: lines.concat(['❌ 발행 단추를 눌렀는데 화면이 안 바뀜 — 블로그에서 확인해 주세요' + (opt.when ? '(예약 글은 글 목록 예약 칸)' : '')]) }; }
     lines.push('✅ 발행됨' + (opt.when ? '(예약 ' + opt.when.mo + '/' + opt.when.d + ' ' + pad2(opt.when.h) + ':' + pad2(opt.when.m) + ')' : '(바로)'));
     try { localStorage.setItem('msPubLast', new Date().toLocaleString() + ' ' + post.folder + ': ' + lines.join(' / ')); } catch (e) {}
     return { ok: true, lines: lines };
@@ -3050,10 +3053,174 @@
     var relUrl = post.hasRelLine && rel.length ? 'https://m.blog.naver.com/' + (ctx.id || blogId() || 'minsoaa') + '/' + rel[0].x.no : '';
     return { cat: it.cat || gc.name, when: it.when, now: false, relUrl: relUrl, stripTags: true, publish: true, auto: true, tagField: true, queue: true };
   }
+  // ---------- v48: 여러 편 한꺼번에 예약 ----------
+  // 계획은 브라우저에 저장(msPlan_블로그) → 중간에 끊겨도 다음 실행 때 '하던 예약 이어서'. 네이버 예약은 10분 단위라 '분 랜덤'도 10분 단위로 고름.
+  var PLAN_ON = false, TEN = 600000, MIN1 = 60000;
+  var PLAN_GAP_MIN = 30;  // 두 글 사이 최소 간격(분)
+  function planKey(seoul) { return 'msPlan_' + (seoul ? 'seoul' : 'minsom'); }
+  function planLoad(seoul) { try { var p = JSON.parse(localStorage.getItem(planKey(seoul)) || 'null'); return p && p.items && p.items.length ? p : null; } catch (e) { return null; } }
+  function msWhen(t) { var d = new Date(t); return { y: d.getFullYear(), mo: d.getMonth() + 1, d: d.getDate(), h: d.getHours(), m: d.getMinutes() }; }
+  function dayAt(t, add, min) { var d = new Date(t); return new Date(d.getFullYear(), d.getMonth(), d.getDate() + add, 0, min || 0).getTime(); }
+  function dayWord(t) { var n = Math.round((dayAt(t, 0) - dayAt(Date.now(), 0)) / 864e5); return ['오늘', '내일', '모레'][n] || ''; }
+  function dayName(t) { var d = new Date(t), w = dayWord(t); return (w ? w + ' ' : '') + (d.getMonth() + 1) + '/' + d.getDate() + '(' + '일월화수목금토'[d.getDay()] + ')'; }
+  function hm(t) { var d = new Date(t); return pad2(d.getHours()) + ':' + pad2(d.getMinutes()); }
+  // 이 도구로 예약한 시각들(이 블로그 것만). 옛 기록(at 없음)은 '12/22 08:00' 글자를 풀어 씀
+  function takenTimes(seoul, posts) {
+    var m = pubDoneMap(), kind = seoul ? 'seoul' : 'minsom', out = [], now = Date.now();
+    var parse = function (s) {
+      var q = String(s || '').match(/(\d+)\/(\d+)\s+(\d+):(\d+)/); if (!q) return 0;
+      var y = new Date().getFullYear(), t = new Date(y, q[1] - 1, +q[2], +q[3], +q[4]).getTime();
+      if (t < now - 180 * 864e5) t = new Date(y + 1, q[1] - 1, +q[2], +q[3], +q[4]).getTime();
+      if (t > now + 180 * 864e5) t = new Date(y - 1, q[1] - 1, +q[2], +q[3], +q[4]).getTime();
+      return t;
+    };
+    var mine = function (f) { return posts.some(function (p) { return p.folder === f; }); };
+    Object.keys(m).forEach(function (f) { var r = m[f]; if (r.blog ? r.blog !== kind : !mine(f)) return; var t = r.at || parse(r.when); if (t) out.push(t); });
+    Object.keys(queueDone).forEach(function (f) { if (mine(f)) { var t = parse(queueDone[f].when); if (t) out.push(t); } });
+    return out.sort(function (a, b) { return a - b; });
+  }
+  // o = { n 편수, mode 'last'|'now'|'pick', pick 시각, gap 분, rnd 분, ds·de 하루 첫·마지막(분), counts [첫날, 둘째 날, …](null=자동), taken [시각] }
+  // 시작 시각을 '하루 첫~마지막 시각' 안으로 맞춤(밤을 넘으면 다음 날 아침). 직접 고른 시각은 그대로
+  function planStart(o) {
+    var min = Math.ceil((Date.now() + 30 * MIN1) / TEN) * TEN, last = o.taken.length ? o.taken[o.taken.length - 1] : 0, t = min;
+    if (o.mode === 'pick' && o.pick) return Math.max(min, o.pick);
+    if (o.mode === 'last' && last) t = Math.max(min, last + o.gap * MIN1);
+    if (t > dayAt(t, 0, o.de)) return dayAt(t, 1, o.ds);
+    return Math.max(t, dayAt(t, 0, o.ds));
+  }
+  function buildPlan(o) {
+    var start = planStart(o), floor = Math.ceil((Date.now() + 30 * MIN1) / TEN) * TEN, out = [], notes = [], used = {}, prev = 0;
+    var near = function (t) { return o.taken.some(function (x) { return Math.abs(x - t) < PLAN_GAP_MIN * MIN1; }); };
+    o.taken.forEach(function (t) { used[hm(t)] = 1; });
+    for (var k = 0; k < 60 && out.length < o.n; k++) {
+      var open = k ? dayAt(start, k, o.ds) : start, end = dayAt(start, k, o.de), left = o.n - out.length, want = o.counts[k];
+      if (!k && o.mode === 'pick') end = Math.max(end, start);
+      var fixed = want != null, c = fixed ? Math.min(want, left) : left, gap = o.gap, got = 0;
+      if (!c) continue;
+      if (fixed && c > 1) {  // 편수를 정한 날은 편수가 먼저: 마지막 시각 안에 들도록 간격을 줄임
+        var fit = Math.floor((end - open) / MIN1 / (c - 1) / 10) * 10;
+        if (fit < gap) { gap = Math.max(PLAN_GAP_MIN, fit); notes.push(dayName(open) + '은 ' + c + '편을 넣으려고 간격을 ' + gapWord(gap) + '으로 줄였습니다.'); }
+      }
+      var r = Math.max(0, Math.min(o.rnd, Math.floor((gap - PLAN_GAP_MIN) / 20) * 10));  // 흔들려도 두 글 사이 30분 이상
+      for (var i = 0; i < c; i++) {
+        var mid = open + i * gap * MIN1, ok = [];
+        var lo = Math.max(i ? mid - r * MIN1 : mid, open, floor, prev ? prev + PLAN_GAP_MIN * MIN1 : 0), hi = Math.min(mid + r * MIN1, end);
+        for (var t = Math.ceil(lo / TEN) * TEN; t <= hi; t += TEN) if (!near(t)) ok.push(t);
+        if (!ok.length) for (var t2 = Math.ceil(Math.max(lo, mid) / TEN) * TEN; t2 <= end && !ok.length; t2 += TEN) if (!near(t2)) ok.push(t2);
+        if (!ok.length) break;
+        // 바로 앞 글과 같은 '분', 이미 쓴 '시:분'은 되도록 피함
+        var a = ok.filter(function (x) { return !prev || new Date(x).getMinutes() !== new Date(prev).getMinutes(); });
+        var b = a.filter(function (x) { return !used[hm(x)]; });
+        var pool = b.length ? b : a.length ? a : ok;
+        prev = pool[Math.floor(Math.random() * pool.length)];
+        used[hm(prev)] = 1; out.push(prev); got++;
+      }
+      if (fixed && got < c) notes.push('⚠️ ' + dayName(open) + '에는 ' + got + '편만 들어가 나머지는 다음 날로 넘겼습니다.');
+    }
+    return { times: out, notes: notes };
+  }
+  function gapWord(g) { return (g >= 60 ? Math.floor(g / 60) + '시간' : '') + (g >= 60 && g % 60 ? ' ' : '') + (g % 60 ? g % 60 + '분' : ''); }
+  function planTodo(seoul, posts) {
+    var pl = planLoad(seoul), out = { list: [], skipped: [], done: [] };
+    if (!pl) return out;
+    pubHits = null; pubMatch(posts);
+    var sm = skipMap();
+    pl.items.forEach(function (it) {
+      var p = posts.filter(function (x) { return x.folder === it.folder; })[0], at = whenMs(it.when), lab = dayName(at) + ' ' + hm(at) + ' ' + it.title;
+      if (p && pubState(p).on) { out.done.push(lab); return; }
+      if (!p) { out.skipped.push(it.title + ' (글을 못 찾음)'); return; }
+      if (sm[it.folder] && sm[it.folder].t > pl.t) { out.skipped.push(it.title + ' (' + (/확인이 안 됨/.test(sm[it.folder].why || '') ? sm[it.folder].why : '발행 전 검사에 걸려 임시저장만 됨: 손으로 발행') + ')'); return; }
+      if (at < Date.now() + 15 * MIN1) { out.skipped.push(it.title + ' (예약 시각이 지남: 다시 골라 주세요)'); return; }
+      out.list.push({ p: p, it: it });
+    });
+    return out;
+  }
+  function showPlanner(seoul, posts, fresh) {
+    var key = 'msPlanOpts_' + (seoul ? 'seoul' : 'minsom'), sv = {}; try { sv = JSON.parse(localStorage.getItem(key) || '{}') || {}; } catch (e) {}
+    var taken = takenTimes(seoul, posts), last = taken[taken.length - 1] || 0, hasLast = last > Date.now() - 6 * 3600000;
+    var sel = [], cur = null, counts = [null, null, null], base = -1;
+    var opt = function (v, t, on) { return '<option value="' + v + '"' + (on ? ' selected' : '') + '>' + t + '</option>'; };
+    var hours = function (a, b, on) { var r = ''; for (var i = a; i <= b; i++) r += opt(i * 60, pad2(i) + ':00', i * 60 === on); return r; };
+    var S = function (id, inner, w) { return '<select id="ms-pl-' + id + '" style="' + IN + 'width:' + (w || '100%') + '">' + inner + '</select>'; };
+    var H = function (t) { return '<div style="margin-top:3vw">' + t + '</div>'; };
+    var B = 'font:700 3.8vw sans-serif;padding:2vw 3.5vw;margin:2vw 2vw 0 0;border:0.4vw solid #111;border-radius:1.5vw;';
+    var t0 = nextAt('07:30');
+    var h = '<div>📅 여러 편 한꺼번에 예약 · ' + (seoul ? '서울' : '민솜') + '</div>' + H('① 올릴 순서대로 글을 누르세요') +
+      '<button id="ms-pl-all" style="' + B + 'margin-top:1vw;background:#fff">모두 고르기</button><button id="ms-pl-none" style="' + B + 'margin-top:1vw;background:#fff">모두 빼기</button><div id="ms-pl-posts"></div>' +
+      H('② 언제부터') + S('mode', (hasLast ? opt('last', '마지막 예약(' + dayName(last) + ' ' + hm(last) + ') 다음부터', true) : '') + opt('now', '지금부터(30분 뒤)', !hasLast) + opt('pick', '날짜·시각 직접 고르기')) +
+      '<div id="ms-pl-pick" style="display:none;margin-top:1vw"><input type="date" id="ms-pl-date" value="' + ymd(t0) + '" style="' + IN + 'width:40vw"> ' + S('hh', Array.from({ length: 24 }, function (_, i) { return opt(i, pad2(i), i === 7); }).join(''), '17vw') + ' : ' + S('mm', [0, 10, 20, 30, 40, 50].map(function (m) { return opt(m, pad2(m), m === 30); }).join(''), '17vw') + '</div>' +
+      H('③ 간격') + S('gap', [60, 90, 120, 150, 180, 240, 300, 360].map(function (g) { return opt(g, gapWord(g), g === (sv.gap || 120)); }).join(''), '32vw') + ' ' +
+      S('rnd', [0, 10, 20, 30, 40, 50].map(function (r) { return opt(r, r ? '앞뒤 ' + r + '분 랜덤' : '랜덤 없음', r === (sv.rnd == null ? 30 : sv.rnd)); }).join(''), '42vw') +
+      H('④ 하루에 올리는 시간대') + S('ds', hours(5, 12, sv.ds || 420), '28vw') + ' ~ ' + S('de', hours(17, 23, sv.de || 1320), '28vw') +
+      H('⑤ 날짜별 편수') + '<div id="ms-pl-days"></div><div id="ms-pl-out" style="margin-top:3vw;padding:2.5vw;border:0.4vw solid #0a58ca;border-radius:1.5vw;background:#f2f7ff"></div>' +
+      '<button id="ms-pl-re" style="' + B + 'background:#fff">🎲 시각 다시 뽑기</button><br><button id="ms-pl-go" style="' + B + 'font-size:4.2vw;background:#e5f8cd">예약 시작</button><button id="ms-pl-back" style="' + B + 'background:#eee">목록</button>';
+    say(h);
+    var $ = function (id) { return document.getElementById('ms-pl-' + id); };
+    var read = function () {
+      var dp = ($('date').value || ymd(t0)).split('-');
+      return { n: sel.length, mode: $('mode').value, pick: new Date(+dp[0], dp[1] - 1, +dp[2], +$('hh').value, +$('mm').value).getTime(), gap: +$('gap').value, rnd: +$('rnd').value, ds: +$('ds').value, de: +$('de').value, counts: counts, taken: taken };
+    };
+    var drawPosts = function () {
+      $('posts').innerHTML = fresh.map(function (p, i) {
+        var n = sel.indexOf(p) + 1;
+        return '<button data-pl="' + i + '" style="display:block;width:100%;text-align:left;font:' + (n ? 700 : 400) + ' 3.5vw/1.35 sans-serif;margin-top:1.3vw;padding:2vw;border:0.4vw solid ' + (n ? '#2e7d32' : '#bbb') + ';border-radius:1.5vw;background:' + (n ? '#e5f8cd' : '#fff') + ';color:#111">' + (n ? '<b style="color:#2e7d32">' + n + '번</b> ' : '○ ') + p.title.replace(/</g, '&lt;') + '</button>';
+      }).join('');
+      $('posts').querySelectorAll('button').forEach(function (b) { b.onclick = function () { var p = fresh[+b.getAttribute('data-pl')], i = sel.indexOf(p); if (i < 0) sel.push(p); else sel.splice(i, 1); drawPosts(); draw(); }; });
+    };
+    var draw = function () {
+      $('pick').style.display = $('mode').value === 'pick' ? 'block' : 'none';
+      var o = read(), st = planStart(o);
+      if (dayAt(st, 0) !== base) { base = dayAt(st, 0); counts = o.counts = [null, null, null]; }  // 첫날이 바뀌면 편수 칸도 새로
+      $('days').innerHTML = [0, 1, 2].map(function (k) {
+        var r = opt('', '자동', counts[k] == null); for (var i = 0; i <= Math.max(10, sel.length); i++) r += opt(i, i + '편', counts[k] === i);
+        return '<div style="margin-top:1vw;font-weight:400;font-size:3.6vw"><span style="display:inline-block;width:34vw">' + dayName(dayAt(st, k)) + '</span><select data-day="' + k + '" style="' + IN + 'width:26vw">' + r + '</select></div>';
+      }).join('');
+      $('days').querySelectorAll('select').forEach(function (s) { s.onchange = function () { counts[+s.getAttribute('data-day')] = s.value === '' ? null : +s.value; draw(); }; });
+      cur = null;
+      if (!sel.length) { $('out').innerHTML = '글을 고르면 예약 시각이 여기 나옵니다.'; $('go').textContent = '예약 시작'; return; }
+      var b = buildPlan(o), day = '', x = '<div>예약 시각 미리보기</div>';
+      cur = b.times.length === sel.length ? b.times : null;
+      b.times.forEach(function (t, i) {
+        var dn = dayName(t);
+        if (dn !== day) { day = dn; x += '<div style="margin-top:1.5vw;color:#0a3d91">' + dn + ' · ' + b.times.filter(function (y) { return dayName(y) === dn; }).length + '편</div>'; }
+        x += '<div style="font-weight:400;font-size:3.4vw"><b>' + hm(t) + '</b> ' + sel[i].title.replace(/</g, '&lt;').slice(0, 34) + '</div>';
+      });
+      b.notes.forEach(function (n) { x += '<div style="font-weight:400;font-size:3.2vw;color:#b35c00;margin-top:1vw">' + n + '</div>'; });
+      $('out').innerHTML = x; $('go').textContent = sel.length + '편 예약 시작';
+    };
+    ['mode', 'date', 'hh', 'mm', 'gap', 'rnd', 'ds', 'de'].forEach(function (id) { $(id).onchange = draw; });
+    $('all').onclick = function () { fresh.forEach(function (p) { if (sel.indexOf(p) < 0) sel.push(p); }); drawPosts(); draw(); };
+    $('none').onclick = function () { sel = []; drawPosts(); draw(); };
+    $('re').onclick = draw;
+    $('back').onclick = function () { start(true); };
+    $('go').onclick = function () {
+      if (!cur) return;
+      if (cur[0] < Date.now() + 20 * MIN1) { draw(); $('out').insertAdjacentHTML('afterbegin', '<div style="color:#c00">시간이 지나 예약 시각을 다시 뽑았습니다. 확인하고 한 번 더 눌러 주세요.</div>'); return; }
+      var o = read(), sm = skipMap();
+      sel.forEach(function (p) { delete sm[p.folder]; });  // 전에 검사에 걸렸어도 다시 고른 글은 다시 시도
+      try {
+        localStorage.setItem('msQueueSkip', JSON.stringify(sm));
+        localStorage.setItem(key, JSON.stringify({ gap: o.gap, rnd: o.rnd, ds: o.ds, de: o.de }));
+        localStorage.setItem(planKey(seoul), JSON.stringify({ t: Date.now(), items: sel.map(function (p, i) { return { folder: p.folder, title: p.title, when: msWhen(cur[i]) }; }) }));
+      } catch (e) { fail('예약 계획 저장 실패', e); return; }
+      PLAN_ON = true; QUEUE_LOOP = true; start(true);
+    };
+    drawPosts(); draw();
+  }
+
   async function runQueue(seoul, posts) {
     say('⏳ 대기열 확인 중…');
     stallWatch(function () { return { folder: '', step: '다음 글 불러오기(대기열 확인)', log: [] }; });  // v44
-    var qt = await queueTodo(seoul, posts);
+    var plan = PLAN_ON && !AUTO, qt = plan ? planTodo(seoul, posts) : await queueTodo(seoul, posts);
+    if (plan && !qt.list.length) {  // v48: 한꺼번에 예약 끝 → 결과 정리
+      QUEUE_LOOP = PLAN_ON = false;
+      try { localStorage.removeItem(planKey(seoul)); } catch (e) {}
+      var li = function (a) { return a.map(function (x) { return x.replace(/</g, '&lt;'); }).join('<br>'); };
+      say('<div>✅ ' + qt.done.length + '편 예약 끝</div><div style="font-weight:400;font-size:3.4vw;margin-top:1vw">' + li(qt.done) + '</div>' +
+        (qt.skipped.length ? '<div style="color:#b35c00;margin-top:2vw">⛔ 예약 안 된 글 ' + qt.skipped.length + '편</div><div style="font-weight:400;font-size:3.4vw;color:#b35c00">' + li(qt.skipped) + '</div>' : '') + closeBtn());
+      bindClose();
+      return;
+    }
     if (!qt.list.length) {
       var wasLoop = QUEUE_LOOP; QUEUE_LOOP = false;
       autoResult({ status: 'empty', msg: '대기열에 남은 글 없음', skipped: qt.skipped });
@@ -3125,6 +3292,11 @@
       };
       var qn = 0; try { qn = (await queueTodo(seoul, posts)).list.length; pubHits = null; pubMatch(posts); } catch (e) {}
       if (qn) h += '<button id="ms-queue" style="display:block;width:100%;font:700 4vw sans-serif;margin-top:2.5vw;padding:2.5vw;border:0.5vw solid #0a58ca;border-radius:1.5vw;background:#dbeafe;color:#0a3d91;">🤖 대기열 ' + qn + '편 자동 예약 (끝까지 이어서)</button>';
+      // v48: 여러 편 한꺼번에 예약(대기열 파일과 상관없이 안 올린 글이 있으면 늘 보임)
+      var BB = 'display:block;width:100%;font:700 4vw sans-serif;margin-top:2.5vw;padding:2.5vw;border-radius:1.5vw;';
+      var pn = planTodo(seoul, posts).list.length;
+      if (pn) h += '<button id="ms-plan-go" style="' + BB + 'border:0.5vw solid #b35c00;background:#fff3bf;color:#7a4b00;">▶️ 하던 예약 이어서 (남은 ' + pn + '편)</button>';
+      if (fresh.length) h += '<button id="ms-plan" style="' + BB + 'border:0.5vw solid #0a58ca;background:#0a58ca;color:#fff;">📅 여러 편 한꺼번에 예약</button>';
       if (!fresh.length) h += '<div style="font-weight:400;font-size:3.4vw;margin-top:2vw;color:#555">안 올린 글이 없습니다. 최근 글은 모두 발행했어요.</div>';
       var lastKey = null;
       fresh.forEach(function (p) {
@@ -3146,7 +3318,10 @@
       var ldb = document.getElementById('ms-lastdiag');
       if (ldb) ldb.onclick = function () { try { navigator.clipboard.writeText(lastDiag).then(function () { ldb.textContent = '복사됨 ✅ 채팅에 붙여 주세요'; }, function () { ldb.textContent = '복사 실패'; }); } catch (e) { ldb.textContent = '복사 실패'; } };
       var qb = document.getElementById('ms-queue');
-      if (qb) qb.onclick = function () { QUEUE_LOOP = true; start(true); };
+      if (qb) qb.onclick = function () { PLAN_ON = false; QUEUE_LOOP = true; start(true); };
+      var pg = document.getElementById('ms-plan-go'), pb = document.getElementById('ms-plan');
+      if (pg) pg.onclick = function () { PLAN_ON = true; QUEUE_LOOP = true; start(true); };
+      if (pb) pb.onclick = function () { showPlanner(seoul, posts, fresh); };
       var tog = document.getElementById('ms-oldtog');
       if (tog) tog.onclick = function () { var o = document.getElementById('ms-olds'), open = o.style.display !== 'none'; o.style.display = open ? 'none' : 'block'; tog.textContent = '발행한 글 ' + olds.length + '개 ' + (open ? '보기 ▾' : '접기 ▴'); };
       ui().querySelectorAll('button[data-i]').forEach(function (b) {
@@ -3160,7 +3335,7 @@
     }
   }
 
-  if (window.__msTest) { window.__msTest({ stallWatch: stallWatch, setLoop: function (v) { QUEUE_LOOP = v; }, pubState: pubState, insertCard: insertCard, allDocs: allDocs, ensureBlank: ensureBlank, blankInfo: blankInfo, editorDoc: editorDoc, loadQueue: loadQueue, queueTodo: queueTodo, queueSkip: queueSkip, say: say, autoPublish: autoPublish, publishPrep: publishPrep, makePost: makePost, related: related, guessCat: guessCat, ctx: ctx, showOptions: showOptions, watchReopen: watchReopen, replaceRep: replaceRep, uploadInPlace: uploadInPlace, setRep: setRep, hlDiag: hlDiag, readState: readState, pubDiag: function () { return pubDiag; }, pubState: pubState, markPubDone: markPubDone, setNowTime: setNowTime, judge: judge, listPosts: listPosts, optKey: optKey, injectThumb: injectThumb, insertCard: insertCard, loadPost: loadPost, stripUrlText: stripUrlText, cardCount: cardCount, pubMatch: pubMatch, setPosts: function (ps) { pubHits = null; pubMatch(ps); } }); return; }  // 시험용(평소엔 없음)
+  if (window.__msTest) { window.__msTest({ buildPlan: buildPlan, planStart: planStart, takenTimes: takenTimes, planTodo: planTodo, showPlanner: showPlanner, runQueue: runQueue, stallWatch: stallWatch, setLoop: function (v) { QUEUE_LOOP = v; }, pubState: pubState, insertCard: insertCard, allDocs: allDocs, ensureBlank: ensureBlank, blankInfo: blankInfo, editorDoc: editorDoc, loadQueue: loadQueue, queueTodo: queueTodo, queueSkip: queueSkip, say: say, autoPublish: autoPublish, publishPrep: publishPrep, makePost: makePost, related: related, guessCat: guessCat, ctx: ctx, showOptions: showOptions, watchReopen: watchReopen, replaceRep: replaceRep, uploadInPlace: uploadInPlace, setRep: setRep, hlDiag: hlDiag, readState: readState, pubDiag: function () { return pubDiag; }, pubState: pubState, markPubDone: markPubDone, setNowTime: setNowTime, judge: judge, listPosts: listPosts, optKey: optKey, injectThumb: injectThumb, insertCard: insertCard, loadPost: loadPost, stripUrlText: stripUrlText, cardCount: cardCount, pubMatch: pubMatch, setPosts: function (ps) { pubHits = null; pubMatch(ps); } }); return; }  // 시험용(평소엔 없음)
   start();
   setTimeout(function () { done('실행됨'); }, 8000);
 })();
