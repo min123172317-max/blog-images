@@ -71,9 +71,11 @@
 | 2 | 최종(축하 각도 수정) 2026-12-20 → 이미지 방 | drafts/261220-ye02-gnr |
 | 3 | 바로 올려줘 완료 2026-12-20 (index.html main) | drafts/261220-ye03-indeokwon |
 | 4 | 완료(바로 올려줘) 2026-12-20 → index.html main | drafts/261220-ye04-rail5 · 261220-ye04-rail5/ |
-| 5~8 | 대기 | — |
+| 5 | 완료(바로 올려줘) 2026-12-21 → index.html main | drafts/261220-ye05-gtxc · 261220-ye05-gtxc/ |
+| 8 | 완료(바로 올려줘) 2026-12-21 → index.html main | drafts/261220-ye08-wolpan · 261220-ye08-wolpan/ |
 | 9 | 완료(바로 올려줘) 2026-12-21 → index.html main | drafts/261220-ye09-semi140k · 261220-ye09-semi140k/ |
-| 10~20 | 대기 | — |
+| 10 | 완료(바로 올려줘) 2026-12-21 → index.html main | drafts/261220-ye10-semi-winner · 261220-ye10-semi-winner/ |
+| 6~7, 11~20 | 대기 | — |
 
 ## Y-5. 1년 순환 (매년)
 | 시기 | 글 | 역할 |
