@@ -2660,3 +2660,11 @@ CTX 노선도,오송,청주국제공항(재사용)	국토교통부	보도참고�
 서울,주간인구지수,중구 231.0,전세 21.7%,월세 33.7%	국가데이터처(정책브리핑)	2025 인구주택총조사(표본) 결과 브리핑 2026.11.24	https://www.korea.kr/briefing/policyBriefingView.do?newsId=156790558	본문	줄글(web-fetch로 열림, curl 끊김)	261223-seoul-relocation-housing/(본문 근거)
 한국은행 임직원 2495명	한국은행	임직원 현황(2025년 말)	https://www.bok.or.kr/portal/main/contents.do?menuNo=200509	본문	본부·지역본부 구분 없음	261223-seoul-relocation-housing/(본문 근거)
 KIST 인력,학생연구원 1013명,하월곡동	한국과학기술연구원	인력 및 예산(2026년 10월, 정규 931·학생 1,013·비정규 1,195)	https://www.kist.re.kr/ko/intro/manpower-and-budget.do	본문	서울 본원·분원 구분 없음	261223-seoul-relocation-housing/(본문 근거)
+서울,2차 공공기관 지방이전 배치표·잔류 명단·시행령 개정안·임차 우선 이전	관계부처 합동	제2차 공공기관 지방이전 계획 PDF(67쪽, 2026-12-23)	https://www.opm.go.kr/opm/news/press-release.do?mode=download&articleNo=164616&attachNo=158648 (curl은 끊김, web-fetch 에이전트로 저장. 첨부 번호가 158640→158648로 바뀜)	배치 64~65쪽(인쇄 32~33), 잔류 66~67쪽(인쇄 34~35), 시행령 개정 40쪽(인쇄 8), 이전 절차 62~63쪽(인쇄 30~31)	본문 근거, 사진 없음	261223-seoul-relocation-list/
+서울 중구,시청역 도심 약도,썸네일	국가아동권리보장원	찾아오시는 길 약도	https://www.ncrc.or.kr/images/web/ncrc/sub_cnt/img_location_fix_new.png	그림 전체	1010x647 투명 배경을 흰색으로	261223-seoul-relocation-list/00.jpg
+서울역,서울스퀘어 지도	한국예술인복지재단	오시는 길 지도	https://www.kawf.kr/res/images/images/map_img.jpg	그림 전체	1024x519	261223-seoul-relocation-list/01.jpg
+여의도,CCMM 빌딩 약도	농업정책보험금융원	오시는 길 약도	https://www.apfs.kr/images/about_apfs/APFS_Location_6.jpg	그림 전체	724x512	261223-seoul-relocation-list/02.jpg
+김포공항,한국공항공사 본사,국립항공박물관 위치	한국공항공사	본사 오시는 길 지도	https://www.airport.co.kr/type/common/img/kacKor/introKAC/comeway.png	그림 전체	1885x1147	261223-seoul-relocation-list/03.jpg
+프레스센터,세종대로 124 지도	한국방송광고진흥공사	본사 찾아오시는 길 지도	https://www.kobaco.co.kr/design/theme/kobaco_new/images/sub/comp_map_1.png	그림 전체	1200x500	261223-seoul-relocation-list/04.jpg
+충무로역,남산스퀘어,양육비 대면상담	양육비이행관리원	오시는 길 약도	https://www.childsupport.or.kr/images/sub/location.png	그림 전체	754x581, 홈페이지 하단에 대면상담/접수처 24층	261223-seoul-relocation-list/05.jpg
+KIST 홍릉 캠퍼스 안내도	한국과학기술연구원	캠퍼스 안내도	https://kist.re.kr/_res/kist/ko/img/sub/img_map3_h.png	그림 전체	600x726, 시설 번호 24개	261223-seoul-relocation-list/06.jpg
