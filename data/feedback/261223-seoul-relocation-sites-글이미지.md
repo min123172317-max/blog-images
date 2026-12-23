@@ -9,4 +9,4 @@
 3. [원고 근거] 제2차 계획 PDF는 인수인계 주소 attachNo=158640이 404. 158648(안건포함 PDF)이 같은 67쪽 문서
 4. [인사이트] 1차 때 빈 땅이 남은 동네와 이번에 떠나는 기관 주소를 겹쳐 본 것이 각도가 됨(불광동·홍릉·우면동). 다른 구에도 쓸 수 있음
 5. [이미지] 썸네일 00.jpg는 5번 소제목 자리에 넣음(같은 대상의 다른 공식 그림 없음, image.md 4-2 마지막 줄). 이전 절차 캡처는 housing 글과 겹쳐 31쪽으로 바꿈. 01·03은 항공사진 바탕의 구역도
-6. [겹침] main의 relocation-list·seoul-relocation-housing 원고와 비교함. gyeonggi·region·seoul-relocation-list는 마칠 때 main에 없으면 비교 못 함
+6. [겹침] main의 relocation-list·relocation-gyeonggi·seoul-relocation-housing 원고·사진과 비교해 겹침 없음(오리사옥 등 경기 사례 안 씀). region·seoul-relocation-list는 push 때 main에 없어 비교 못 함
