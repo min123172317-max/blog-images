@@ -97,3 +97,4 @@
 | gnews.gg.go.kr 보도(number=64209·66866)·www.gg.go.kr boardView(입찰방법 공고)·ggc.go.kr 의원 블로그·petitions.gg.go.kr | 429바이트 차단 페이지 | 2026-12-20 | 강동하남남양주선 2~6공구 계약의뢰·유찰 공식 근거 → 강동구 핫이슈 페이지(1공구)·하남시 보도자료로 대체 |
 - jincheon.go.kr (진천군): 2026-12-21 curl 연결 재설정(Connection reset) 3회 — 수도권내륙선 사업 페이지 열리지 않음, 화성시 월간 추진현황으로 대체
 - 2026-12-23 하남 미사동 글: eum.go.kr curl 끊김(web-fetch는 열리나 한글 깨짐) → 하남시청 고시공고(sosik/selectGosiList.do?key=10055, searchCnd=SJ) 첨부로 대체, eminwon.hanam.gyeonggi.kr FileDown.jsp 열림(1~2회). law.go.kr(law_fetch.py)·korea.kr은 이날 재시도 5회 이상 모두 끊김.
+- korea.kr (정책브리핑): 2026-12-23 curl·klist.py 전부 연결 끊김(재시도 5회 포함). web-fetch 에이전트로는 목록(pressReleaseList)·보도자료·download.do PDF가 열리고 파일도 저장됨
