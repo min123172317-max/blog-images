@@ -2686,3 +2686,12 @@ KIST 인력,학생연구원 1013명,하월곡동	한국과학기술연구원	인
 프레스센터,세종대로 124 지도	한국방송광고진흥공사	본사 찾아오시는 길 지도	https://www.kobaco.co.kr/design/theme/kobaco_new/images/sub/comp_map_1.png	그림 전체	1200x500	261223-seoul-relocation-list/04.jpg
 충무로역,남산스퀘어,양육비 대면상담	양육비이행관리원	오시는 길 약도	https://www.childsupport.or.kr/images/sub/location.png	그림 전체	754x581, 홈페이지 하단에 대면상담/접수처 24층	261223-seoul-relocation-list/05.jpg
 KIST 홍릉 캠퍼스 안내도	한국과학기술연구원	캠퍼스 안내도	https://kist.re.kr/_res/kist/ko/img/sub/img_map3_h.png	그림 전체	600x726, 시설 번호 24개	261223-seoul-relocation-list/06.jpg
+행복도시 생활권 배치도,세종 6개 생활권,썸네일	LH	사업소개 행정중심복합도시 content8_1.png(생활권별 기능)	https://www.lh.or.kr/main/img/sub/content8_1.png	그림 전체	672x374	261223-relocation-region/00.jpg
+내포신도시 토지이용계획도,충남혁신도시	충청남도	충남혁신도시 누리집 토지이용계획도(menuNo=3100004, http로 열림)	http://www.chungnam.go.kr/static/naepo/images/glance-img2.jpg	그림 전체	894x1131	261223-relocation-region/01.jpg
+이전공공기관 청사 신축·임대 현황,임차 14곳 중 세종 9곳,신축비 경북 1492억 전북 1370억	국회예산정책처	제1차 공공기관 지방이전 사업 성과와 시사점(2026.4)	https://www.nabo.go.kr/board/file/down.do?fid=33319219	PDF 70쪽(인쇄 31쪽) 0.16 0.39 0.82 0.775	지역별 사업기간 연장(전북 52.6·경북 52.4·세종 17.9개월)은 PDF 64쪽(인쇄 25쪽)	261223-relocation-region/02.jpg
+렛츠런파크 영천 공원안내도,영천경마공원,금호읍	한국마사회	렛츠런파크 영천 공원안내도(playwright 2배, 픽셀 490 730 2110 2300)	https://park.kra.co.kr/guide/map/yeongcheon?menuId=park04_park043_park0432	지도 상자	원본 svg /static/images/yc/sub/guide/yc_map_all.svg	261223-relocation-region/03.jpg
+2030년 이후 본사 임차계약 만료 기관 14곳,한국재정정보원 2031,예금보험공사 2035,보건행정타운 2051	국회예산정책처	제1차 공공기관 지방이전 사업 성과와 시사점(2026.4)	https://www.nabo.go.kr/board/file/down.do?fid=33319219	PDF 165쪽(인쇄 126쪽) 0.18 0.155 0.84 0.56	표 앞부분과 설명은 PDF 164쪽(인쇄 125쪽). 14곳 모두 2차 이전 명단	261223-relocation-region/04.jpg
+대전 연축지구 토지이용계획도,혁신도시 후보지	대전광역시	도시주택정보 연축지구도시개발사업	https://daejeon.go.kr/images/urb/urb04/urb05200855_img01.PNG	그림 전체	538x728, 사업개요 daejeon.go.kr/urb/ContentsHtmlView.do?menuSeq=6966	261223-relocation-region/05.jpg
+전북혁신도시 위치도,만성동,이서면,서전주IC	전북특별자치도	전북혁신도시 누리집 기반시설 조성(menuCd=AA09001000000)	https://innocity.jeonbuk.go.kr/images/sub/m0801_img01.jpg	그림 전체	516x328	261223-relocation-region/06.jpg
+제2차 공공기관 지방이전 계획,지역별 기능군 배치,지구 지정 예정 대전 충남,임차 원칙	관계부처 합동(국무조정실·국토교통부)	보도자료(안건포함) 2026-12-23 PDF 67쪽	https://www.korea.kr/common/download.do?fileId=198617140&tblKey=GMN	PDF 44~54쪽(인쇄 12~22쪽) 지역별, 62~63쪽(인쇄 30~31쪽) 절차	curl 끊김, web-fetch로 열면 tool-results에 PDF가 저장됨	261223-relocation-region/(본문 근거)
+한국투자공사법 제4조,한국마사회법 제20조,본사 소재지 정관	법령(nepla 현행본)	한국투자공사법(시행 2026.1.2)·한국마사회법(시행 2025.1.31)	https://www.nepla.ai/law/한국투자공사법	조문	law.go.kr 끊김 때 대체, 농협법·한은법은 본문 없음	261223-relocation-region/(본문 근거)
