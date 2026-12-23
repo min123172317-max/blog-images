@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>민솜 운영 방식 재설계 제안서 (v4)</title>
+<style>
+:root{--ink:#16202b;--sub:#5a6673;--line:#dfe4ea;--bg:#f6f7f9;--card:#fff;--navy:#1f3a5f;--accent:#b4541a;--good:#1d6b45;--warn:#9a3412;--soft:#eef3f8}
+@media(prefers-color-scheme:dark){:root{--ink:#e8edf2;--sub:#a3aebb;--line:#2e3945;--bg:#12171d;--card:#1a2129;--navy:#9cc2ee;--accent:#f0a36b;--good:#7fd1a4;--warn:#f3a183;--soft:#212b36}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;font-size:17px;line-height:1.75;word-break:keep-all;overflow-wrap:anywhere}
+main{max-width:720px;margin:0 auto;padding:20px 16px 80px}
+h1{font-size:26px;line-height:1.35;margin:10px 0 6px;letter-spacing:-.02em}
+h2{font-size:21px;line-height:1.4;margin:44px 0 10px;padding-top:18px;border-top:2px solid var(--navy);color:var(--navy);letter-spacing:-.01em}
+h3{font-size:17.5px;margin:24px 0 6px}
+p{margin:10px 0}
+.meta{color:var(--sub);font-size:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin:14px 0}
+.lead{border-left:5px solid var(--accent);background:var(--card);padding:14px 16px;border-radius:0 12px 12px 0;margin:16px 0}
+.lead b{color:var(--accent)}
+.big{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:14px 0}
+.big div{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.big .n{font-size:24px;font-weight:800;color:var(--navy);line-height:1.25;font-variant-numeric:tabular-nums}
+.big .l{font-size:13.5px;color:var(--sub);line-height:1.5;margin-top:4px}
+.tw{overflow-x:auto;margin:12px 0;border:1px solid var(--line);border-radius:12px;background:var(--card)}
+table{border-collapse:collapse;width:100%;font-size:14.5px;line-height:1.55}
+th,td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{background:var(--soft);font-weight:700;white-space:nowrap}
+tr:last-child td{border-bottom:0}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.tag{display:inline-block;font-size:12.5px;font-weight:700;border-radius:6px;padding:1px 7px;background:var(--soft);color:var(--navy);margin-right:4px;white-space:nowrap}
+.est{color:var(--warn);font-weight:700}
+ul,ol{padding-left:22px;margin:8px 0}
+li{margin:5px 0}
+a{color:var(--navy);font-weight:700}
+a.btn{display:block;background:var(--navy);color:var(--card);text-decoration:none;border-radius:10px;padding:12px 14px;margin:8px 0;line-height:1.45}
+a.btn small{display:block;font-weight:400;opacity:.85;font-size:13.5px}
+.toc a{display:block;padding:7px 0;border-bottom:1px solid var(--line);text-decoration:none;font-weight:600}
+.old{color:var(--sub);font-size:15px;border-left:3px solid var(--line);padding-left:12px;margin:8px 0}
+code{background:var(--soft);padding:1px 5px;border-radius:4px;font-size:14px}
+</style></head><body><main>
+<p class="meta">2026-12-23 · 민국 요청 "100% 다 바꿔도 된다, 큰 목표만 주는 방식으로"</p>
+<h1>민솜 운영 방식 재설계 제안서</h1>
+<div class="lead"><b>결론.</b> 규칙을 11만 8천 자에서 8천 5백 자로 줄이고, 꼭 지킬 것은 도구가 막게 했습니다. 글감은 '오늘 뉴스'가 아니라 '검색하는데 답이 없는 검색어'에서 고르고, 발행량은 하루 10편이 아니라 민솜 3편 + 서울 2편에서 시작해 숫자가 버티면 늘리기를 권합니다. 지금 CLAUDE.md와 rules/는 건드리지 않았고, 새 방식으로 쓴 견본 3편을 붙였습니다.</div>
+
+<div class="card toc">
+<a href="#s1">1. 지금 방식의 문제 (자료 진단)</a>
+<a href="#s2">2. 무엇을 왜 바꾸나</a>
+<a href="#s3">3. 규칙 분량: 몇 자에서 몇 자로</a>
+<a href="#s4">4. 공식 원칙을 어디에 적용했나 (17개)</a>
+<a href="#s5">5. 글감·조사·글·이미지·발행 다시 짜기</a>
+<a href="#s6">6. 검색 상위와 홈판에 다시 오르는 길</a>
+<a href="#s7">7. 발행량 추천</a>
+<a href="#s8">8. 견본 3편</a>
+<a href="#s9">9. 예상 효과, 위험, 되돌리는 법</a>
+<a href="#s10">10. 민국이 정할 것</a>
+</div>
+
+<h2 id="s1">1. 지금 방식의 문제</h2>
+<div class="big">
+<div><div class="n">글 3배, 검색 그대로</div><div class="l">8월 94편에 검색 유입 월 약 2.35만. 12월은 하루 6편꼴로 썼는데 둘째 주 6,100회(월 환산 약 2.6만)</div></div>
+<div><div class="n">521 → 88회</div><div class="l">새 글 조회수 중앙값. 11월 둘째 주 발행분 → 11월 넷째 주 발행분</div></div>
+<div><div class="n">22% → 9.9%</div><div class="l">재방문율. 11월 월간 → 12월 둘째 주</div></div>
+<div><div class="n">3.0 → 0.7개</div><div class="l">글 1편당 댓글. 8월 → 12월. 무댓글 글이 51%</div></div>
+</div>
+
+<h3>자료가 말하는 것 다섯 가지</h3>
+<ol>
+<li><b>조회수는 발행량이 아니라 적중률에서 나왔습니다.</b> 10월 57편 중 1,000회를 넘긴 15편이 약 47,700회를 가져갔고, 나머지는 편당 평균 358회였습니다. 8월에서 9월로 글이 94편에서 66편으로 줄었을 때도 홈판 유입은 그대로였습니다.</li>
+<li><b>오래 읽히는 글이 따로 있습니다.</b> 9월 조회수 순위표(80위까지 138,789회)에서 58,693회, 곧 42%가 8월 이전에 쓴 글에서 나왔습니다. 계산: 58,693 ÷ 138,789 = 0.42. 석 달 이상 순위에 남은 글 23편은 대부분 노선·사업 하나를 통째로 정리했거나 독자의 헷갈림 하나를 푼 글이었습니다(국지도84호선과 남사터널 글은 8월 772회 → 9월 4,990회 → 11월 1,121회).</li>
+<li><b>12월 글은 잘 읽히던 글과 다르게 생겼습니다.</b> 아래 표입니다. 화자가 사라지고, 숫자가 두 배로 늘고, 질문형 제목이 없어졌습니다.</li>
+<li><b>규칙이 글을 규칙 통과용으로 만들었습니다.</b> 규칙 25개 파일 11만 8천 자, 별표 줄 156개, 피드백 파일 526개가 쌓였습니다. 종합분석의 표현대로 "금지어 '천장'을 막으면 '그릇'이 나오고", 점검 도구에 맞춘 글에서는 점검 도구 냄새가 났습니다.</li>
+<li><b>한꺼번에 바꾸면 원인을 못 가립니다.</b> 11-16에 남의 블로그 형식·후킹 공식·추천 시스템을 같은 주에 들였고, 무엇이 조회수를 떨어뜨렸는지 끝내 분리하지 못했습니다. 이번 제안이 기존 규칙을 그대로 두고 견본과 시험부터 하는 이유입니다.</li>
+</ol>
+
+<div class="tw"><table>
+<tr><th>항목</th><th>8~10월 인기 글</th><th>12월 글</th></tr>
+<tr><td>질문형 제목</td><td>30편 중 16편</td><td>60편 중 1편</td></tr>
+<tr><td>제목 길이(중앙값)</td><td>45자</td><td>51자</td></tr>
+<tr><td>화자 표현("저도…", "말씀드리면")</td><td>글당 4~11곳</td><td>0.4곳</td></tr>
+<tr><td>숫자 개수</td><td>56~119개</td><td>152~207개</td></tr>
+<tr><td>접속어로 시작하는 문장</td><td>9~18%</td><td>4%</td></tr>
+<tr><td>표</td><td>직접 만든 본문 표</td><td>표를 찍은 사진</td></tr>
+<tr><td>글자 수</td><td>2,800~4,300자</td><td>약 3,600자</td></tr>
+</table></div>
+<p class="meta">출처: data/stats/2026-12-23-종합분석.md, data/benchmark/2026-12-23-리뉴얼-벤치마킹.md, rules/data.md 8~8-8, data/views_monthly.tsv(직접 다시 계산), data/monthly_summary.tsv. 한계: 12-07 이후 글별 조회수 기록이 없고, 네이버 추천 방식은 밖에서 볼 수 없습니다.</p>
+
+<h3>오늘 자 벤치마킹과 겹치는 결론</h3>
+<p>12곳 720편을 본 오늘 벤치마킹도 같은 곳을 가리킵니다. 길이와 발행량은 반응과 따로 놀았고(댓글 1위는 8천 자, 2위는 1,700자 / 하루 6.1편인 곳이 공감 11, 0.8편인 곳이 9), 화자가 0에 가까운 곳은 민솜뿐이었으며, 질문형 제목·화자·직접 만든 표는 남의 것이 아니라 원래 민솜 8월 글에 있던 것이었습니다. 그래서 새 규칙의 기준 글은 남의 블로그가 아니라 민솜 원글 4편입니다.</p>
+
+<h2 id="s2">2. 무엇을 왜 바꾸나</h2>
+<div class="tw"><table>
+<tr><th>무엇</th><th>지금</th><th>새 방식</th><th>이유</th></tr>
+<tr><td>규칙의 꼴</td><td>번호 붙은 금지·필수 수백 줄</td><td>목표, 독자, 좋은 글의 기준과 이유, 함정 8가지</td><td>금지 목록은 목소리를 만들지 못했음</td></tr>
+<tr><td>기준</td><td>문장으로 설명</td><td>1만 회 읽힌 원글 4편 + 채점표</td><td>설명보다 잘된 결과물이 정확함</td></tr>
+<tr><td>꼭 지킬 것</td><td>별표 문장</td><td>관문 도구가 막음(신상·사진 출처·사진 겹침·서식·근거)</td><td>문장은 잊히고 코드는 안 잊힘</td></tr>
+<tr><td>글감</td><td>뮤즈·피클이 그날 뉴스 20개</td><td>검색어 지도에서 빈자리 먼저, 뉴스는 방아쇠</td><td>목표가 홈판에서 검색으로 바뀜</td></tr>
+<tr><td>글 종류</td><td>긴 글 3 + 소식글 2, 글자 수 강제</td><td>대표글·깊은 글·소식글, 길이는 결과</td><td>오래 읽힌 글은 대표글 꼴</td></tr>
+<tr><td>목소리</td><td>말 걸기 금지(화자까지 사라짐)</td><td>신상은 금지, 화자의 판단은 권장</td><td>둘은 다른 일</td></tr>
+<tr><td>검토</td><td>쓴 사람이 도구로 자기 점검</td><td>다른 에이전트가 채점표로 검토 → 고치기</td><td>자기 글 빈틈은 자기가 못 봄</td></tr>
+<tr><td>사진</td><td>글당 6.1장, 표 캡처 많음</td><td>3~5장, 표는 본문 표로</td><td>휴대폰에서 캡처 글자가 안 보임</td></tr>
+<tr><td>발행량</td><td>하루 6편꼴, 많은 날 19~24편</td><td>민솜 3 + 서울 2에서 시작</td><td>7번 항목</td></tr>
+</table></div>
+
+<h2 id="s3">3. 규칙 분량</h2>
+<div class="tw"><table>
+<tr><th>무엇</th><th class="num">지금</th><th class="num">새 초안</th><th class="num">줄어든 비율</th></tr>
+<tr><td>전체 규칙(CLAUDE.md + 규칙 파일)</td><td class="num">117,802자 · 25개</td><td class="num">8,519자 · 6개</td><td class="num">93%</td></tr>
+<tr><td>CLAUDE.md</td><td class="num">4,492자</td><td class="num">2,422자</td><td class="num">46%</td></tr>
+<tr><td>"글 써줘" 때 읽는 양</td><td class="num">22,440자</td><td class="num">5,122자</td><td class="num">77%</td></tr>
+<tr><td>"이미지 찾아줘" 때 읽는 양</td><td class="num">19,675자</td><td class="num">3,577자</td><td class="num">82%</td></tr>
+<tr><td>"글감 찾아줘" 때 읽는 양</td><td class="num">11,859자</td><td class="num">3,677자</td><td class="num">69%</td></tr>
+<tr><td>별표(★) 붙은 줄</td><td class="num">156줄</td><td class="num">0줄</td><td class="num"></td></tr>
+</table></div>
+<p class="meta">계산: 1 − 8,519 ÷ 117,802 = 0.928. 글자 수는 공백 포함, rules/archive/는 양쪽 다 뺐습니다. 새 초안에는 이 밖에 기준 글 4편(v4/examples/)과 도구 2개(v4/tools/)가 있습니다. 사이트 주소록(rules/sites.md)과 막힌 사이트 목록은 규칙이 아니라 자료라서 그대로 두고 필요할 때 찾아 씁니다.</p>
+
+<h2 id="s4">4. 공식 원칙을 어디에 적용했나</h2>
+<p>Anthropic 공식 문서의 원칙 17개를 모두 한 곳 이상에 적용했습니다.</p>
+<div class="tw"><table>
+<tr><th>#</th><th>원칙</th><th>적용한 곳</th></tr>
+<tr><td>1</td><td>규칙 대신 판단</td><td>write.md 3-1~3-15, human.md 금지어 목록을 지우고 "좋은 글" 한 문단과 기준 글로 대체. 소제목 수·문단 수·글자 수 강제 삭제</td></tr>
+<tr><td>2</td><td>이유를 붙임, 강조 표시 뺌</td><td>v4의 모든 지시에 이유 한 줄("독자는 이 숫자로 집을 삽니다"). 별표 156줄 → 0</td></tr>
+<tr><td>3</td><td>하지 말 것보다 할 것</td><td>"말 걸기 금지" → "왜 찾아봤는지로 시작하고 판단으로 닫는다". "표 캡처 금지" → "비교 숫자는 본문 표로"</td></tr>
+<tr><td>4</td><td>부딪치는 지시 제거</td><td>'화자 금지'와 '사람 느낌' 충돌, '글자 수 강제'와 '밀도 낮추기' 충돌, 폐기 표시가 붙은 규칙(A/B안·후킹%·피클 글쓰기)을 모두 뺌</td></tr>
+<tr><td>5</td><td>가벼운 CLAUDE.md</td><td>목적 + 저장소만 봐서는 모르는 함정 8가지(단축어 발행 구조, 신상과 목소리의 차이, 11-16 실패 등). 도구 목록·명령 표는 뺌</td></tr>
+<tr><td>6</td><td>단계적 공개</td><td>단계별 5개 파일(글감·조사·글·채점표·발행)을 그 단계에 들어갈 때만 읽음</td></tr>
+<tr><td>7</td><td>예시보다 도구 설계</td><td>관문 도구(gate.py), 검색어 빈자리 도구(keyword_gap.py)를 새로 만듦. 좋은/나쁜 예시 문장 목록은 없앰</td></tr>
+<tr><td>8</td><td>풍부한 참고 자료</td><td>v4/examples/에 1만 회 안팎 읽힌 원글 4편 본문, v4/rubric.md 채점표를 검토 에이전트용으로</td></tr>
+<tr><td>9</td><td>꼭 지킬 것은 코드로</td><td>신상 표현, 사진 출처, 사진 겹침(기존 img_dup.py), 서식(기존 minsom_format.py), 근거 목록을 gate.py가 검사하고 걸리면 멈춤</td></tr>
+<tr><td>10</td><td>낡은 문체 규칙 삭제</td><td>비유 낱말 금지, 조각 문장 규칙, 문장 길이 변동 수치, '단계/영향/변수' 3줄 양식을 지움</td></tr>
+<tr><td>11</td><td>조사는 좁게</td><td>research.md: 확인할 사실 5개를 먼저 적고, 저장소 주소록 → 좁은 검색어 → 필요한 쪽만. 못 찾을 때만 넓힘</td></tr>
+<tr><td>12</td><td>기록은 요점을 빼지 않음</td><td>근거.txt를 사실마다 한 줄씩 빠짐없이. 본문 길이는 목표가 아니라 결과로 두고, 줄일 때는 요점이 아니라 숫자를 줄임</td></tr>
+<tr><td>13</td><td>숫자는 계산 과정을 거쳐</td><td>write.md "계산은 쓰기 전에 따로 풀어 검산", 채점표 3번에서 검토자가 다시 계산</td></tr>
+<tr><td>14</td><td>모르면 모른다고</td><td>CLAUDE.md·research.md: 원문을 못 찾으면 "확인하지 못했습니다"라고 쓰는 것을 명시적으로 허락</td></tr>
+<tr><td>15</td><td>디자인은 명시해야 공을 들임</td><td>publish.md: 썸네일은 "피드의 작은 칸에서도 보이게", 사진은 "여백을 자르고 핵심이 가운데 오게 보기 좋게"</td></tr>
+<tr><td>16</td><td>작은 일로 나눔</td><td>글감 → 조사 → 초안 → 독립 검토 → 고치기 → 사진·서식. 견본 3편도 이 순서로 만듦</td></tr>
+<tr><td>17</td><td>확인 질문 줄이기</td><td>CLAUDE.md: 묻는 것은 글감 선택·발행량·형식 교체뿐, 나머지는 판단하고 한 줄로 알림</td></tr>
+</table></div>
+
+<h2 id="s5">5. 전 과정 다시 짜기</h2>
+<h3>글감: 뮤즈·피클에게 맡기는 것보다 나은 방법</h3>
+<p>지금은 뮤즈와 피클이 그날 뉴스에서 20개를 가져오고 그중에서 고릅니다. 홈판 시절에는 맞는 방식이었지만, 출발점이 뉴스라서 "사람들이 계속 검색하는데 민솜에 새 글이 없는 검색어"는 영영 후보에 오르지 않습니다. 자료로도 추천 시스템 도입 뒤 추천 글감 70여 편 중 1,000회를 넘긴 글이 0편이었습니다(같은 주에 형식도 바뀌어 원인은 섞여 있습니다).</p>
+<p>제안은 <b>검색어 지도</b>입니다. 민솜이 맡을 검색어 26개를 표로 두고(v4/keywords.tsv, 늘려 갑니다), 도구가 검색어마다 마지막 글이 며칠 전인지와 네이버 자동완성 꼬리말을 보여 줍니다. 오늘 돌린 결과입니다.</p>
+<div class="tw"><table>
+<tr><th>검색어</th><th>마지막 글</th><th>자동완성 꼬리말(독자의 질문)</th></tr>
+<tr><td>동탄 트램</td><td>12월 0편</td><td>노선, 역 위치, 공사, 노선도, 정거장</td></tr>
+<tr><td>성남 재개발</td><td>12월 0편</td><td>구역, 시공사 교체, 매물, 현황, 이주</td></tr>
+<tr><td>동탄 고려대병원</td><td>12월 0편</td><td>착공일, 개원, 위치</td></tr>
+<tr><td>용인 반도체 클러스터</td><td>30일 전</td><td>위치, 아파트, 분양</td></tr>
+<tr><td>GTX-A 평택 연장</td><td>15일 전</td><td>평택 언제</td></tr>
+</table></div>
+<p>"동탄 트램 노선도"는 민솜 검색 유입 상위어인데 12월 글 190여 편 중 동탄 트램 글이 없었습니다. 같은 기간 5차 국가철도망 제목 글은 32편이었습니다. 견본 1번과 2번은 이 표의 빈자리에서 골랐습니다.</p>
+<p>뮤즈·피클은 없애지 않고 역할을 바꾸기를 권합니다. 공식 발표·고시를 물어 오는 정찰로 쓰고, 고르는 기준은 검색어 지도로 합니다. 최종 선택은 지금처럼 민국이 합니다.</p>
+
+<h3>조사: 빠르고 논리적으로</h3>
+<ol>
+<li>확인할 사실을 5개 안쪽으로 먼저 적습니다(언제, 어디, 얼마, 지금 단계, 지난 계획과의 차이). 채워지면 멈춥니다.</li>
+<li>저장소 주소록(addressbook.tsv)과 같은 노선의 지난 글 근거부터 봅니다. 웹 검색보다 빠릅니다.</li>
+<li>기사는 문서 이름·고시 번호를 얻는 실마리로만 쓰고 원문을 직접 엽니다.</li>
+<li>직전 계획의 같은 칸을 꺼내 나란히 놓습니다. 벤치마킹한 24편 중 이런 대조표는 0개였고, 민솜의 핵심은 대개 여기서 나옵니다.</li>
+<li>확인한 사실은 글 폴더 근거.txt에 한 줄씩 남깁니다. 검토 에이전트가 이것으로 본문 숫자를 대조합니다.</li>
+</ol>
+
+<h3>글쓰기와 검토</h3>
+<p>초안은 기준 글 1편을 읽고 씁니다. 다 쓰면 쓴 에이전트와 다른 에이전트가 채점표 6항목(질문에 답하는가, 사실, 민솜만의 것, 읽히는가, 사람이 쓴 글인가, 사진·표)으로 채점하고 계산을 다시 풀어 봅니다. 12점 중 10점 이상이고 사실 항목이 만점이어야 통과입니다. 견본 3편의 채점 결과는 8번에 있습니다.</p>
+
+<h3>이미지와 발행</h3>
+<p>사진은 3~5장으로 줄이고 표 캡처는 본문 표로 옮깁니다. 썸네일 통일 틀(오늘 벤치마킹의 A·B·C안)은 민국 결정 사항이라 이번 견본에는 적용하지 않았습니다. 발행 흐름(index.html → main → 아이폰 단축어)은 잘 돌아가고 있어 그대로 둡니다. 이미지 방을 따로 두는 대신 한 편을 한 흐름으로 끝내고, 마지막에 관문 도구가 통과해야 올라갑니다.</p>
+
+<h2 id="s6">6. 검색 상위와 홈판</h2>
+<h3>검색 상위</h3>
+<ul>
+<li><b>검색어 하나에 대표글 하나.</b> 같은 검색어에 글이 여럿이면 내 글끼리 순위를 나눠 가집니다. 5차 국가철도망 글 54편 중 터진 글은 1편이었습니다.</li>
+<li><b>제목은 검색어로 시작하고, 소제목은 자동완성 꼬리말을 따릅니다.</b> "동탄 트램" 뒤에 사람들이 붙이는 말이 노선도·역 위치·공사·개통이면 소제목이 그 순서입니다.</li>
+<li><b>3줄 요약만 읽어도 답이 됩니다.</b> 네이버 AI 브리핑과 검색 미리보기가 가져가는 부분입니다. 기관 이름·문서 이름·날짜를 정확히 씁니다.</li>
+<li><b>대표글은 큰 발표 때 새로 씁니다.</b> 발행된 글은 저장소에서 고칠 수 없으므로, 발표가 나오면 새 대표글을 쓰고 옛 글은 민국이 휴대폰에서 링크 한 줄만 답니다. 대표글로 삼을 검색어는 5개 안쪽이 현실적입니다.</li>
+<li><b>한 분야를 꾸준히.</b> 네이버가 공개한 설명으로는 한 주제를 오래 다룬 블로그와 직접 확인한 정보가 담긴 글을 높게 봅니다. 경기 남부 철도·재건축이라는 지금 분야를 넓히지 않습니다.</li>
+</ul>
+<h3>홈판</h3>
+<p>홈판 추천 방식은 밖에서 볼 수 없어 <span class="est">추정</span>입니다. 자료로 확인되는 것은 홈판 비중이 68%이던 8~10월 글의 생김새뿐입니다: 독자가 묻는 말 그대로인 제목, 헷갈림 하나를 풀어 주는 내용, 화자의 판단, 글당 댓글 3개 이상. 그래서 홈판을 따로 겨냥하기보다 주 2~3편의 '깊은 글'을 그 생김새로 쓰는 것을 권합니다. 댓글 10개 이상인 글 20편은 전부 조회수 순위권이었습니다(평균 7,621회). 댓글은 질문으로 유도한 곳보다 판단으로 닫은 곳에서 더 많이 달렸습니다(오늘 벤치마킹).</p>
+
+<h2 id="s7">7. 발행량 추천</h2>
+<div class="lead"><b>추천: 민솜 하루 3편 + 서울 하루 2편에서 시작, 4주 뒤 숫자를 보고 한 단계씩 올립니다.</b> 하루 10편은 지금 바로는 권하지 않습니다.</div>
+<h3>이유</h3>
+<ul>
+<li>8월 94편(하루 3편)에 검색 유입 월 2.35만, 12월은 그 두 배 넘게 쓰고 월 환산 2.6만입니다. 지금 방식에서 글 1편을 더 쓸 때 늘어나는 검색 유입은 0에 가깝습니다.</li>
+<li>늘려서 효과가 나려면 글마다 맡는 검색어가 달라야 합니다. 검색어 지도는 지금 26개입니다. 하루 10편이면 사흘 만에 한 바퀴를 돌고, 그다음부터는 같은 검색어를 다시 쓰게 됩니다.</li>
+<li>12월에 하루 19~24편을 낸 날이 세 번 있었는데, 일 조회수는 12월 5일 3,132회에서 18일 1,006회로 내려갔습니다. 네이버가 대량 발행을 어떻게 보는지는 <span class="est">추정</span>이지만 좋게 볼 근거는 없습니다.</li>
+<li>Max 요금제의 여유는 편수보다 품질에 쓰는 편이 낫습니다. 새 방식은 글 1편에 조사·초안·독립 검토·고치기를 따로 돌려 지금보다 사용량이 2~3배 들 것으로 봅니다(<span class="est">추정</span>).</li>
+</ul>
+<h3>배합과 길이</h3>
+<div class="tw"><table>
+<tr><th>종류</th><th>민솜 하루</th><th>길이(참고값)</th><th>근거</th></tr>
+<tr><td>대표글</td><td>1편</td><td>2,800~3,500자, 사진 4~5장</td><td>석 달 넘게 읽힌 글의 꼴. 인덕원동탄선 대표글은 2,967자</td></tr>
+<tr><td>깊은 글</td><td>1편(주 2~3편은 특히 공들여)</td><td>3,000~4,300자, 사진 3~5장</td><td>8~10월 인기 글 4편이 2,800~4,300자</td></tr>
+<tr><td>소식글</td><td>발표 있는 날 1편</td><td>1,200~1,600자, 사진 2~3장</td><td>사건 글은 그 주에만 읽힘. 짧게 쓰고 대표글로 연결</td></tr>
+</table></div>
+<p>서울 블로그는 검색 비중 83%로 잘 크고 있어 대표글 1 + 구역 글 1을 유지합니다.</p>
+<h3>늘리는 사다리</h3>
+<div class="tw"><table>
+<tr><th>단계</th><th>하루 편수</th><th>올라가는 조건(직전 4주)</th></tr>
+<tr><td>1단계(지금)</td><td>민솜 3 + 서울 2 = 5</td><td>시작</td></tr>
+<tr><td>2단계</td><td>민솜 4 + 서울 3 = 7</td><td>글 1편당 7일 조회수 중앙값이 300회 이상, 주간 검색 유입이 6,100회보다 늘었을 것</td></tr>
+<tr><td>3단계</td><td>민솜 6 + 서울 4 = 10</td><td>2단계에서 중앙값이 떨어지지 않고, 검색어 지도가 60개 이상으로 늘었을 것</td></tr>
+</table></div>
+<p class="meta">300회는 11월 첫 두 주(추락 전) 새 글 중앙값 521~738회와 지금 88~155회의 중간쯤으로 잡은 판정선이고 예측이 아닙니다. 깊은 글을 많이 쓰고 싶다는 바람은 2단계부터 늘어나는 1편을 깊은 글로 채우는 것으로 반영했습니다.</p>
+
+<h2 id="s8">8. 견본 3편</h2>
+<p>세 편 모두 새 규칙(v4/)만 읽고 썼고, 공식 원문 확인 → 초안 → 다른 에이전트의 채점 → 고치기 → 관문 도구 통과 순서를 거쳤습니다. 발행 대기열에는 넣지 않았습니다.</p>
+<!--SAMPLES-->
+
+<h2 id="s9">9. 예상 효과, 위험, 되돌리는 법</h2>
+<h3>기대하는 것(예측이 아니라 판정 기준)</h3>
+<ul>
+<li>글 1편당 7일 조회수 중앙값: 지금 88~155회 → 4주 안에 300회 이상이면 채택</li>
+<li>주간 검색 유입: 6,100회 밑으로 내려가지 않고 4주째에 늘어 있을 것</li>
+<li>글당 댓글 0.7개 → 2개 이상, 재방문율 9.9% → 12% 이상(오늘 벤치마킹의 시험 계획과 같은 기준)</li>
+</ul>
+<h3>위험</h3>
+<div class="tw"><table>
+<tr><th>위험</th><th>대비</th></tr>
+<tr><td>규칙을 줄였더니 예전에 고친 실수가 돌아옴(사진 겹침, 출처 빠짐, 신상)</td><td>그 세 가지는 관문 도구가 막음. 그 밖에 되풀이되는 실수는 규칙 문장이 아니라 도구 검사로 추가</td></tr>
+<tr><td>11-16처럼 전면 교체 뒤 조회수 하락</td><td>이번에는 남의 형식이 아니라 민솜 8월 글로 돌아가는 방향. 그래도 2주간 절반만 새 방식으로 써서 같은 날 글끼리 비교</td></tr>
+<tr><td>편수를 줄여 전체 조회수가 일시 하락</td><td>지금 글의 편당 조회수가 낮아 손실은 작음(중앙값 88~155회 × 줄어드는 편수). 주간 검색 유입 6,100회를 하한선으로 둠</td></tr>
+<tr><td>화자 문장이 지어낸 경험담으로 흐름</td><td>허용 범위는 "자료를 보기 전의 헷갈림"과 "판단"뿐. 현장 방문·매수 같은 표현은 관문 도구가 막음</td></tr>
+<tr><td>낮은 모델·무료 버전에서 판단 품질이 떨어짐</td><td>채점표 검토 단계가 안전망. 견본 3편을 기준 글에 추가해 따라 쓸 본보기를 늘림</td></tr>
+<tr><td>견본 3편만으로는 조회수 효과를 알 수 없음</td><td>견본은 "글이 어떻게 달라지나"만 보여 줌. 효과는 2주 시험으로만 확인 가능</td></tr>
+</table></div>
+<h3>되돌리는 법</h3>
+<p>지금은 되돌릴 것이 없습니다. 새 초안은 v4/ 폴더에만 있고 CLAUDE.md, rules/, tools/는 한 글자도 고치지 않았습니다. 교체를 정하시면 ① rules/ 전체를 rules/archive/full_20261223/에 복사하고 ② 맨 위 CLAUDE.md를 v4 것으로 바꾸는 한 번의 commit으로 하고, 되돌릴 때는 그 commit 하나를 되돌리면 됩니다. 교체한 날짜와 바꾼 항목은 data/stats/에 한 줄 남깁니다.</p>
+
+<h2 id="s10">10. 민국이 정할 것</h2>
+<ol>
+<li><b>교체 방식.</b> ① 2주 시험(절반은 새 방식, 절반은 지금 방식, 같은 날 비교) 뒤 결정 — 추천 ② 바로 전면 교체 ③ 보류</li>
+<li><b>발행량.</b> 민솜 3 + 서울 2로 시작하는 사다리를 받을지, 하루 10편을 바로 갈지</li>
+<li><b>글감 방식.</b> 검색어 지도를 기준으로 삼고 뮤즈·피클은 발표 정찰로 돌릴지</li>
+<li><b>화자 문장.</b> "왜 찾아봤는지"와 "내 판단"을 Claude가 초안으로 쓰고 민국이 고칠지, 민국이 글마다 두세 문장을 말로 줄지</li>
+<li><b>대표글 검색어 5개.</b> 추천 순위: 경기남부광역철도, 인덕원동탄선, 동탄 트램, 남사터널, 분당선 연장(검색 유입 상위어와 적중률 기준)</li>
+<li><b>썸네일 통일 틀.</b> 오늘 벤치마킹의 A·B·C안 중 하나를 시험에 넣을지(견본에는 넣지 않았습니다)</li>
+</ol>
+<p class="meta">새 규칙 초안: 저장소 v4/ (CLAUDE.md, guide/ 4개, rubric.md, examples/ 4편, tools/gate.py·keyword_gap.py, keywords.tsv)</p>
+</main></body></html>
