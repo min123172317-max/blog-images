@@ -98,3 +98,4 @@
 - jincheon.go.kr (진천군): 2026-12-21 curl 연결 재설정(Connection reset) 3회 — 수도권내륙선 사업 페이지 열리지 않음, 화성시 월간 추진현황으로 대체
 - 2026-12-23 하남 미사동 글: eum.go.kr curl 끊김(web-fetch는 열리나 한글 깨짐) → 하남시청 고시공고(sosik/selectGosiList.do?key=10055, searchCnd=SJ) 첨부로 대체, eminwon.hanam.gyeonggi.kr FileDown.jsp 열림(1~2회). law.go.kr(law_fetch.py)·korea.kr은 이날 재시도 5회 이상 모두 끊김.
 - korea.kr (정책브리핑): 2026-12-23 curl·klist.py 전부 연결 끊김(재시도 5회 포함). web-fetch 에이전트로는 목록(pressReleaseList)·보도자료·download.do PDF가 열리고 파일도 저장됨
+| gwanbo.go.kr (전자관보) | curl 연결 끊김(Connection reset), web-fetch는 '전자관보 홈페이지' 한 줄만 열림 | 2026-12-24 | 국토교통부 고시 제2026-786호(의왕군포안산 지구지정 변경 1차) 원문. 같은 날 molit 고시 게시판은 web-fetch도 리다이렉트 반복, eum 상세는 web-fetch로 열리나 한글이 깨지고 첨부 PDF는 못 받음 |
