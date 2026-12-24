@@ -82,7 +82,7 @@
 | 13 | 이미지 완료 2026-12-24 → index.html main | drafts/261220-ye13-gwangbicom · 261220-ye13-gwangbicom/ |
 | 14 | 완료 2026-12-24 → index.html main | drafts/261220-ye14-road84 · 261220-ye14-road84/ |
 | 15 | 완료(이미지 방) 2026-12-24 → index.html main | drafts/261220-ye15-korea-hospital · 261220-ye15-korea-hospital/ |
-| 16 | 최종 2026-12-24 → 이미지 방 | drafts/261220-ye16-platform-city |
+| 16 | 완료(이미지 방) 2026-12-24 → index.html main | drafts/261220-ye16-platform-city · 261220-ye16-platform-city/ |
 | 17 | 완료(이미지) 2026-12-24 → index.html main | drafts/261220-ye17-yeongtong2 · 261220-ye17-yeongtong2/ |
 | 18 | 완료(이미지 방) 2026-12-24 → index.html main | drafts/261220-ye18-dongtan1-2 · 261220-ye18-dongtan1-2/ |
 | 19 | 완료(이미지) 2026-12-24 → index.html main | drafts/261220-ye19-bundang2 · 261220-ye19-bundang2/ |
