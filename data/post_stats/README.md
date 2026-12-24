@@ -1,6 +1,6 @@
 # 글별 통계 (rules/stats.md 9-9)
 
-이번 주에 볼 글은 todo.md에 있습니다. 한 번 모을 때마다 새 파일 `YYYY-MM-DD-누구.tsv`(누구 = minguk, muse)를 만들고, 남의 파일은 고치지 않습니다. 칸은 탭으로 나눕니다.
+오늘 볼 글은 todo.md에 있습니다. 한 번 모을 때마다 새 파일 `YYYY-MM-DD-누구.tsv`(누구 = minguk, muse)를 만들고, 남의 파일은 고치지 않습니다. 칸은 탭으로 나눕니다.
 
 checked	blog	logNo	title	views	search_pct	keywords	source
 

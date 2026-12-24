@@ -5,7 +5,7 @@
 실행(저장소 맨 위에서)
   python3 -I tools/post_feedback.py exposure          # 발행 7일·30일 된 글이 검색에 나오는지 재서 data/exposure.tsv에 추가(약 1분, 남으면 다시 실행)
   python3 -I tools/post_feedback.py exposure --find "브레인시티"   # 제목에 이 말이 든 글만 지금 바로
-  python3 -I tools/post_feedback.py pick              # 통계 화면을 열어 볼 글 5편 고르기
+  python3 -I tools/post_feedback.py pick              # 통계 화면을 열어 볼 글 10편까지 고르기
   python3 -I tools/post_feedback.py report            # 노출 + 조회수로 글마다 원인 진단
 
 글별 통계는 data/post_stats/날짜-누구.tsv(칸: STAT_FIELDS)에 둔다. 모르는 칸은 비운다.
@@ -234,11 +234,11 @@ def seen_well(rs):
 
 def cmd_pick(a):
     ex, st = latest_exposure(), stats()
-    cand = {n: rs for n, rs in ex.items() if n not in st and (today() - dt.date.fromisoformat(rs[0]["date"])).days <= 21}
+    cand = {n: rs for n, rs in ex.items() if n not in st and 7 <= (today() - dt.date.fromisoformat(rs[0]["date"])).days <= 21}
     well = [n for n in cand if seen_well(cand[n])]
     lost = [n for n in cand if n not in well and any(r["suggest"] == "O" for r in cand[n])]
     key = lambda n: cand[n][0]["date"]
-    chosen = sorted(well, key=key, reverse=True)[:3] + sorted(lost, key=key, reverse=True)[:2]
+    chosen = sorted(well, key=key)[:6] + sorted(lost, key=key)[:4]     # 오래된 글부터(21일이 지나면 못 봄)
     if not chosen:
         sys.exit("볼 글이 없습니다(exposure를 먼저 실행하거나 이미 다 채움)")
     lines = []
@@ -250,7 +250,7 @@ def cmd_pick(a):
     text = "\n".join(lines)
     print(text)
     with open(os.path.join(ROOT, "data", "post_stats", "todo.md"), "w", encoding="utf-8") as f:
-        f.write("# 이번 주에 통계를 볼 글 (%s, tools/post_feedback.py pick이 씀)\n\n%s\n" % (today(), text))
+        f.write("# 오늘 통계를 볼 글 (%s, tools/post_feedback.py pick이 씀)\n\n%s\n" % (today(), text))
 
 
 def diagnose(rs, views, mid):
