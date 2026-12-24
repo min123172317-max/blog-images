@@ -77,16 +77,16 @@
 | 8 | 완료(바로 올려줘) 2026-12-21 → index.html main | drafts/261220-ye08-wolpan · 261220-ye08-wolpan/ |
 | 9 | 완료(바로 올려줘) 2026-12-21 → index.html main | drafts/261220-ye09-semi140k · 261220-ye09-semi140k/ |
 | 10 | 완료(바로 올려줘) 2026-12-21 → index.html main | drafts/261220-ye10-semi-winner · 261220-ye10-semi-winner/ |
-| 11 | 초고 2026-12-24 → 최종 대기 | drafts/261220-ye11-hidden-roads |
-| 12 | 초고 2026-12-24 → 최종 대기 | drafts/261220-ye12-giheung-fab |
-| 13 | 초고 2026-12-24 → 최종 대기 | drafts/261220-ye13-gwangbicom |
-| 14 | 초고 2026-12-24 → 최종 대기 | drafts/261220-ye14-road84 |
-| 15 | 초고 2026-12-24 → 최종 대기 | drafts/261220-ye15-korea-hospital |
-| 16 | 초고 2026-12-24 → 최종 대기 | drafts/261220-ye16-platform-city |
-| 17 | 초고 2026-12-24 → 최종 대기 | drafts/261220-ye17-yeongtong2 |
-| 18 | 초고 2026-12-24 → 최종 대기 | drafts/261220-ye18-dongtan1-2 |
-| 19 | 초고 2026-12-24 → 최종 대기 | drafts/261220-ye19-bundang2 |
-| 20 | 초고 2026-12-24 → 최종 대기 | drafts/261220-ye20-awards |
+| 11 | 최종 2026-12-24 → 이미지 방 | drafts/261220-ye11-hidden-roads |
+| 12 | 최종 2026-12-24 → 이미지 방 | drafts/261220-ye12-giheung-fab |
+| 13 | 최종 2026-12-24 → 이미지 방 | drafts/261220-ye13-gwangbicom |
+| 14 | 최종 2026-12-24 → 이미지 방 | drafts/261220-ye14-road84 |
+| 15 | 최종 2026-12-24 → 이미지 방 | drafts/261220-ye15-korea-hospital |
+| 16 | 최종 2026-12-24 → 이미지 방 | drafts/261220-ye16-platform-city |
+| 17 | 최종 2026-12-24 → 이미지 방 | drafts/261220-ye17-yeongtong2 |
+| 18 | 최종 2026-12-24 → 이미지 방 | drafts/261220-ye18-dongtan1-2 |
+| 19 | 최종 2026-12-24 → 이미지 방 | drafts/261220-ye19-bundang2 |
+| 20 | 최종 2026-12-24 → 이미지 방 | drafts/261220-ye20-awards |
 
 ## Y-5. 1년 순환 (매년)
 | 시기 | 글 | 역할 |
