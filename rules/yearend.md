@@ -77,7 +77,7 @@
 | 8 | 완료(바로 올려줘) 2026-12-21 → index.html main | drafts/261220-ye08-wolpan · 261220-ye08-wolpan/ |
 | 9 | 완료(바로 올려줘) 2026-12-21 → index.html main | drafts/261220-ye09-semi140k · 261220-ye09-semi140k/ |
 | 10 | 완료(바로 올려줘) 2026-12-21 → index.html main | drafts/261220-ye10-semi-winner · 261220-ye10-semi-winner/ |
-| 11 | 최종 2026-12-24 → 이미지 방 | drafts/261220-ye11-hidden-roads |
+| 11 | 완료(이미지 방) 2026-12-24 → index.html main | drafts/261220-ye11-hidden-roads · 261220-ye11-hidden-roads/ |
 | 12 | 최종 2026-12-24 → 이미지 방 | drafts/261220-ye12-giheung-fab |
 | 13 | 최종 2026-12-24 → 이미지 방 | drafts/261220-ye13-gwangbicom |
 | 14 | 최종 2026-12-24 → 이미지 방 | drafts/261220-ye14-road84 |
