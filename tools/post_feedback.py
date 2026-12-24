@@ -7,6 +7,7 @@
   python3 -I tools/post_feedback.py exposure --find "브레인시티"   # 제목에 이 말이 든 글만 지금 바로
   python3 -I tools/post_feedback.py pick              # 통계 화면을 열어 볼 글 10편까지 고르기
   python3 -I tools/post_feedback.py report            # 노출 + 조회수로 글마다 원인 진단
+  python3 -I tools/post_feedback.py report --day 2026-12-26   # 그날 노출이나 통계가 새로 들어온 글만(중앙값은 전체 기준)
 
 글별 통계는 data/post_stats/날짜-누구.tsv(칸: STAT_FIELDS)에 둔다. 모르는 칸은 비운다.
 순위 = 휴대폰 통합검색에 나온 블로그 글 가운데 몇 번째인지(광고·뉴스·웹문서 제외, 첫 쪽만). 0 = 첫 쪽에 없음.
@@ -278,10 +279,15 @@ def cmd_report(a):
             continue
         vs = [int(st[n]["views"]) for n in mine if st.get(n, {}).get("views")]
         mid = statistics.median(vs) if len(vs) >= 5 else None
+        if a.day:
+            mine = {n: rs for n, rs in mine.items() if a.day in (rs[0]["checked"], st.get(n, {}).get("checked"))}
+            if not mine:
+                print("== %s: %s에 새로 들어온 글 없음\n" % (name, a.day))
+                continue
         well = sum(seen_well(rs) for rs in mine.values())
         brief = sum(any(r["briefing"] == "인용" for r in rs) for rs in mine.values())
         nokw = sum(not any(r["suggest"] == "O" for r in rs) for rs in mine.values())
-        print("== %s: %d편 | 3위 안 또는 브리핑 인용 %d편(%d%%) | 브리핑 인용 %d편 | 찾는 말이 없는 제목 %d편 | 조회수 아는 글 %d편%s" % (
+        print("== %s: %d편 | 3위 안 또는 브리핑 인용 %d편(%d%%) | 브리핑 인용 %d편 | 찾는 말이 없는 제목 %d편 | 조회수 아는 글(전체) %d편%s" % (
             name, len(mine), well, 100 * well / len(mine), brief, nokw, len(vs),
             ", 중앙값 %d" % mid if mid else " (5편부터 조회수로 판정)"))
         groups = {}
@@ -305,6 +311,7 @@ def main():
     e.add_argument("--seconds", type=int, default=50, help="이 시간이 지나면 멈추고 다음 실행에서 이어 감")
     sub.add_parser("pick")
     r = sub.add_parser("report")
+    r.add_argument("--day", help="YYYY-MM-DD: 그날 새로 들어온 글만")
     r.add_argument("--since", default="2026-12-01")
     r.add_argument("--top", type=int, default=6)
     a = ap.parse_args()
