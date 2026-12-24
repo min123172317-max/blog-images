@@ -6,6 +6,7 @@
 - blog_stats.py·views_compare.py(통계) · popular_posts.py → data/popular_posts.tsv(인기 글 목록, 통계 반영 때 갱신)
 - post_feedback.py(발행한 글의 검색 노출 재기·통계 볼 글 고르기·원인 진단, rules/stats.md 9-9)
 - gate.py(올리기 전 관문. 원고만 볼 때 --text) · minsom_format.py(서식. 옛 문체 점검은 --old-check) · overlap_check.py(민솜판 원본 겹침 검사)
+- map_thumb.js(실제 지도 썸네일, "지도 썸네일" 요청 때)
 - img_dup.py(사진 중복 검사, gate.py가 부름) · img_sheet.py(사진 확인판, 요청 때만) · cap.py(캡처 마무리) · hwp_images.py(한글 그림 꺼내기) · klist.py(korea.kr 날짜별 목록)
 - naver_paste.js(단축어 발행, 여러 편 한꺼번에 예약 handoff_queue.md 7-26, 관련 글이 없으면 '함께 읽으면'에 조회수 높은 글 링크) · scriptable_publish.js(Scriptable '민솜 발행', 대기열 무인 예약) · publish_time.py(서울 발행 시각, handoff_queue.md 7-24)
 - law_cap.js(법령 조문 캡처, 요청 때만) · law_fetch.py(법령 조문 텍스트) · cleanup_table.js(정보몽땅 추진현황 표 캡처)
