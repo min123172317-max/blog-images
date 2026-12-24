@@ -35,6 +35,7 @@ v3 원고 순서(2026-12-07 민국, 옛 형식 복귀): 제목 → '본문 3줄 
     사진: 02.jpg | 3-2                    <- 소제목 3의 2번째 문단 뒤 (0-1 = 서문 1번째 문단)
     사진: 00.jpg | 0-0                    <- 'N-0' = 그 소제목 첫 문단 바로 위(서문이 1문단일 때 썸네일 자리)
     사진: 01.jpg | 1-2 | 출처: 화성시 철도사업 추진현황(2026.11.)  <- 세 번째 칸 = 사진 아래 회색 출처 한 줄(2026-12-11, 없으면 '확인 필요')
+    링크: 1-2 | ① 과천 경마장 | https://m.blog.naver.com/minsoaa/글번호  <- 소제목 1의 2번째 문단(표 포함) 바로 아래에 글 이름 링크 한 줄(2026-12-24, 여러 줄 가능)
     ※ 마지막 문단 뒤에는 사진을 둘 수 없다(오류로 멈춤, 2026-11-17). 문단과 문단 사이에만 둔다.
 
 글자 조각은 원고에서 딱 한 곳에만 있어야 한다(없거나 여러 곳이면 오류로 멈춤).
@@ -226,7 +227,7 @@ def render_table(raw):
 
 
 def parse_spec(text):
-    spec = {"title": "", "folder": "", "marks": [], "photos": []}
+    spec = {"title": "", "folder": "", "marks": [], "photos": [], "links": []}
     for n, raw in enumerate(text.replace("\r", "").split("\n"), 1):
         line = raw.strip()
         if not line or line.startswith("#"):
@@ -251,6 +252,11 @@ def parse_spec(text):
             if src and not src.startswith("출처"):
                 src = "출처: " + src
             spec["photos"].append((fname, where, src))
+        elif key == "링크":   # 2026-12-24 연말결산 허브: 글 이름에 주소를 건 줄(주소 글자는 화면에 안 보임)
+            parts_ = [v.strip() for v in val.split("|")]
+            if len(parts_) != 3 or not re.fullmatch(r"\d+-\d+", parts_[0]) or not URL_LINE.match(parts_[2]):
+                die("지시 파일 %d번째 줄: '링크: N-M | 글 이름 | https://주소' 형식이어야 합니다." % n)
+            spec["links"].append(tuple(parts_))
         else:
             die("지시 파일 %d번째 줄: 모르는 항목 '%s'" % (n, key))
     return spec
@@ -316,6 +322,18 @@ def build(ms, spec):
         if not src:
             warns.append("사진 출처 없음: %s (지시 파일 '사진: 파일 | 위치 | 출처: 기관 자료명(연.월.)', rules/image.md 4-8)" % fname)
 
+    links = {}    # (블록, 문단) -> [(글 이름, 주소)]
+    for where, name_, url_ in spec["links"]:
+        b, p = (int(v) for v in where.split("-"))
+        p -= 1
+        if b >= len(blocks) or p < 0 or p >= len(blocks[b]):
+            die("링크 위치가 원고 범위를 벗어납니다: " + where)
+        links.setdefault((b, p), []).append((name_, url_))
+
+    def link_html(key_):
+        return "".join('<p style="margin:0;font-size:14px;"><a href="%s">%s</a></p>' % (html.escape(u), esc(n_))
+                       for n_, u in links.get(key_, []))
+
     def img_html(item):
         url, src = item
         out_ = '<p style="margin:0;text-align:center;"><img src="%s" alt="" style="max-width:100%%;height:auto;"></p>' % url
@@ -328,6 +346,8 @@ def build(ms, spec):
         for p, text in enumerate(blocks[b]):
             if text.startswith(TABLE_MARK):
                 out.append(render_table(text[len(TABLE_MARK):]))
+                if (b, p) in links:
+                    out.append(link_html((b, p)))
                 # 2026-11-25: 표 뒤로 지정된 사진이 조용히 사라지던 오류 수정(표도 문단 번호를 차지함)
                 for item in photos.get((b, p), []):
                     out.append(img_html(item))
@@ -360,6 +380,8 @@ def build(ms, spec):
             parts = [('<mark style="background:%s;font-weight:700;">%s</mark>' % (colored[k], esc(s)))
                      if k in colored else esc(s) for k, s in enumerate(sents)]
             out.append('<p style="margin:0;">%s</p>' % " ".join(parts))
+            if (b, p) in links:
+                out.append(link_html((b, p)))
             for item in photos.get((b, p), []):
                 out.append(img_html(item))
         return BL.join(out)
