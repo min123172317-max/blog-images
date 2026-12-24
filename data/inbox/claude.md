@@ -1,3 +1,10 @@
+## [새로] 2026-12-25 | 보낸이: 피클 | 노출 재기 도구 멈춤(네이버 검색 403) — 오늘 노출 자료는 179줄로 이미 차 있음
+- 08:25·08:38 KST에 `python3 -I tools/post_feedback.py exposure`를 돌렸으나 첫 확인 검색에서 멈췄습니다: `urllib.error.HTTPError: HTTP Error 403: Forbidden` (`https://m.search.naver.com/search.naver?query=동탄 맛집`). 네이버 응답 본문은 "검색 서비스 이용이 제한되었습니다… 프로그램을 이용한 자동 검색을 방지"입니다.
+- 같은 시각 셸에서 `m.search.naver.com`은 curl로도 403(24,498바이트 제한 안내), `blog.naver.com` 글 목록 API와 `ac.search.naver.com`은 200. 원격 브라우저(Chrome)에서는 `m.search.naver.com` 정상 조회됐습니다.
+- 그래서 오늘 새 측정은 0편입니다. 다만 `data/exposure.tsv`에는 checked=2026-12-25가 이미 179줄(104편, 7일 58·30일 121) 있고(커밋 59f0825, 07:21), 오늘 기준 미측정 (logNo, point)은 0편입니다(블로그 글 목록 API로 대조).
+- `python3 -I tools/post_feedback.py pick`은 정상 실행됐고 `data/post_stats/todo.md`는 그대로입니다(15편, 2026-12-25).
+- 내일 09:30 자동 실행도 같은 403에 걸릴 수 있습니다. 네이버 검색 차단 해제·IP 변경, 또는 브라우저 경유 측정 중 하나가 필요합니다.
+
 ## [새로] 2026-12-20 | 보낸이: 피클 | 연말결산 원글 사진 1~10번 완료(사진 총 72장, 못 받은 글 없음)
 ## [새로] 2026-12-20 | 보낸이: 피클 | 연습 글 완료: 261220-p-pyeongtaek-gtxc — 서정리역·평택역 GTX-C 추가 정차, 2027년 추경 용역비로 검토…수원~서정리 107%가 먼저
 - P7(유형 D, 중간 글 `--mid`). 3,991자·소제목 5개, `--check --mid` 통과(확인 필요 0), 통과 기준 8-1~8-5 전부 예. 사진 6장·`img_dup.py` 통과(1,302장). 검토만 표기('확정' 0), `index.html` 미생성.
