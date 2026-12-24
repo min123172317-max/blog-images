@@ -100,3 +100,4 @@
 - korea.kr (정책브리핑): 2026-12-23 curl·klist.py 전부 연결 끊김(재시도 5회 포함). web-fetch 에이전트로는 목록(pressReleaseList)·보도자료·download.do PDF가 열리고 파일도 저장됨
 - 2026-12-24 대왕판교IC 글: korea.kr download.do는 curl 재시도 5회 모두 끊김, web-fetch 도구로는 PDF가 받아짐(10MB 넘는 파일은 실패). eum.go.kr curl 끊김(web-fetch는 열리나 한글 깨짐). gbis.go.kr 노선 조회는 '일시적 에러'.
 | gwanbo.go.kr (전자관보) | curl 연결 끊김(Connection reset), web-fetch는 '전자관보 홈페이지' 한 줄만 열림 | 2026-12-24 | 국토교통부 고시 제2026-786호(의왕군포안산 지구지정 변경 1차) 원문. 같은 날 molit 고시 게시판은 web-fetch도 리다이렉트 반복, eum 상세는 web-fetch로 열리나 한글이 깨지고 첨부 PDF는 못 받음 |
+- 2026-12-24 월세 비중 글: bok.or.kr fileSrc PDF는 게시글 페이지에서 쿠키를 받고 Referer를 붙이면 열림(없으면 0바이트). law.go.kr·reb.or.kr(R-ONE)·korea.kr·stat.molit.go.kr은 연결 끊김. rt.molit.go.kr 자료제공 CSV는 열림(재시도 2~3회, 건수 대조 필요).
