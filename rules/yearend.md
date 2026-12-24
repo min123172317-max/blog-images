@@ -84,7 +84,7 @@
 | 15 | 최종 2026-12-24 → 이미지 방 | drafts/261220-ye15-korea-hospital |
 | 16 | 최종 2026-12-24 → 이미지 방 | drafts/261220-ye16-platform-city |
 | 17 | 최종 2026-12-24 → 이미지 방 | drafts/261220-ye17-yeongtong2 |
-| 18 | 최종 2026-12-24 → 이미지 방 | drafts/261220-ye18-dongtan1-2 |
+| 18 | 완료(이미지 방) 2026-12-24 → index.html main | drafts/261220-ye18-dongtan1-2 · 261220-ye18-dongtan1-2/ |
 | 19 | 최종 2026-12-24 → 이미지 방 | drafts/261220-ye19-bundang2 |
 | 20 | 최종 2026-12-24 → 이미지 방 | drafts/261220-ye20-awards |
 
