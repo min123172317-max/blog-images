@@ -10,6 +10,7 @@
 - img_dup.py(사진 중복 검사, gate.py가 부름) · img_sheet.py(사진 확인판, 요청 때만) · cap.py(캡처 마무리) · hwp_images.py(한글 그림 꺼내기) · klist.py(korea.kr 날짜별 목록)
 - naver_paste.js(단축어 발행, 여러 편 한꺼번에 예약 handoff_queue.md 7-26, 관련 글이 없으면 '함께 읽으면'에 조회수 높은 글 링크) · scriptable_publish.js(Scriptable '민솜 발행', 대기열 무인 예약) · publish_time.py(서울 발행 시각, handoff_queue.md 7-24)
 - doc_text.py(한글 HWP·HWPX·PDF 공문서를 글자와 표로 읽기, `--tables 3-5`는 PDF 표만. 오픈소스 kordoc·pdfplumber) · secrets.sh(비밀번호·키 검사, 도구나 설정을 고친 날 git add 뒤에. 오픈소스 gitleaks)
+- ai_tell.py(AI 티로 읽히는 버릇을 세어 견본 3편과 비교, 참고용. 오픈소스 im-not-ai의 신호)
 - 루트 stats.html(휴대폰 통계 그래프, https://min123172317-max.github.io/blog-images/stats.html. data/의 통계 파일을 열 때마다 읽으므로 tsv만 갱신하면 됨. 그림은 lib/의 Chart.js)
 - law_cap.js(법령 조문 캡처, 요청 때만) · law_fetch.py(법령 조문 텍스트) · cleanup_table.js(정보몽땅 추진현황 표 캡처)
 - hub_posts.py(허브글 재료, data/hub_routes.tsv) · feed_track.py(홈판 체류 추적, data/pickle_topics/feed_log.tsv)

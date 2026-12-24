@@ -6,3 +6,4 @@
 2. [도구] stats.html 추가(Chart.js 4.6.4). 검색 유입 = 월간 총 조회수 × 검색 비율. 11월은 monthly_summary.tsv에 검색 비율이 비어 있어 빠짐 → 다음 캡처 때 채우면 저절로 나옴
 3. [도구] tools/secrets.sh 추가(gitleaks 8.30.1). 처음 걸린 13건은 공개 첨부 주소·정부 페이지 값이라 .gitleaks.toml에서 제외
 4. [남음] 실거래가 API는 인증키가 있어야 시험할 수 있음
+5. [도구] tools/ai_tell.py 추가(im-not-ai). 견본 3편은 0가지, 최근 원고 4편은 0~1가지. 자동으로 고치지 않음
