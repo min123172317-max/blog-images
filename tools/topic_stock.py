@@ -49,6 +49,12 @@ def names(text):
     return {w.replace("GTX-", "GTX") for w in NAME.findall(text)} - COMMON
 
 
+def same(a, b):
+    """'오산 용인 고속도로'처럼 띄어 써서 앞이 잘린 이름도 같은 것으로 본다(5자 이상이고 뒤가 같을 때)"""
+    x, y = sorted((a, b), key=len)
+    return x == y or (len(x) >= 5 and y.endswith(x))
+
+
 def read_tsv(path):
     if not os.path.exists(path):
         return []
@@ -261,7 +267,7 @@ def cmd_list(a):
     groups = []
     for c in live:
         c["이름"] = names(c.get("주제키", "") + " " + c["제목안"])
-        hit = [g for g in groups if g["이름"] & c["이름"]]
+        hit = [g for g in groups if any(same(x, y) for x in g["이름"] for y in c["이름"])]
         g = {"이름": set(c["이름"]), "글감": [c]}
         for h in hit:
             g["이름"] |= h["이름"]; g["글감"] = h["글감"] + g["글감"]
@@ -269,8 +275,8 @@ def cmd_list(a):
         groups.append(g)
     for g in groups:
         g["출처"] = sorted({s for c in g["글감"] for s in SOURCES if s in c.get("출처", "")})
-        g["관심"] = max([heat.get(w, 0) for w in g["이름"]] or [0])
-        g["요즘"] = sorted({"%s %s" % (w, recent[w]) for w in g["이름"] if w in recent})
+        g["관심"] = max([v for w, v in heat.items() if any(same(w, x) for x in g["이름"])] or [0])
+        g["요즘"] = sorted({"%s %s" % (w, recent[r]) for w in g["이름"] for r in recent if same(w, r)})
     groups.sort(key=lambda g: (bool(g["요즘"]), -len(g["출처"]), -g["관심"]))
     print("# %s 창고: 글감 %d개, 주제 %d묶음 (요즘 %d일 안에 쓴 이름이 있는 묶음은 뒤로)" % (blog, len(live), len(groups), RECENT_DAYS))
     for g in groups:
