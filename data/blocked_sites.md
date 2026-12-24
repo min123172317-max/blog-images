@@ -102,3 +102,4 @@
 | gwanbo.go.kr (전자관보) | curl 연결 끊김(Connection reset), web-fetch는 '전자관보 홈페이지' 한 줄만 열림 | 2026-12-24 | 국토교통부 고시 제2026-786호(의왕군포안산 지구지정 변경 1차) 원문. 같은 날 molit 고시 게시판은 web-fetch도 리다이렉트 반복, eum 상세는 web-fetch로 열리나 한글이 깨지고 첨부 PDF는 못 받음 |
 - 2026-12-24 월세 비중 글: bok.or.kr fileSrc PDF는 게시글 페이지에서 쿠키를 받고 Referer를 붙이면 열림(없으면 0바이트). law.go.kr·reb.or.kr(R-ONE)·korea.kr·stat.molit.go.kr은 연결 끊김. rt.molit.go.kr 자료제공 CSV는 열림(재시도 2~3회, 건수 대조 필요).
 - 2026-12-24 다시 열림: eum.go.kr 고시 상세는 `curl --retry 4 --retry-all-errors`로 1~2회째 열리고(EUC-KR), 첨부 PDF는 페이지의 download()와 같은 POST(/web/FileDownload.do, file 경로 EUC-KR·gosi=Y·seq)로 받아짐. dongtan.lh.or.kr도 열림(첨부는 쿠키+Referer). law.go.kr은 tools/law_fetch.py로 열림. molit.go.kr은 여전히 끊김.
+- 2026-12-25 안양시 고시공고 열림: 목록 selectEminwonList.do?notAncmtSeCode=01,04&key=4101&pageIndex=N(검색어는 안 먹힘, 쪽을 넘겨 찾음) → 상세 selectEminwonView.do → 첨부 eminwon.anyang.go.kr FileDown.jsp(Referer 필요, 한글 이름 URL 인코딩) hwpx 받아짐. 정정고시는 원고시보다 몇 쪽 앞 목록에 따로 올라옴.
