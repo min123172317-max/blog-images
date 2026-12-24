@@ -44,7 +44,7 @@ def now():
 
 def names(text):
     # '오산~용인 고속도로', '오산·용인고속도로', '오산용인고속도로'를 같은 이름으로 본다
-    text = re.sub(r"(?<=[가-힣])[~∼·-](?=[가-힣])", "", text.replace("_", " "))
+    text = re.sub(r"(?<=[가-힣])[~∼-](?=[가-힣])", "", text.replace("_", " "))
     text = re.sub(r"(?<=[가-힣]) (?=고속도로|고속화도로|환승센터|버스터미널|호수공원|내륙선)", "", text)
     return {w.replace("GTX-", "GTX") for w in NAME.findall(text)} - COMMON
 
