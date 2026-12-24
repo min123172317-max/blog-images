@@ -1,0 +1,315 @@
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""발행한 글의 성적을 글마다 쌓는다: 검색 노출(자동) + 글별 통계(민국 캡처·뮤즈) → 원인 진단 (rules/stats.md 9-9)
+
+실행(저장소 맨 위에서)
+  python3 -I tools/post_feedback.py exposure          # 발행 7일·30일 된 글이 검색에 나오는지 재서 data/exposure.tsv에 추가(약 1분, 남으면 다시 실행)
+  python3 -I tools/post_feedback.py exposure --find "브레인시티"   # 제목에 이 말이 든 글만 지금 바로
+  python3 -I tools/post_feedback.py pick              # 통계 화면을 열어 볼 글 5편 고르기
+  python3 -I tools/post_feedback.py report            # 노출 + 조회수로 글마다 원인 진단
+
+글별 통계는 data/post_stats/날짜-누구.tsv(칸: STAT_FIELDS)에 둔다. 모르는 칸은 비운다.
+순위 = 휴대폰 통합검색에 나온 블로그 글 가운데 몇 번째인지(광고·뉴스·웹문서 제외, 첫 쪽만). 0 = 첫 쪽에 없음.
+"""
+import argparse
+import csv
+import datetime as dt
+import glob
+import html
+import json
+import os
+import re
+import statistics
+import sys
+import time
+import urllib.parse
+import urllib.request
+from concurrent.futures import ThreadPoolExecutor
+
+ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
+BLOGS = {"minsoaa": "민솜", "minsadong17": "서울"}
+KST = dt.timezone(dt.timedelta(hours=9))
+UA = ("Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 "
+      "(KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1")
+EXPO = os.path.join(ROOT, "data", "exposure.tsv")
+EXPO_FIELDS = ["checked", "blog", "logNo", "date", "point", "keyword", "suggest", "briefing", "rank", "total", "above", "title"]
+STAT_FIELDS = ["checked", "blog", "logNo", "title", "views", "search_pct", "keywords", "source"]
+POINTS = {7: range(7, 14), 30: range(30, 38)}   # 며칠째 잴지: 이 기간 안에 한 번
+norm = lambda s: re.sub(r"[^0-9A-Za-z가-힣]", "", s or "")
+
+
+def get(url, referer=None):
+    err = None
+    for i in range(2):
+        try:
+            h = {"User-Agent": UA}
+            if referer:
+                h["Referer"] = referer
+            with urllib.request.urlopen(urllib.request.Request(url, headers=h), timeout=15) as r:
+                return r.read().decode("utf-8", "ignore")
+        except Exception as e:
+            err = e
+            time.sleep(1.5)
+    raise err
+
+
+def read(path):
+    if not os.path.exists(path):
+        return []
+    with open(path, encoding="utf-8", newline="") as f:
+        return list(csv.DictReader(f, delimiter="\t"))
+
+
+def today():
+    return dt.datetime.now(KST).date()
+
+
+def list_posts(blog, days):
+    """공개 글 목록. [{blog, logNo, date, title, comments}]"""
+    out, seen = [], set()
+    for page in range(1, 40):
+        d = json.loads(get("https://blog.naver.com/PostTitleListAsync.naver?blogId=%s&viewdate=&currentPage=%d"
+                           "&categoryNo=0&parentCategoryNo=0&countPerPage=30" % (blog, page),
+                           "https://blog.naver.com/" + blog).replace("\\'", "'"), strict=False)
+        fresh = [x for x in d.get("postList", []) if x["logNo"] not in seen]
+        if not fresh:
+            break
+        old = False
+        for x in fresh:
+            seen.add(x["logNo"])
+            m = re.match(r"(\d{4})\.\s*(\d{1,2})\.\s*(\d{1,2})", x.get("addDate", "").strip())
+            day = dt.date(*map(int, m.groups())) if m else today()
+            if (today() - day).days > days:
+                old = True
+                continue
+            out.append({"blog": blog, "logNo": x["logNo"], "date": day.isoformat(),
+                        "title": html.unescape(urllib.parse.unquote_plus(x["title"])),
+                        "comments": int(x.get("commentCount") or 0)})
+        if old:
+            break
+    return out
+
+
+def suggests(q):
+    """네이버 자동완성에 이 말로 시작하는 검색어가 있는가 = 실제로 찾는 사람이 있는 말인가"""
+    d = json.loads(get("https://ac.search.naver.com/nx/ac?q=%s&con=1&frm=nv&ans=2&r_format=json&r_enc=UTF-8"
+                       "&r_unicode=0&t_koreng=1&run=2&rev=4&q_enc=UTF-8&st=100" % urllib.parse.quote(q)))
+    return any(norm(x[0]).startswith(norm(q)) for x in (d.get("items") or [[]])[0])
+
+
+def folder_tags():
+    """제목 → 원고 태그"""
+    out = {}
+    for p in glob.glob(os.path.join(ROOT, "26*", "원고.txt")) + glob.glob(os.path.join(ROOT, "27*", "원고.txt")):
+        with open(p, encoding="utf-8") as f:
+            t = f.read().strip()
+        out[norm(t.split("\n", 1)[0])] = re.findall(r"#([0-9A-Za-z가-힣_]+)", t.rsplit("\n", 1)[-1])
+    return out
+
+
+def keywords(post, tags, inflow):
+    """글마다 두 개까지: ① 통계에서 확인된 실제 유입 검색어 ② 제목 앞머리(찾는 사람이 있는 가장 긴 말) ③ 원고 태그"""
+    out = [(k, True) for k in inflow.get(post["logNo"], [])[:2]]
+    head = re.sub(r"^\s*(\[[^\]]*\]|\([^)]*\))\s*", "", post["title"])
+    words = re.sub(r"[\"'“”‘’]", "", re.split(r"[,…?!|:]|\.\.\.", head)[0]).split()
+    if len(out) < 2 and words:
+        for n in range(min(4, len(words)), 0, -1):
+            q = " ".join(words[:n])
+            if len(norm(q)) >= 3 and suggests(q):
+                out.append((q, True))
+                break
+        else:
+            out.append((" ".join(words[:3]), False))
+    for t in tags.get(norm(post["title"]), [])[:4]:
+        if len(out) >= 2:
+            break
+        if all(norm(t) != norm(k) for k, _ in out) and suggests(t):
+            out.append((t, True))
+    return out[:2]
+
+
+def parse_search(page, blog, log_no):
+    """통합검색 HTML → (브리핑 상태, 순위, 블로그 글 수, 위에 있는 글 주소들)"""
+    blocks = re.split(r'data-block-id="', page)[1:]
+    if not blocks:
+        raise ValueError("검색 화면 구조가 바뀌었거나 막혔습니다(data-block-id 없음)")
+    brief, seen = "브리핑없음", []
+    for b in blocks:
+        kind = b.split('"', 1)[0]
+        ids = re.findall(r"blog\.naver\.com/([\w-]+)/(\d{9,})", b)
+        if kind.startswith("ai-briefing"):
+            mine = {n for i, n in ids if i == blog}
+            brief = "인용" if log_no in mine else "내다른글" if mine else "안됨"
+        elif kind.startswith("review"):
+            m = re.search(r'href="https?://(?:m\.)?blog\.naver\.com/([\w-]+)/(\d{9,})', b)
+            if m and m.groups() not in seen:
+                seen.append(m.groups())
+    rank = next((i for i, x in enumerate(seen, 1) if x == (blog, log_no)), 0)
+    above = seen[:rank - 1] if rank else seen
+    return brief, rank, len(seen), ["%s/%s" % x for x in above[:3]]
+
+
+def stats():
+    """글별 통계 파일을 모두 읽어 글마다 가장 최근 것"""
+    out = {}
+    for p in sorted(glob.glob(os.path.join(ROOT, "data", "post_stats", "*.tsv"))):
+        for r in read(p):
+            if not r.get("logNo"):
+                print("(글 번호가 없어 건너뜀: %s — %s)" % (os.path.basename(p), (r.get("title") or "")[:30]))
+                continue
+            old = out.get(r["logNo"], {})
+            new = {k: v for k, v in r.items() if k and v}
+            out[r["logNo"]] = {**old, **new} if (r.get("checked") or "") >= old.get("checked", "") else {**new, **old}
+    return out
+
+
+def inflow_words(st):
+    # keywords 칸: "남사터널 개통시기 32%; 남사터널 12%"
+    return {n: [re.sub(r"\s*[\d.]+\s*%?\s*$", "", k).strip() for k in r["keywords"].split(";") if k.strip()]
+            for n, r in st.items() if r.get("keywords")}
+
+
+def measure(p, point, tags, inflow):
+    got = []
+    for kw, sug in keywords(p, tags, inflow):
+        page = get("https://m.search.naver.com/search.naver?query=" + urllib.parse.quote(kw))
+        brief, rank, total, above = parse_search(page, p["blog"], p["logNo"])
+        got.append({"checked": today().isoformat(), "blog": p["blog"], "logNo": p["logNo"], "date": p["date"],
+                    "point": point, "keyword": kw, "suggest": "O" if sug else "X", "briefing": brief,
+                    "rank": rank, "total": total, "above": " ".join(above), "title": p["title"]})
+        time.sleep(0.5)
+    return got
+
+
+def show(got):
+    for g in got:
+        print("%s %s | '%s'%s → %s · 브리핑 %s | %s" % (
+            BLOGS[g["blog"]], g["date"][5:], g["keyword"], "" if g["suggest"] == "O" else "(찾는 말 아님)",
+            "%d/%d번째" % (g["rank"], g["total"]) if g["rank"] else "첫 쪽에 없음", g["briefing"], g["title"][:30]))
+
+
+def cmd_exposure(a):
+    rows = read(EXPO)
+    done = {(r["logNo"], r["point"]) for r in rows}
+    posts = [p for b in BLOGS for p in list_posts(b, 400 if a.find else 38)]
+    todo = []
+    for p in posts:
+        age = (today() - dt.date.fromisoformat(p["date"])).days
+        if a.find:
+            if norm(a.find) in norm(p["title"]):
+                todo.append((p, "수시%d" % age))
+        else:
+            todo += [(p, str(k)) for k, r in POINTS.items() if age in r and (p["logNo"], str(k)) not in done]
+    todo.sort(key=lambda x: x[0]["date"])           # 재는 기간이 먼저 끝나는 글부터
+    if a.find and not todo:
+        sys.exit("제목에 '%s'가 든 글이 없습니다" % a.find)
+    tags, inflow, start, n = folder_tags(), inflow_words(stats()), time.time(), 0
+    new = not os.path.exists(EXPO)
+    with open(EXPO, "a", encoding="utf-8", newline="") as f:
+        w = csv.DictWriter(f, EXPO_FIELDS, delimiter="\t", lineterminator="\n")
+        if new:
+            w.writeheader()
+        with ThreadPoolExecutor(3) as ex:           # 네이버에 부담을 주지 않게 세 편씩만
+            while n < len(todo) and time.time() - start < a.seconds:
+                batch = todo[n:n + 3]
+                for got in list(ex.map(lambda x: measure(*x, tags, inflow), batch)):
+                    w.writerows(got)
+                    show(got)
+                f.flush()
+                n += len(batch)
+    print("\n%d편 기록, 남은 글 %d편%s" % (n, len(todo) - n, " → 한 번 더 실행하세요" if len(todo) > n else ""))
+
+
+def latest_exposure():
+    out = {}
+    for r in read(EXPO):
+        out.setdefault(r["logNo"], {}).setdefault((r["checked"], r["point"]), []).append(r)
+    return {n: v[max(v)] for n, v in out.items()}
+
+
+def seen_well(rs):
+    """사람들이 실제로 찾는 말에서 3위 안이거나 AI 브리핑이 인용한 글"""
+    return any(r["suggest"] == "O" and (r["briefing"] == "인용" or 1 <= int(r["rank"]) <= 3) for r in rs)
+
+
+def cmd_pick(a):
+    ex, st = latest_exposure(), stats()
+    cand = {n: rs for n, rs in ex.items() if n not in st and (today() - dt.date.fromisoformat(rs[0]["date"])).days <= 21}
+    well = [n for n in cand if seen_well(cand[n])]
+    lost = [n for n in cand if n not in well and any(r["suggest"] == "O" for r in cand[n])]
+    key = lambda n: cand[n][0]["date"]
+    chosen = sorted(well, key=key, reverse=True)[:3] + sorted(lost, key=key, reverse=True)[:2]
+    if not chosen:
+        sys.exit("볼 글이 없습니다(exposure를 먼저 실행하거나 이미 다 채움)")
+    lines = []
+    for i, n in enumerate(chosen, 1):
+        r = cand[n][0]
+        lines.append("%d. [%s %s] %s\n   https://m.blog.naver.com/%s/%s  (%s)" % (
+            i, BLOGS[r["blog"]], r["date"][5:], r["title"], r["blog"], n,
+            "검색에 잘 보임 — 정말 눌리는지 확인" if n in well else "검색에 안 보임 — 어디서 들어오는지 확인"))
+    text = "\n".join(lines)
+    print(text)
+    with open(os.path.join(ROOT, "data", "post_stats", "todo.md"), "w", encoding="utf-8") as f:
+        f.write("# 이번 주에 통계를 볼 글 (%s, tools/post_feedback.py pick이 씀)\n\n%s\n" % (today(), text))
+
+
+def diagnose(rs, views, mid):
+    """노출 × 조회수 → 무엇을 고칠지"""
+    if views is not None and mid and views >= 2 * mid:
+        return "잘됨: 같은 검색어로 후속 글"
+    if not any(r["suggest"] == "O" for r in rs):
+        return "글감: 찾는 사람이 적은 말로 제목을 시작함"
+    if not seen_well(rs):
+        if any(r["briefing"] == "내다른글" for r in rs):
+            return "겹침: 같은 말에 내 다른 글이 대신 보임"
+        return "노출: 위에 있는 글이 답한 질문을 우리가 빠뜨렸는지 볼 것"
+    if views is None:
+        return "노출 좋음: 조회수 모름"
+    return "제목: 보이는데 덜 눌림" if mid and views < mid else "보통"
+
+
+def cmd_report(a):
+    ex, st = latest_exposure(), stats()
+    if not ex:
+        sys.exit("data/exposure.tsv가 비어 있습니다. exposure를 먼저 실행하세요")
+    for blog, name in BLOGS.items():
+        mine = {n: rs for n, rs in ex.items() if rs[0]["blog"] == blog and rs[0]["date"] >= a.since}
+        if not mine:
+            continue
+        vs = [int(st[n]["views"]) for n in mine if st.get(n, {}).get("views")]
+        mid = statistics.median(vs) if len(vs) >= 5 else None
+        well = sum(seen_well(rs) for rs in mine.values())
+        brief = sum(any(r["briefing"] == "인용" for r in rs) for rs in mine.values())
+        nokw = sum(not any(r["suggest"] == "O" for r in rs) for rs in mine.values())
+        print("== %s: %d편 | 3위 안 또는 브리핑 인용 %d편(%d%%) | 브리핑 인용 %d편 | 찾는 말이 없는 제목 %d편 | 조회수 아는 글 %d편%s" % (
+            name, len(mine), well, 100 * well / len(mine), brief, nokw, len(vs),
+            ", 중앙값 %d" % mid if mid else " (5편부터 조회수로 판정)"))
+        groups = {}
+        for n, rs in mine.items():
+            v = int(st[n]["views"]) if st.get(n, {}).get("views") else None
+            groups.setdefault(diagnose(rs, v, mid), []).append((n, rs, v))
+        for d, items in sorted(groups.items(), key=lambda x: -len(x[1])):
+            print("[%s] %d편" % (d, len(items)))
+            for n, rs, v in sorted(items, key=lambda x: (-(x[2] or 0), x[1][0]["date"]))[:a.top]:
+                print("  %s %s%s | %s" % (rs[0]["date"][5:], rs[0]["title"][:34], " · 조회 %d" % v if v is not None else "",
+                      " / ".join("%s %s%s" % (r["keyword"], r["rank"] + "위" if r["rank"] != "0" else "없음",
+                                 "·브리핑" if r["briefing"] == "인용" else "") for r in rs)))
+        print()
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    e = sub.add_parser("exposure")
+    e.add_argument("--find")
+    e.add_argument("--seconds", type=int, default=50, help="이 시간이 지나면 멈추고 다음 실행에서 이어 감")
+    sub.add_parser("pick")
+    r = sub.add_parser("report")
+    r.add_argument("--since", default="2026-12-01")
+    r.add_argument("--top", type=int, default=6)
+    a = ap.parse_args()
+    {"exposure": cmd_exposure, "pick": cmd_pick, "report": cmd_report}[a.cmd](a)
+
+
+if __name__ == "__main__":
+    main()

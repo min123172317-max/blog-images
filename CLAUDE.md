@@ -37,7 +37,7 @@
 | 허브글 써줘: [노선] | rules/hub.md + rules/format.md 5-10 + rules/image.md |
 | 자동서식 적용해줘 | rules/format.md |
 | 발행 시각을 말했을 때 | rules/handoff_queue.md |
-| 통계 캡처를 올림 / 조회수 분석해줘 | rules/stats.md (규칙을 바꾸기 전 근거는 rules/data.md) |
+| 통계 캡처를 올림 / 조회수 분석해줘 / 이 글 피드백해줘 | rules/stats.md (글별 피드백은 9-9, 규칙을 바꾸기 전 근거는 rules/data.md) |
 | 규칙 최적화 | rules/weekly.md |
 | 피클 글 확인·과제 | "중단됐습니다, 피클은 글감만"이라고 답합니다 |
 
