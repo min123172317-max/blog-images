@@ -105,3 +105,4 @@
 - 2026-12-25 안양시 고시공고 열림: 목록 selectEminwonList.do?notAncmtSeCode=01,04&key=4101&pageIndex=N(검색어는 안 먹힘, 쪽을 넘겨 찾음) → 상세 selectEminwonView.do → 첨부 eminwon.anyang.go.kr FileDown.jsp(Referer 필요, 한글 이름 URL 인코딩) hwpx 받아짐. 정정고시는 원고시보다 몇 쪽 앞 목록에 따로 올라옴.
 - 2026-12-25 성수4지구 글: eminwon.sd.go.kr·www.sd.go.kr(성동구) curl은 인증서 체인 오류. www.sd.go.kr은 web-fetch로는 열리나 공고 첨부는 못 받음 → 구보·시보는 news.seoul.go.kr/citybuild 주간 zip, 공고문 1쪽은 adminlaw.co.kr 정리 페이지 그림으로 대체.
 - 2026-12-25 용산역 환승센터 글: kr.or.kr(국가철도공단) curl 빈 응답 5회. korea.kr 보도자료·download.do와 urban.seoul.go.kr 고시 PDF는 `curl --http1.1 --retry 4 --retry-all-errors`로 열림.
+- 2026-12-25 목록 화면 재점검(휴대폰 UA, 3번씩): 3번 다 열림 = www.seoul.go.kr 보도자료·seongnam.go.kr·hanam.go.kr / 됐다 안 됐다 = suwon.go.kr(2/3)·eum.go.kr(1/3) / 3번 다 끊김 = molit.go.kr·www.anyang.go.kr. gunpo.go.kr은 438바이트만 와서 내용은 미확인. 첨부는 안 재 봄. 뮤즈·피클이 원문 발췌를 붙이는 방식으로 메움(rules/stock.md)
