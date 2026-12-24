@@ -320,7 +320,7 @@ def build(ms, spec):
             url = "%s/%s/%s" % (REPO_RAW, spec["folder"], fname)
         photos.setdefault((b, p), []).append((url, src))
         if not src:
-            warns.append("사진 출처 없음: %s (지시 파일 '사진: 파일 | 위치 | 출처: 기관 자료명(연.월.)', rules/image.md 4-8)" % fname)
+            warns.append("사진 출처 없음: %s (지시 파일 '사진: 파일 | 위치 | 출처: 기관 자료명(연.월.)', rules/image.md 서식)" % fname)
 
     links = {}    # (블록, 문단) -> [(글 이름, 주소)]
     for where, name_, url_ in spec["links"]:
@@ -400,8 +400,8 @@ def build(ms, spec):
                 warns.append("%s: 빨강 %d개 (1~2개여야 함)" % (name, red))
             if sub > 2:
                 warns.append("%s: 초록+파랑 %d개 (최대 2개, 나열 문장 초록은 예외)" % (name, sub))
-        if spec["photos"] and b > 0 and not ms["sections"][b - 1].get("hub") and not 1 <= nphoto <= 2:
-            warns.append("%s: 사진 %d장 (1~2장이어야 함)" % (name, nphoto))
+        if spec["photos"] and b > 0 and not ms["sections"][b - 1].get("hub") and nphoto > 2:
+            warns.append("%s: 사진 %d장 (2장까지)" % (name, nphoto))
         for p in range(len(blocks[b])):
             pc = [c for _, c in marks.get((b, p), [])]
             if "#ffcdc0" in pc and "#fff8b2" in pc:
@@ -418,7 +418,7 @@ def build(ms, spec):
     # ms-blog 표식 = 어느 블로그 글인지(seoul/minsom). 도구가 서울 화면이면 서울 글만, 민솜 화면이면 민솜 글만 띄움.
     page_title = ms["title"] or spec["title"] or "민솜 서식"
     if spec["photos"] and not any(f.split("/")[-1].lower().startswith("00.") for f, _w, _s in spec["photos"]):
-        warns.append("썸네일 00.jpg가 본문에 없음: 대표 사진이 첫 사진으로 잡힘(rules/image.md 4-2, 재개발·재건축 조감도도 본문 썸네일 자리에 넣음)")
+        warns.append("썸네일 00.jpg가 본문에 없음: 대표 사진이 첫 사진으로 잡힘(rules/image.md 서식)")
     h = ['<!DOCTYPE html><html lang="ko"><head><meta charset="utf-8">'
          '<meta name="viewport" content="width=device-width,initial-scale=1">'
          '<meta name="ms-blog" content="%s">' % ("seoul" if ms["seoul"] else "minsom") +
@@ -908,6 +908,7 @@ def main():
     ap.add_argument("spec", nargs="?")
     ap.add_argument("-o", "--out", default="index.html")
     ap.add_argument("--check", action="store_true", help="서식 페이지를 만들지 않고 원고 점검만")
+    ap.add_argument("--old-check", action="store_true", help="옛 v3 문체·구조 점검도 함께(2026-12-24 v4부터 기본으로는 하지 않음, 점검은 tools/gate.py)")
     ap.add_argument("--wide", action="store_true", help="넓히기·특집 글: 제목 동탄 필수 검사 대신 동탄 사용 금지 검사(write.md 0-2)")
     ap.add_argument("--mid", action="store_true", help="피클 검색형 중간 글: 소제목 5개·3,000~4,000자(rules/pickle_write.md 5-5)")
     ap.add_argument("--news", action="store_true", help="소식글(하루 2편): 소제목 3~4개·1,800~2,500자·인사이트 마지막 1개(write.md 3-4-1)")
@@ -931,18 +932,19 @@ def main():
         with open(a.out, "w", encoding="utf-8") as f:
             f.write(page)
     more, nbody = review(ms, paras_all, a.wide)
-    warns += more
-    if not ms["hub"]:
-        warns += summary_check(ms)
+    if a.old_check:
+        warns += more
+        if not ms["hub"]:
+            warns += summary_check(ms)
     if ms["hub"]:   # 특집 허브글: 구조·분량·관문 점검은 빼고 표기·문장 점검만(rules/format.md 5-10)
         warns = [w for w in warns if not re.search(r"소제목|분량|문단|인사이트|관문|요약", w)]
-    elif a.check:   # 민솜·서울 모두 적용(2026-11-26 민국 "앞으로도")
+    elif a.check and a.old_check:   # 민솜·서울 모두 적용(2026-11-26 민국 "앞으로도")
         warns += gate_check(a.manuscript, ms)
     if a.check:
         print("점검: 소제목 %d개 / 원고 분량 약 %d자(태그·유의사항 제외)" % (len(ms["sections"]), nbody))
         if ms["hub"]:
             print("특집 허브글 모드: 묶음 제목·포인트·링크 서식 적용(구조·관문 점검 생략)")
-        else:
+        elif a.old_check:
             print(gate_summary(a.manuscript, len(ms["sections"])))   # 2026-11-26 민국: 인사이트 유무를 항상 표시
         if not warns:
             print("통과 - 확인 필요 없음")
