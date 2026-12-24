@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex">
+<title>민솜 조회수</title>
+<style>
+:root{color-scheme:light;--bg:#f5f5f4;--card:#fff;--tx:#191919;--sub:#5f5f5f;--grid:#e6e6e4;--s1:#257de0}
+@media (prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#111;--card:#191919;--tx:#efefef;--sub:#a5a5a5;--grid:#333;--s1:#338ced}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:17px/1.5 -apple-system,"Apple SD Gothic Neo",system-ui,sans-serif;word-break:keep-all;overflow-wrap:anywhere}
+main{max-width:640px;margin:0 auto;padding:16px 16px 40px}
+h1{font-size:22px;margin:4px 0 2px}h2{font-size:18px;margin:0 0 2px}
+p{margin:0 0 10px;color:var(--sub);font-size:15px}
+section{background:var(--card);border-radius:14px;padding:14px;margin-top:14px}
+.plot{position:relative;height:230px}
+ol{margin:6px 0 0;padding:0;list-style:none}li{padding:9px 0;border-top:1px solid var(--grid)}
+.r{display:flex;justify-content:space-between;gap:12px}.r b{white-space:nowrap}
+.b{height:8px;border-radius:0 4px 4px 0;background:var(--s1);margin-top:5px}
+details{margin-top:8px;font-size:15px}summary{color:var(--sub);padding:8px 0}table{width:100%;border-collapse:collapse}td,th{text-align:right;padding:5px 0;border-top:1px solid var(--grid);font-weight:400;font-variant-numeric:tabular-nums}td:first-child,th:first-child{text-align:left}
+</style>
+</head>
+<body>
+<main>
+<h1>민솜 조회수</h1><p id="asof">자료를 읽는 중…</p>
+<section><h2>검색으로 들어온 조회수</h2><p id="n1"></p><div class="plot"><canvas id="c1" role="img" aria-label="월별 검색 유입 막대그래프. 아래 표로 보기에 같은 숫자가 있음"></canvas></div><details><summary>표로 보기</summary><table id="t1"></table></details></section>
+<section><h2>월간 총 조회수</h2><p id="n2"></p><div class="plot"><canvas id="c2" role="img" aria-label="월간 총 조회수 막대그래프. 아래 표로 보기에 같은 숫자가 있음"></canvas></div><details><summary>표로 보기</summary><table id="t2"></table></details></section>
+<section><h2>하루 조회수</h2><p id="n3"></p><div class="plot"><canvas id="c3" role="img" aria-label="하루 조회수 선그래프. 아래 표로 보기에 같은 숫자가 있음"></canvas></div><details><summary>표로 보기</summary><table id="t3"></table></details></section>
+<section><h2>많이 본 글 10개</h2><p id="n4"></p><ol id="top"></ol></section>
+</main>
+<script src="lib/chart-4.6.4.min.js"></script>
+<script>
+'use strict';
+// data/의 통계 파일을 열 때마다 새로 읽는다. 통계를 갱신하면 이 화면은 손댈 필요가 없다.
+const $=s=>document.querySelector(s),nf=n=>Math.round(n).toLocaleString('ko-KR');
+const tsv=async f=>{const r=await fetch('data/'+f+'?t='+Date.now());if(!r.ok)throw new Error(f);const [h,...rows]=(await r.text()).trim().split(/\r?\n/).map(l=>l.split('\t'));return rows.map(c=>Object.fromEntries(h.map((k,i)=>[k,c[i]||''])))};
+const css=k=>getComputedStyle(document.documentElement).getPropertyValue(k).trim();
+const mon=m=>+m.slice(5)+'월',day=d=>+d.slice(5,7)+'/'+ +d.slice(8),charts=[];
+function draw(id,type,labels,data,maxTicks){
+  const line=type==='line',c=new Chart($('#c'+id),{type,data:{labels,datasets:[{data,backgroundColor:css('--s1'),borderColor:css('--s1'),borderWidth:line?2:0,borderRadius:4,maxBarThickness:44,pointRadius:line?4:0,pointHitRadius:18}]},
+    options:{animation:false,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},plugins:{legend:{display:false},tooltip:{displayColors:false,callbacks:{label:x=>nf(x.parsed.y)+'회'}}},
+      scales:{x:{grid:{display:false},ticks:{color:css('--sub'),font:{size:14},maxRotation:0,autoSkip:true,maxTicksLimit:maxTicks}},y:{beginAtZero:true,border:{display:false},grid:{color:css('--grid')},ticks:{color:css('--sub'),font:{size:13},maxTicksLimit:5,callback:v=>v>=10000?(v/10000)+'만':nf(v)}}}}});
+  charts.push(c);$('#t'+id).innerHTML='<tr><th>때</th><th>조회수</th></tr>'+labels.map((l,i)=>`<tr><td>${l}</td><td>${nf(data[i])}</td></tr>`).join('');
+}
+const diff=(a,b,w)=>b?`${w}보다 ${nf(Math.abs(a-b))}회 ${a>=b?'늘었습니다':'줄었습니다'}.`:'';
+async function main(){
+  const [m,d,w]=await Promise.all(['monthly_summary.tsv','views_daily.tsv','views_weekly.tsv'].map(tsv));
+  const se=m.filter(x=>+x.total_views&&+x.search_pct),sv=se.map(x=>+x.total_views*+x.search_pct/100),tv=m.filter(x=>+x.total_views);
+  const render=()=>{charts.splice(0).forEach(c=>c.destroy());
+    draw(1,'bar',se.map(x=>mon(x.month)),sv,12);draw(2,'bar',tv.map(x=>mon(x.month)),tv.map(x=>+x.total_views),12);draw(3,'line',d.map(x=>day(x.date)),d.map(x=>+x.total),6)};
+  const miss=tv.filter(x=>!+x.search_pct).map(x=>mon(x.month)),L=a=>a[a.length-1];
+  $('#n1').textContent=`${mon(L(se).month)} ${nf(L(sv))}회. ${diff(L(sv),sv[sv.length-2],'전달')} 총 조회수에 검색 비율을 곱한 값입니다.${miss.length?' '+miss.join(', ')+'은 검색 비율 자료가 없어 뺐습니다.':''}`;
+  $('#n2').textContent=`${mon(L(tv).month)} ${nf(L(tv).total_views)}회. ${diff(+L(tv).total_views,tv.length>1?+tv[tv.length-2].total_views:0,'전달')}`;
+  $('#n3').textContent=`${day(d[0].date)}~${day(L(d).date)}. 가장 많은 날은 ${(x=>day(x.date)+' '+nf(x.total)+'회')(d.reduce((a,b)=>+b.total>+a.total?b:a))}입니다.`;
+  const wk=w.map(x=>x.week).sort().pop(),top=w.filter(x=>x.week===wk).sort((a,b)=>b.views-a.views).slice(0,10);
+  $('#n4').textContent=wk+' 한 주 기준';
+  top.forEach(x=>{const li=document.createElement('li'),r=document.createElement('div'),s=document.createElement('span'),b=document.createElement('b'),g=document.createElement('div');r.className='r';g.className='b';s.textContent=x.title_prefix;b.textContent=nf(x.views);g.style.width=100*x.views/top[0].views+'%';r.append(s,b);li.append(r,g);$('#top').append(li)});
+  $('#asof').textContent=`캡처로 받은 통계 기준 · 마지막 하루 자료 ${day(L(d).date)}`;
+  render();matchMedia('(prefers-color-scheme:dark)').addEventListener('change',render);
+}
+main().catch(e=>{$('#asof').textContent='통계를 읽지 못했습니다. 잠시 뒤 새로 고침해 주세요. ('+e.message+')'});
+</script>
+</body>
+</html>

@@ -1,0 +1,12 @@
+# 공개 자료에서 온 값이라 비밀이 아닌 것(2026-12-25 하나씩 확인): 주소록의 첨부 주소 'key=', 저장해 둔 정부 보도 페이지의 값.
+[extend]
+useDefault = true
+[[allowlists]]
+description = "주소록의 공개 첨부 주소"
+condition = "AND"
+paths = ['''addressbook\.tsv$''', '''주소록_추가\.tsv$''']
+regexTarget = "line"
+regexes = ['''https?://\S+key=''']
+[[allowlists]]
+description = "저장해 둔 정부 보도 페이지"
+paths = ['''^drafts/261215-kdef-order3/대통령실_251210_페루합의서_정책브리핑\.html$''']

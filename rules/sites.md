@@ -85,3 +85,6 @@
   - 서울 지하철 역간거리·소요시간: data.go.kr 2026판은 소요시간 열이 빠짐 → 서울열린데이터광장 OA-12034. 역별 승하차 openapi.seoul.go.kr:8088은 포트 차단(blocked_sites).
   - 역 층·출구·단지 거리: data.go.kr 국가철도공단 역구조·엘리베이터·철도역 정보 + 시 공동주택현황(좌표)으로 검색 없이.
   - 레저세·지방세 세목 글: 국회예산정책처 「대한민국 조세」(세목별 징수액 그래프·지역별 표)부터.
+  - 공공 자료 열쇠(API) 목록(2026-12-25, 오픈소스 public-apis-4Kr에서 우리 글에 맞는 것만 추림): 모두 무료 인증키가 필요하고 아직 키가 없습니다. 전체 목록은 https://github.com/yybmion/public-apis-4Kr
+    · 아파트 실거래가(국토부): apis.data.go.kr/1613000/RTMSDataSvcAptTradeDev. 막힌 rt.molit.go.kr의 우회로 후보. 이 환경에서 https는 끊기고 http는 응답함(키 없음 401)
+    · 환경영향평가 사업구역: www.eiass.go.kr/openapiguide(이 환경에서 접속 안 됨) · 경기데이터드림 openapi.gg.go.kr(열림) · 철도산업정보센터 openapi.kric.go.kr(열림) · 국가교통정보센터 openapi.its.go.kr:9443(접속 안 됨)
