@@ -5,7 +5,7 @@
 실행(저장소 맨 위에서)
   python3 -I tools/post_feedback.py exposure          # 발행 7일·30일 된 글이 검색에 나오는지 재서 data/exposure.tsv에 추가(약 1분, 남으면 다시 실행)
   python3 -I tools/post_feedback.py exposure --find "브레인시티"   # 제목에 이 말이 든 글만 지금 바로
-  python3 -I tools/post_feedback.py pick              # 통계 화면을 열어 볼 글 10편까지 고르기
+  python3 -I tools/post_feedback.py pick              # 통계 화면을 열어 볼 글 15편까지 고르기
   python3 -I tools/post_feedback.py report            # 노출 + 조회수로 글마다 원인 진단
   python3 -I tools/post_feedback.py report --day 2026-12-26   # 그날 노출이나 통계가 새로 들어온 글만(중앙값은 전체 기준)
 
@@ -192,6 +192,9 @@ def show(got):
 def cmd_exposure(a):
     rows = read(EXPO)
     done = {(r["logNo"], r["point"]) for r in rows}
+    # 막혔을 때 '안 보임'으로 잘못 쌓이지 않게, 블로그 글이 늘 많은 말로 먼저 시험한다
+    if parse_search(get("https://m.search.naver.com/search.naver?query=" + urllib.parse.quote("동탄 맛집")), "x", "0")[2] < 3:
+        sys.exit("멈춤: 네이버 검색 화면을 제대로 읽지 못합니다. 아무것도 기록하지 않았습니다")
     posts = [p for b in BLOGS for p in list_posts(b, 400 if a.find else 38)]
     todo = []
     for p in posts:
@@ -221,11 +224,38 @@ def cmd_exposure(a):
     print("\n%d편 기록, 남은 글 %d편%s" % (n, len(todo) - n, " → 한 번 더 실행하세요" if len(todo) > n else ""))
 
 
-def latest_exposure():
+def exposure_at(point):
+    """그 시점(7 또는 30)에 잰 기록. 두 곳에서 같은 글을 재도 검색어마다 하나만 남긴다"""
     out = {}
     for r in read(EXPO):
-        out.setdefault(r["logNo"], {}).setdefault((r["checked"], r["point"]), []).append(r)
-    return {n: v[max(v)] for n, v in out.items()}
+        if r["point"] == str(point):
+            out.setdefault(r["logNo"], {}).setdefault(r["keyword"], r)
+    return {n: list(v.values()) for n, v in out.items()}
+
+
+def views_of(st, post_date):
+    """발행 7~14일째에 본 누적 조회수만 서로 비교한다(오래된 글일수록 커지므로). 그 밖이면 None"""
+    m = re.fullmatch(r"([\d,]+)\s*회?", (st.get("views") or "").strip())
+    if not m:
+        return None
+    try:
+        age = (dt.date.fromisoformat(st["checked"]) - dt.date.fromisoformat(post_date)).days
+    except (KeyError, ValueError):
+        return None
+    return int(m.group(1).replace(",", "")) if 7 <= age <= 14 else None
+
+
+def kind(title):
+    """글 유형. 제목 앞머리를 먼저 보고, 없으면 제목 전체를 본다"""
+    rules = [("재개발·재건축", r"재개발|재건축|모아타운|모아주택|신속통합|신통|분담금|재초환|리모델링|\d구역"),
+             ("노선·역·도로", r"GTX|KTX|SRT|철도|터널|도로|트램|지하화|환승|직결|복복선|[가-힣\d]선(?=[ ,·]|$)|(?<![구지])역(?=[ ,·]|$)"),
+             ("집값·거래", r"매매|실거래|집값|전세|월세|아파트 가격|빌라"),
+             ("정책·세금", r"토허제|규제|양도세|종부세|세금|대출|혁신도시|공공기관|임대차|갱신")]
+    for text in (re.split(r"[,…]", title)[0], title):
+        for name, pat in rules:
+            if re.search(pat, text):
+                return name
+    return "그 밖"
 
 
 def seen_well(rs):
@@ -234,12 +264,11 @@ def seen_well(rs):
 
 
 def cmd_pick(a):
-    ex, st = latest_exposure(), stats()
-    cand = {n: rs for n, rs in ex.items() if n not in st and 7 <= (today() - dt.date.fromisoformat(rs[0]["date"])).days <= 21}
+    ex, st = exposure_at(7), stats()
+    cand = {n: rs for n, rs in ex.items() if n not in st and 7 <= (today() - dt.date.fromisoformat(rs[0]["date"])).days <= 14}
     well = [n for n in cand if seen_well(cand[n])]
-    lost = [n for n in cand if n not in well and any(r["suggest"] == "O" for r in cand[n])]
     key = lambda n: cand[n][0]["date"]
-    chosen = sorted(well, key=key)[:6] + sorted(lost, key=key)[:4]     # 오래된 글부터(21일이 지나면 못 봄)
+    chosen = sorted(cand, key=key)[:15]     # 고르지 않고 오래된 글부터 모두: 잘 보이는 글만 보면 중앙값이 틀어짐
     if not chosen:
         sys.exit("볼 글이 없습니다(exposure를 먼저 실행하거나 이미 다 채움)")
     lines = []
@@ -252,6 +281,22 @@ def cmd_pick(a):
     print(text)
     with open(os.path.join(ROOT, "data", "post_stats", "todo.md"), "w", encoding="utf-8") as f:
         f.write("# 오늘 통계를 볼 글 (%s, tools/post_feedback.py pick이 씀)\n\n%s\n" % (today(), text))
+
+
+def health(st):
+    """누가 멈췄는지 바로 보이게: 자료별 마지막 날짜와 이상한 값"""
+    d = os.path.join(ROOT, "data", "post_stats")
+    last = lambda pat: max((os.path.basename(f)[:10] for f in glob.glob(os.path.join(d, pat))), default="없음")
+    print("수집 상태(오늘 %s) | 노출 %s | 뮤즈 통계 %s | 피클 비교 %s" % (
+        today(), max((r["checked"] for r in read(EXPO)), default="없음"), last("*-muse.tsv"), last("*-피클-비교.md")))
+    known = {r["logNo"]: r for r in read(EXPO)}
+    for n, r in st.items():
+        why = ("모르는 글 번호" if n not in known else
+               "제목이 글 번호와 다름" if r.get("title") and norm(r["title"])[:6] != norm(known[n]["title"])[:6] else
+               "조회수가 숫자가 아님" if r.get("views") and not re.fullmatch(r"[\d,]+\s*회?", r["views"].strip()) else "")
+        if why:
+            print("  확인 필요: %s — %s %s" % (why, n, (r.get("title") or "")[:24]))
+    print()
 
 
 def diagnose(rs, views, mid):
@@ -270,14 +315,16 @@ def diagnose(rs, views, mid):
 
 
 def cmd_report(a):
-    ex, st = latest_exposure(), stats()
+    ex, st, ex30 = exposure_at(7), stats(), exposure_at(30)
+    health(st)
     if not ex:
         sys.exit("data/exposure.tsv가 비어 있습니다. exposure를 먼저 실행하세요")
     for blog, name in BLOGS.items():
         mine = {n: rs for n, rs in ex.items() if rs[0]["blog"] == blog and rs[0]["date"] >= a.since}
         if not mine:
             continue
-        vs = [int(st[n]["views"]) for n in mine if st.get(n, {}).get("views")]
+        view = {n: views_of(st.get(n, {}), rs[0]["date"]) for n, rs in mine.items()}
+        vs = [v for v in view.values() if v is not None]
         mid = statistics.median(vs) if len(vs) >= 5 else None
         if a.day:
             mine = {n: rs for n, rs in mine.items() if a.day in (rs[0]["checked"], st.get(n, {}).get("checked"))}
@@ -292,7 +339,7 @@ def cmd_report(a):
             ", 중앙값 %d" % mid if mid else " (5편부터 조회수로 판정)"))
         groups = {}
         for n, rs in mine.items():
-            v = int(st[n]["views"]) if st.get(n, {}).get("views") else None
+            v = view[n]
             groups.setdefault(diagnose(rs, v, mid), []).append((n, rs, v))
         for d, items in sorted(groups.items(), key=lambda x: -len(x[1])):
             print("[%s] %d편" % (d, len(items)))
@@ -300,6 +347,16 @@ def cmd_report(a):
                 print("  %s %s%s | %s" % (rs[0]["date"][5:], rs[0]["title"][:34], " · 조회 %d" % v if v is not None else "",
                       " / ".join("%s %s%s" % (r["keyword"], r["rank"] + "위" if r["rank"] != "0" else "없음",
                                  "·브리핑" if r["briefing"] == "인용" else "") for r in rs)))
+        if not a.day:
+            by = {}
+            for n, rs in mine.items():
+                by.setdefault(kind(rs[0]["title"]), []).append((seen_well(rs), view[n]))
+            print("[유형별 노출] " + " / ".join("%s %d편 중 %d편%s" % (k, len(v), sum(w for w, _ in v), (
+                "(조회 중앙값 %d)" % statistics.median([x for _, x in v if x is not None]) if sum(x is not None for _, x in v) >= 3 else ""))
+                for k, v in sorted(by.items(), key=lambda x: -len(x[1]))))
+            both = [n for n in mine if n in ex30 and seen_well(mine[n])]
+            if both:
+                print("[오래가는지] 7일에 보이던 %d편 중 30일에도 보이는 글 %d편" % (len(both), sum(seen_well(ex30[n]) for n in both)))
         print()
 
 
