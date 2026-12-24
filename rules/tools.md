@@ -4,6 +4,7 @@
 ## 도구 (tools/)
 - topic_scan.py(연관어·중복 확인, --kw·--check·--seoul) · source_scan.py(외부 반응, --seoul) · topic_memory.py(터진 주제 기억, --week·--month·--offline)
 - blog_stats.py·views_compare.py(통계) · popular_posts.py → data/popular_posts.tsv(인기 글 목록, 통계 반영 때 갱신)
+- post_feedback.py(발행한 글의 검색 노출 재기·통계 볼 글 고르기·원인 진단, rules/stats.md 9-9)
 - gate.py(올리기 전 관문. 원고만 볼 때 --text) · minsom_format.py(서식. 옛 문체 점검은 --old-check) · overlap_check.py(민솜판 원본 겹침 검사)
 - img_dup.py(사진 중복 검사, gate.py가 부름) · img_sheet.py(사진 확인판, 요청 때만) · cap.py(캡처 마무리) · hwp_images.py(한글 그림 꺼내기) · klist.py(korea.kr 날짜별 목록)
 - naver_paste.js(단축어 발행, 여러 편 한꺼번에 예약 handoff_queue.md 7-26, 관련 글이 없으면 '함께 읽으면'에 조회수 높은 글 링크) · scriptable_publish.js(Scriptable '민솜 발행', 대기열 무인 예약) · publish_time.py(서울 발행 시각, handoff_queue.md 7-24)
@@ -21,4 +22,4 @@
 - data/muse_topics/·data/pickle_topics/(글감 재료) · data/topic_results.tsv(글감 성적) · data/selection_log.tsv(글감 40개 선택 이유) · data/delivered.tsv(배달 기록)
 - data/yearend/originals/(연말결산 1~19번 원글 사진 원본·목록.tsv, 수정·삭제 금지, yearend.md Y-6) · data/yearend/muse_test_01-10.tsv(1~10번 출처 보강 목록) · data/originals_index/(7월~11월 12일 옛 글 사진 목록·출처 단서, image.md 4-6 1-1단계, README)
 - data/publish_queue.tsv(발행 대기열) · data/feedback/(작업 피드백) · data/weekly_compare.tsv(주간 비교표)
-- data/blog_stats.tsv·views_monthly.tsv·views_weekly.tsv·views_daily.tsv·monthly_summary.tsv(통계)
+- data/blog_stats.tsv·views_monthly.tsv·views_weekly.tsv·views_daily.tsv·monthly_summary.tsv(통계) · exposure.tsv(글별 검색 노출) · post_stats/(글별 조회수·유입 검색어) · writing_lessons.md(성적으로 확인한 글쓰기 교훈)
