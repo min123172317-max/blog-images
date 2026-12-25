@@ -14,8 +14,8 @@
       "tag": "12월 22일 신규 사업 반영",            // 맨 위 노란 알림표: 지금 단계나 새 소식. 16자 안쪽
       "title": "경기남부광역철도",                  // 큰 제목 한 줄: 검색어가 되는 노선·구역 이름. 13자 안쪽
       "sub": "종합운동장~봉담 *50.7km*",            // 간략한 설명 한 줄, *별표* 안이 노랑. 22자 안쪽
-      "lines": [{"path": [[37.51,127.07],[37.22,126.94]], "status": "확정 전"}],   // 확정 전·공사 중 = 점선, 운행 중 = 실선
-      "points": [{"at":[37.51,127.07], "name":"종합운동장", "side":"left", "end":true}],   // 역 6개까지. end = 시작·끝(크고 노란 칸)
+      "lines": [{"path": [[37.51,127.07],[37.22,126.94]], "status": "확정 전"}],   // 확정 전(역 자리 미정)·착공 전·공사 중 = 점선, 운행 중 = 실선
+      "points": [{"at":[37.51,127.07], "name":"종합운동장", "side":"left", "end":true}],   // 역·나들목 6개까지. end = 시작·끝(크고 노란 칸). points만 써도 됨(여러 곳의 위치 지도)
       "zones": [ map_zone.py가 만든 구역.json 내용 ],                     // path·name·area_m2·src가 다 있어야 함
       "marks": [{"at":[37.532,127.053], "name":"한강", "water":true}],  // 위치를 알려 줄 강·다리·큰길 3개까지. --ref 그림으로 자리를 확인
       "note": "노선과 길이는 지자체 건의안",          // 확정이 아닌 숫자를 썼을 때 맨 아래에 덧붙임
@@ -38,7 +38,7 @@ function find(q) {
   for (const x of r) console.log(`[${(+x.lat).toFixed(5)}, ${(+x.lon).toFixed(5)}]  ${x.type}  ${x.display_name}`);
 }
 
-const STATUS = ['확정 전', '공사 중', '운행 중'];
+const STATUS = ['확정 전', '착공 전', '공사 중', '운행 중'];
 function check(c) {
   const L = c.lines || [], Z = c.zones || [], P = c.points || [], K = c.marks || [];
   for (const [k, max] of [['tag', 18], ['title', 14], ['sub', 24]]) {
@@ -46,7 +46,7 @@ function check(c) {
     if ([...c[k].replace(/\*/g, '')].length > max) die(`${k}이(가) ${max}자를 넘음(작은 칸에서 안 읽힘): ${c[k]}`);
   }
   if (K.length > 3) die('marks는 3개까지');
-  if (!L.length && !Z.length) die('lines나 zones가 있어야 함');
+  if (!L.length && !Z.length && !P.length) die('lines·zones·points 중 하나는 있어야 함');
   if (P.length > 6) die('points는 6개까지');
   for (const l of L) if (!STATUS.includes(l.status)) die('lines의 status는 ' + STATUS.join('·') + ' 중 하나');
   for (const [a, b] of [...P.map(p => p.at), ...K.map(p => p.at), ...L.flatMap(l => l.path), ...Z.flatMap(z => z.path)])
@@ -131,7 +131,7 @@ $('g').textContent = c.tag; $('h').textContent = c.title;
 c.sub.split('*').forEach((v,i) => { const e = document.createElement(i%2 ? 'b' : 'span'); e.textContent = v; e.style.whiteSpace = 'pre'; $('x').append(e); });
 let f = 138; while ($('h').offsetWidth > 968 && f > 84) $('h').style.fontSize = --f + 'px'; if ($('h').offsetWidth > 968) bad.push('제목이 너무 김');
 f = 50; while ($('x').offsetWidth > 850 && f > 40) $('s').style.fontSize = --f + 'px'; if ($('x').offsetWidth > 850) bad.push('설명이 너무 김');
-const why = [c.note, zones.length ? '구역 테두리는 고시 도면을 옮긴 대략적인 모양' : '', lines.length ? (lines.some(l => l.status === '확정 전') ? '선은 대략적인 방향, 역 자리 미정' : '선은 대략적인 방향') : ''].filter(Boolean);
+const why = [c.note, zones.length ? '구역 테두리는 고시 도면을 옮긴 대략적인 모양' : '', lines.length ? (lines.some(l => l.status === '확정 전') ? '선은 대략적인 방향, 역 자리 미정' : '선은 대략적인 방향') : '', !lines.length && !zones.length ? '점은 대략적인 위치' : ''].filter(Boolean);
 const cr = document.createElement('div'); cr.id = 'c'; cr.innerHTML = '<span></span>'; cr.firstChild.textContent = why.concat('지도 © OpenStreetMap · OpenMapTiles').join(' · '); document.body.append(cr);
 if (cr.firstChild.offsetWidth > 1050) { cr.style.fontSize = 19*1040/cr.firstChild.offsetWidth + 'px'; if (19*1040/cr.firstChild.offsetWidth < 15) bad.push('note가 너무 김'); }
 boxes.forEach((a,i) => { if (a.x<8 || a.x+a.w>1072 || a.y<8 || a.y+a.h>H-48) bad.push(a.n+' 이름이 지도 밖으로 나감');
