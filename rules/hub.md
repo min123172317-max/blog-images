@@ -11,7 +11,7 @@
 2. 재료: `python3 tools/hub_posts.py "[노선]"` 한 번(웹검색 0회). 초안 폴더가 있다고 나오면 그 원고의 【 】 칸만 채우고 4번으로 갑니다.
 3. 발표 결과: 국토부 보도자료를 korea.kr 보도자료 최신 목록(https://www.korea.kr/briefing/pressReleaseList.do?pageIndex=1)에서 먼저 찾고, 없을 때만 웹검색합니다. ★발표(공청회) 당일 오전에는 보도자료가 아직 없습니다 → 민국 생중계 캡처(슬라이드)를 1번 소제목 근거·사진으로 바로 쓰고, 확인은 오후에 정책뉴스(계획안 숫자가 먼저 올라옴) 1회로 합니다. 예산: 웹검색 3회·문서 3개. 기사는 근거가 아닙니다.
 4. 원고 틀(아래 H-3) 작성 → 원고 폴더 drafts/YYMMDD-영문노선-hub/원고.txt 저장 → 근거.txt와 함께 `python3 tools/gate.py --text 폴더` 통과까지 고침.
-5. 이미지: 1·2번 소제목에만 각 1~2장(1번 = 국토부 5차 국가철도망 노선도·목록 표, 2번 = 그 노선 노선도). 썸네일 00.jpg = 밤 지도 썸네일(image.md). addressbook.tsv에 이미 있는 그림을 먼저 쓰고, 찾기는 image.md대로.
+5. 이미지: 1·2번 소제목에만 각 1~2장(1번 = 국토부 5차 국가철도망 노선도·목록 표, 2번 = 그 노선 노선도). 썸네일 00.jpg = 지도 썸네일(image.md). addressbook.tsv에 이미 있는 그림을 먼저 쓰고, 찾기는 image.md대로.
 6. 서식: 지시 파일(형광펜: 서문 빨강 1, 1·2번 소제목은 image.md '서식', 발견 본문은 빨강 1개씩, 그 밖의 문단도 최소 1개) → minsom_format.py로 글 폴더에 index.html → push(image.md '올리기', gate.py 통과 뒤).
 7. addressbook.tsv 추가 + 피드백(data/feedback/YYMMDD-폴더-허브글.md) → 커밋 → main까지 합침 → 휴대폰 알림.
 

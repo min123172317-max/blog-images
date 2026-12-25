@@ -76,7 +76,8 @@ def map_title(img):
     f = os.path.join(os.path.dirname(img), "지도.json")
     if os.path.basename(img) != "00.jpg" or not os.path.isfile(f):
         return None
-    return re.sub(r"[\s*]", "", "".join(json.load(open(f, encoding="utf-8")).get("title", [])))
+    c = json.load(open(f, encoding="utf-8"))
+    return re.sub(r"[\s*]", "", "".join(c.get(k, "") for k in ("tag", "title", "sub")))
 
 
 def main():

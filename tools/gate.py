@@ -34,8 +34,10 @@ PERSONAL = [
 
 def conf_key(conf):
     """map_thumb.js가 그림 끝에 붙이는 표시. 제목·좌표가 바뀌면 달라진다."""
-    pts = [x["at"] for x in conf.get("points", [])] + [q for x in conf.get("lines", []) + conf.get("zones", []) for q in x["path"]]
-    s = "|".join(conf["title"] + [x.get("name", "") for x in conf.get("points", []) + conf.get("zones", [])] + ["%.5f,%.5f" % tuple(q) for q in pts])
+    named = [x for k in ("points", "marks", "zones") for x in conf.get(k, [])]
+    pts = [x["at"] for x in named if "at" in x] + [q for x in conf.get("lines", []) + conf.get("zones", []) for q in x["path"]]
+    s = "|".join([conf["tag"], conf["title"], conf["sub"], conf.get("note", "")] + [x["name"] for x in named]
+                 + [x["status"] for x in conf.get("lines", [])] + ["%.5f,%.5f" % tuple(q) for q in pts])
     return b"MAPKEY:" + hashlib.sha1(s.encode("utf-8")).hexdigest().encode()
 
 
@@ -109,7 +111,8 @@ def main():
         if os.path.exists(p("지도.json")):
             conf = json.load(open(p("지도.json"), encoding="utf-8"))
             flat = re.sub(r"[\s,]", "", text)
-            shown = " ".join(conf.get("title", []) + [x.get("name", "") for x in conf.get("points", []) + conf.get("zones", [])])
+            shown = " ".join([conf.get(k, "") for k in ("tag", "title", "sub", "note")]
+                             + [x.get("name", "") for x in conf.get("points", []) + conf.get("zones", [])])
             for num in re.findall(r"\d+(?:\.\d+)?", shown.replace(",", "")):
                 if not re.search(r"(?<![\d.])" + re.escape(num) + r"(?![\d]|\.\d)", flat):
                     stops.append("지도 썸네일의 숫자가 원고에 없음: " + num)
