@@ -9,13 +9,14 @@
   1. 뼈대: 제목, 요약(민솜 '본문 3줄 요약' 3줄 / 서울 '한눈에 보기' 5줄), 소제목 2개 이상
   2. 글쓴이 신상으로 읽힐 표현(직업·사는 곳·현장 방문·매수 시점)
   3. 사진: 지시.txt의 사진마다 출처와 파일이 있음, 폴더의 사진이 모두 쓰임, 00.jpg 있음
+  3-1. 지도 썸네일(지도.json): 제목 숫자와 구역 이름이 원고에 있음, 00.jpg가 지금 지도.json으로 만든 것임, 출처에 OpenStreetMap
   4. 사진 겹침: tools/img_dup.py에 '멈춤'이 없음
   5. 서식: index.html이 지금 원고·지시로 만든 것과 같음
   6. 근거.txt에 '사실 | 문서 | 쪽·주소' 줄이 3줄 이상
   7. 태그: 있고, 한글·영문·숫자만(네이버가 '-'·'·'를 거부)
 문체·길이의 좋고 나쁨은 여기서 보지 않는다(rules/rubric.md로 검토 에이전트가 봄).
 """
-import os, re, subprocess, sys, tempfile
+import hashlib, json, os, re, subprocess, sys, tempfile
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
@@ -28,6 +29,13 @@ PERSONAL = [
     (r"직접 (가 ?봤|가 ?보니|다녀왔|찾아가|둘러봤|걸어 ?봤)|임장을? (다녀|가 ?봤)|현장에 (가|나가) ?(봤|보니)", "현장 방문"),
     (r"제가 (매수|분양받|청약|산 |샀|계약)|(매수|입주)했을 때|저도 .{0,10}(매수했|샀습니다|분양받았)", "매수 시점"),
 ]
+
+
+def conf_key(conf):
+    """map_thumb.js가 그림 끝에 붙이는 표시. 제목·좌표가 바뀌면 달라진다."""
+    pts = [x["at"] for x in conf.get("points", [])] + [q for x in conf.get("lines", []) + conf.get("zones", []) for q in x["path"]]
+    s = "|".join(conf["title"] + [x.get("name", "") for x in conf.get("points", []) + conf.get("zones", [])] + ["%.5f,%.5f" % tuple(q) for q in pts])
+    return b"MAPKEY:" + hashlib.sha1(s.encode("utf-8")).hexdigest().encode()
 
 
 def main():
@@ -95,6 +103,25 @@ def main():
             stops.append("썸네일 00.jpg 없음")
         if len(jpgs) > 6:
             notes.append("사진 %d장: 글을 이해시키는 것만 남겼는지 확인" % len(jpgs))
+
+        # 3-1. 지도 썸네일
+        if os.path.exists(p("지도.json")):
+            conf = json.load(open(p("지도.json"), encoding="utf-8"))
+            flat = re.sub(r"[\s,]", "", text)
+            shown = " ".join(conf.get("title", []) + [x.get("name", "") for x in conf.get("points", []) + conf.get("zones", [])])
+            for num in re.findall(r"\d+(?:\.\d+)?", shown.replace(",", "")):
+                if not re.search(r"(?<![\d.])" + re.escape(num) + r"(?![\d]|\.\d)", flat):
+                    stops.append("지도 썸네일의 숫자가 원고에 없음: " + num)
+            for z in conf.get("zones", []):
+                if re.sub(r"\s", "", z.get("name", "")) not in flat:
+                    stops.append("지도 썸네일의 구역 이름이 원고에 없음: " + z.get("name", ""))
+            cap = [l for l in open(spec_path, encoding="utf-8") if re.match(r"사진:\s*00\.jpg", l)] if os.path.exists(spec_path) else []
+            if cap and "OpenStreetMap" not in cap[0]:
+                stops.append("지도 썸네일 출처에 OpenStreetMap이 없음(이용 조건)")
+            if os.path.exists(p("00.jpg")) and conf_key(conf) not in open(p("00.jpg"), "rb").read()[-64:]:
+                stops.append("00.jpg가 지금 지도.json으로 만든 그림이 아님(map_thumb.js를 다시 돌릴 것)")
+        elif ms["seoul"]:
+            notes.append("서울 글인데 지도 썸네일이 아님: 고시 도면을 못 구했거나 구역·노선이 없는 글일 때만(image.md)")
 
         # 4. 겹침
         r = subprocess.run([sys.executable, "-I", os.path.join(ROOT, "tools", "img_dup.py"), name],

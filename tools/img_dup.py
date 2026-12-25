@@ -18,6 +18,7 @@
 import argparse
 import datetime
 import glob
+import json
 import os
 import re
 import sys
@@ -70,6 +71,14 @@ def folder_date(name):
         return None
 
 
+def map_title(img):
+    """지도 썸네일(tools/map_thumb.js)이면 제목을 돌려준다. 같은 노선은 바탕이 같을 수밖에 없어 제목으로 가른다."""
+    f = os.path.join(os.path.dirname(img), "지도.json")
+    if os.path.basename(img) != "00.jpg" or not os.path.isfile(f):
+        return None
+    return re.sub(r"[\s*]", "", "".join(json.load(open(f, encoding="utf-8")).get("title", [])))
+
+
 def main():
     ap = argparse.ArgumentParser(description="글 폴더 사진 중복 검사")
     ap.add_argument("folder", help="검사할 글 폴더(예: 261211-dongtan-tram)")
@@ -106,7 +115,8 @@ def main():
     # ① 썸네일
     thumb = os.path.join(folder, "00.jpg")
     if thumb in H:
-        hit = [o for o in others if o in H and near(H[thumb], H[o])]
+        mt = map_title(thumb)
+        hit = [o for o in others if o in H and (map_title(o) == mt if mt and map_title(o) else near(H[thumb], H[o]))]
         if hit:
             stop.append("썸네일 00.jpg가 최근 글 사진과 거의 같음: " + ", ".join(sorted(hit)[-4:]))
 
