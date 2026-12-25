@@ -53,7 +53,7 @@ SEOUL_TOP = re.compile(r"강남|서초|송파|강동|용산|성동|광진|동대
 SEOUL_OK = re.compile(r"서울|강북|강남권|한강")
 JB = re.compile(r"재건축|재개발|정비|신통|신속통합|모아타운|모아주택|가로주택|조합|관리처분|사업시행|통합심의|시공사|이주|철거|분담금|비례율|구역")
 RULE = re.compile(r"토허|토지거래|허가구역|투기과열|규제|지위 ?양도|대출|거래량|실거래|신고가|재초환|전매")
-SEOUL_EXCLUDE = re.compile(r"청약|당첨|미달|줍줍|모집공고|모델하우스|가입인사|등업|광고|홍보|직거래|매물|대통령|정치|국힘|민주당|체포|성범죄|살인|사망|폭행|경찰|장관동정|비대위|조합장 ?해임")
+SEOUL_EXCLUDE = re.compile(r"청약|당첨|미달|줍줍|모집공고|모델하우스|가입인사|등업|광고|홍보|직거래|매물|대통령|정치|국힘|민주당|체포|성범죄|살인|사망|폭행|경찰|장관동정")  # 조합 갈등(비대위·해임)은 2026-12-26부터 버리지 않는다
 
 
 def load_sources(fname="data/sources.tsv"):
@@ -106,15 +106,16 @@ def youtube_items(src, cutoff_ms, min_views):
 
 
 def hankyung_items(src):
-    h = get("https://www.hankyung.com/ranking")
+    # 종합 랭킹(/ranking)은 증시·연예뿐이라 2026-12-25에 0건이었다. 부동산면 위쪽 기사를 화면 순서대로 읽는다.
+    h = get("https://www.hankyung.com/realestate")
     out = []
     for rank, (url, t) in enumerate(re.findall(r'class="news-tit"[^>]*>\s*<a href="([^"]+)"[^>]*>(.*?)</a>', h, re.S), 1):
         title = html.unescape(re.sub("<[^>]+>", "", t)).strip()
-        if HK_KEEP.search(title):
+        if rank <= 12 and not re.search(r"등 \d+건$", title):   # 부동산면이라 낱말로 거르지 않는다. 아래쪽은 묵은 기획·매물 목록
             # 조회수 숫자가 없으므로 순위를 가짜 조회수로 환산(1위=30, 30위=1)
-            out.append({"src": src["name"], "title": title, "menu": f"랭킹 {rank}위",
+            out.append({"src": src["name"], "title": title, "menu": f"부동산면 {rank}번째",
                         "views": 31 - rank, "comments": 0, "ts": time.time(), "url": url})
-    return out
+    return out[:10]
 
 
 def naver_items(src):

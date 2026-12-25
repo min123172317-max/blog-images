@@ -3,7 +3,7 @@
 
 ## 도구 (tools/)
 - topic_scan.py(연관어·중복 확인, --kw·--check·--seoul) · source_scan.py(외부 반응, --seoul) · topic_memory.py(터진 주제 기억, --week·--month·--offline)
-- topic_stock.py(글감 창고 data/stock/: cafe 카페 반응 쌓기, check 양식·자동완성 검사, list 묶어 보기, use 사용 표시. rules/stock.md)
+- topic_stock.py(글감 창고 data/stock/: cafe 카페 반응 쌓기, hot 화제인데 창고에 없는 것(--save는 data/stock/hot.md), check 양식·자동완성 검사, list 묶어 보기, use 사용 표시. rules/stock.md)
 - blog_stats.py·views_compare.py(통계) · popular_posts.py → data/popular_posts.tsv(인기 글 목록, 통계 반영 때 갱신)
 - post_feedback.py(발행한 글의 검색 노출 재기·통계 볼 글 고르기·원인 진단, rules/stats.md 9-9)
 - gate.py(올리기 전 관문. 원고만 볼 때 --text) · minsom_format.py(서식. 옛 문체 점검은 --old-check) · overlap_check.py(민솜판 원본 겹침 검사)

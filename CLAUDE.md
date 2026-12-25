@@ -22,7 +22,7 @@
 ## 명령별로 먼저 읽을 파일
 | 명령 | 읽을 파일 |
 |---|---|
-| 글감 찾아줘 | rules/topic.md + rules/angle.md 3 |
+| 글감 찾아줘 | rules/stock.md '고를 때' + rules/topic.md + rules/angle.md 3 |
 | 글 써줘 / 최종 원고로 발행해줘 | rules/write.md + rules/research.md + examples/ 견본 1편 |
 | 이미지 찾아줘 | rules/image.md (연말결산 글이면 + rules/yearend.md Y-6) |
 | "바로"가 들어간 명령(바로 올려줘·바로 보여줘·바로 써줘) | rules/handoff.md 7-E + 글·이미지 파일 |

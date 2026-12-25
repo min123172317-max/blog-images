@@ -3,7 +3,7 @@
 """글감 창고(data/stock/). 피클·뮤즈·Claude가 하루 세 번 쌓고, 고르는 일은 나중에 한다(rules/stock.md).
 
     python3 -I tools/topic_stock.py cafe                 # Claude: 카페·유튜브·뉴스 랭킹 반응을 cafe_log.tsv에 쌓기
-    python3 -I tools/topic_stock.py hot                  # 지금 화제인데 창고에 글감이 없는 것부터 보여 주기
+    python3 -I tools/topic_stock.py hot [--save]         # 지금 화제인데 창고에 글감이 없는 것부터 보여 주기(--save: data/stock/hot.md로 남김)
     python3 -I tools/topic_stock.py check 파일.md [...]  # 올리기 전 양식 검사 + 검색어 자동완성 O/X
     python3 -I tools/topic_stock.py list [--seoul]       # 지금 쓸 수 있는 글감을 한 표로(겹친 출처·요즘 쓴 주제 표시)
     python3 -I tools/topic_stock.py use 파일이름#번호 글폴더   # 방을 열기 전에 '사용' 표시
@@ -28,12 +28,16 @@ SOURCES = ("홈판", "고시", "보도자료", "정책브리핑", "카페", "호
 OFFICIAL = ("고시", "보도자료", "정책브리핑")
 YT_DAYS, YT_VIEWS = 14, 30000   # 유튜브는 며칠에 걸쳐 터진다: 어제 이후만 보면 100만 회 영상도 놓친다(2026-12-25)
 MEDIA_SKIP = re.compile(r"#shorts|분양청문회|\[AD\]|모집공고|줍줍|탄핵|코스피|증시|비트코인|날씨")
-# 회차마다 꼭 있어야 하는 것(2026-12-26 07시 회차부터 check가 막음). 못 채우면 파일에 '못 채움: 출처 - 이유' 한 줄.
-QUOTA_FROM = "2026-12-26"
-QUOTA = {"pickle": (("홈판", 6), ("유튜브", 2)), "muse": (("뉴스", 5),), "claude": (("카페", 5), ("유튜브", 2))}
-MINSOM_MIN = {"pickle": 8, "muse": 10, "claude": 5}
-WIDE_MIN = 3            # 민솜 글감 중 '범위: 수도권' 또는 '범위: 전국'
-OFFICIAL_MAX = 0.6      # 고시·보도자료만으로 된 글감의 비율 상한
+# 출처별 최소 개수·고시 60% 상한은 2026-12-26에 없앴다: 출처 칸에 낱말만 넣으면 통과돼 약한 글감만 늘린다.
+# 대신 check와 hot이 '화제 상위 10개 중 창고에 없는 것'을 세어 보여 준다. 범위 칸만 12-26 회차부터 검사한다.
+RANGE_FROM = "2026-12-26"
+# 카페 글에서 버릴 제목. '분양·대출·미달·모집공고'는 버리지 않는다(2026-12-26: 그날 카페 1위 반포124 분양 글이 통째로 빠졌음)
+CAFE_SKIP = re.compile(r"청약|당첨|줍줍|무순위|가입인사|등업|광고|홍보|직거래|매물|대통령|정치|국힘|민주당|한동훈|체포|불법촬영|성범죄|살인|사망|폭행|경찰|장관동정|종부세|양도세|취득세|증여세")
+# NAME(역·노선·구역)에 안 걸리는 단지·터 이름. 화제에 자주 나오는데 대조에서 빠지면 여기에 한 낱말 더한다.
+LANDMARK = re.compile(r"은마|잠실주공5|잠5|그라시움|파크포레온|올파포|헬리오|엘스|리센츠|원베일리|마래푸|문복|아크메르|메타폴리스|하이닉스|공공기관 ?이전|코스트코|돔구장|경마장")
+LANDMARK_AS = {"올파포": "파크포레온", "잠5": "잠실주공5", "공공기관 이전": "공공기관이전"}
+# '반포124', '문복12', 'C32' 같은 번호 붙은 이름. 화제와 글감이 같은 사건인지 볼 때 쓴다.
+CODE = re.compile(r"[가-힣]{2,4} ?\d{1,3}(?![\d,.]|억|만|평|%|년|월|일|시|위|회|차|개|명|건|호선|단지|구역|지구|동|층|세대|가구|분|km|㎡|조|배|살|대|번|곳|편|주|타입|평형)|(?<![A-Za-z])[A-Z]-?\d{1,2}(?![\d.])")
 BANNED = re.compile(r"청약|줍줍|무순위|모집공고|종부세|양도세|취득세|증여세")
 # 같은 주제인지 보는 이름: 역·노선·구역·지구·터널·도로·동네
 NAME = re.compile(r"GTX-?[A-F]|아이파크캐슬|롯데캐슬|파크포레온|[가-힣]{2,8}\d{0,2}(?:구역|지구)|[가-힣]{2,8}(?:터널|고속도로|고속화도로|환승센터|버스터미널|호수공원|아파트)(?![가-힣])"
@@ -52,6 +56,7 @@ GENERIC = re.compile(r"(?:공공주택지구|정비촉진지구|계획구역|허
 AREA = re.compile(r"분당|산본|평촌|일산|중동|교산|원삼|용인|평택|화성|기흥|이천|미사|세교|병점|압구정|은마|상계|목동|여의도|노량진|성수|반포|잠실|한남")
 WORK = (("재건축", re.compile(r"재건축|재개발|선도지구|정비구역|신도시|은마|주공")), ("반도체", re.compile(r"반도체|클린룸|하이닉스")),
         ("개발제한", re.compile(r"개발행위|제한지역|컬처지구")))
+ISSUE_NAMES = {"토지거래허가", "1기신도시"}
 ISSUE = (("토지거래허가", re.compile(r"토지거래허가|토허제")), ("1기신도시", re.compile(r"1기 ?신도시")))
 HOT_WORD = re.compile(r"공공기관|철도망|급매|신고가|하이닉스|삼성전자|돔구장|경마장|신공항|KTX|GTX-?[A-F]?|행신역|버스터미널|수영장|코스트코|상가|시공사|신사옥|전세|월세")
 WEAK = {"수도권", "아파트", "서울", "강남", "반포", "분당", "동탄", "화성", "용인", "수원", "성남", "역세권", "확정", "노선", "개통", "연장", "철도", "착공", "재건축", "재개발", "조합", "구역", "강동", "송파", "서초"}
@@ -138,7 +143,7 @@ def cmd_cafe(a):
                 if MEDIA_SKIP.search(title) or BANNED.search(title):
                     continue
                 blog = "서울" if ss.SEOUL_TOP.search(title) and not ss.RAIL.search(title) else "민솜"
-            elif ss.EXCLUDE.search(title) or BANNED.search(title):
+            elif typ == "cafe" and CAFE_SKIP.search(title) or typ != "cafe" and (ss.EXCLUDE.search(title) or BANNED.search(title)):
                 continue
             if POLITICS.search(title) or x["src"] != "역쟁이TV" and (typ != "cafe" or OPEN_BOARD.search(x["menu"])) and not KEEP.search(title):
                 continue
@@ -222,28 +227,56 @@ def deadline(c):
 
 
 def quota_errors(path, cards):
-    """회차 파일이 고시·보도자료로만 차는 것을 막는다(2026-12-25: 13시·19시 98개 중 카페·홈판 0개)."""
+    """민솜 글감에 범위 칸이 있는지만 본다(개수 검사는 2026-12-26에 없앰)."""
     m = re.fullmatch(r"(\d{4}-\d\d-\d\d)-\d\d-(pickle|muse|claude)\.md", os.path.basename(path))
-    if not m or m.group(1) < QUOTA_FROM or not cards:
+    if not m or m.group(1) < RANGE_FROM:
         return []
-    who, out = m.group(2), []
-    with open(path, encoding="utf-8") as f:
-        why = " ".join(re.findall(r"^못 채움: *(.{8,})$", f.read(), re.M))
-    for src, need in QUOTA[who]:
-        n = sum(src in c.get("출처", "") for c in cards)
-        if n < need and src not in why:
-            out.append("%s 글감 %d개(최소 %d). 정말 못 봤으면 '못 채움: %s - 이유' 한 줄" % (src, n, need, src))
-    mins = [c for c in cards if c.get("블로그") == "민솜"]
-    if len(mins) < MINSOM_MIN[who] and "민솜" not in why:
-        out.append("민솜 글감 %d개(최소 %d)" % (len(mins), MINSOM_MIN[who]))
-    if any(c.get("범위") not in ("경기남부", "수도권", "전국") for c in mins):
-        out.append("민솜 글감에 '범위: 경기남부/수도권/전국' 칸이 빠짐")
-    wide = sum(c.get("범위") in ("수도권", "전국") for c in mins)
-    if wide < WIDE_MIN and "범위" not in why:
-        out.append("민솜 수도권·전국 글감 %d개(최소 %d)" % (wide, WIDE_MIN))
-    only = sum(all(k in OFFICIAL for k in [s for s in SOURCES if s in c.get("출처", "")]) for c in cards)
-    if only > len(cards) * OFFICIAL_MAX and "공식" not in why:
-        out.append("고시·보도자료만 근거인 글감이 %d/%d개(%d%%까지)" % (only, len(cards), OFFICIAL_MAX * 100))
+    if any(c.get("범위") not in ("경기남부", "수도권", "전국") for c in cards if c.get("블로그") == "민솜"):
+        return ["민솜 글감에 '범위: 경기남부/수도권/전국' 칸이 빠짐"]
+    return []
+
+
+def codes(text):
+    """번호 붙은 이름 + 자주 화제가 되는 단지·터 이름(줄임말은 본이름으로)"""
+    return {re.sub(r"[ -]", "", x) for x in CODE.findall(text)} | {LANDMARK_AS.get(x, x) for x in LANDMARK.findall(text)}
+
+
+def card_text(c):
+    return " ".join((c["제목안"], c.get("주제키", "").replace("_", " "), c.get("검색어", "")))
+
+
+def match(title, cards):
+    """화제 제목과 같은 사건으로 볼 글감. 역·노선·구역 이름이나 번호 붙은 이름이 같거나, 화제 낱말이 둘 이상 겹칠 때만.
+    (낱말 하나만 겹쳐도 '비슷'이라 하던 때는 '강북'·'급매'·'수영장'으로 다른 사건이 가려졌다.)"""
+    n, k, w = {x for x in names(title) if "·" not in x and x not in ISSUE_NAMES}, codes(title), topic_words(title)
+    best, why = None, set()
+    for c, cn, ck, cw in cards:
+        hit = {x for x in n for y in cn if same(x, y)} | (k & ck)
+        if not hit and len(w & cw) >= 2:
+            hit = w & cw
+        if len(hit) > len(why):
+            best, why = c, hit
+    return best, why
+
+
+def hot_rows(top):
+    """최근 2일 화제를 블로그별로 센 순서대로. [(블로그, 기록, 같은 글감, 겹친 말)]"""
+    since = (now() - dt.timedelta(days=2)).strftime("%Y-%m-%d %H:%M")
+    cards = [c for p in sorted(glob.glob(os.path.join(STOCK, "20*.md")))[-24:] for c in parse(p)[0]]
+    cc = [(c, names(card_text(c)), codes(card_text(c)), topic_words(card_text(c))) for c in cards]
+    out = []
+    for blog in ("민솜", "서울"):
+        L = sorted((r for r in read_tsv(LOG) if r["최근"] >= since and r["블로그"] == blog), key=heat_of, reverse=True)[:top]
+        out += [(blog, r) + match(r["제목"], cc) for r in L]
+    return out
+
+
+def missing(rows, n=10):
+    """블로그별 화제 상위 n개 중 창고에 글감이 없는 개수"""
+    out = {}
+    for blog in ("민솜", "서울"):
+        L = [x for x in rows if x[0] == blog][:n]
+        out[blog] = (sum(1 for x in L if not x[2]), len(L))
     return out
 
 
@@ -264,22 +297,26 @@ def heat_of(r):
 
 def cmd_hot(a):
     """최근 2일 화제를 위에서부터 보여 주고, 창고 글감과 겹치지 않는 것은 '글감 없음'으로 표시한다."""
-    since = (now() - dt.timedelta(days=2)).strftime("%Y-%m-%d %H:%M")
-    cards = [c for p in sorted(glob.glob(os.path.join(STOCK, "20*.md")))[-24:] for c in parse(p)[0]]
-    cw = [(c, topic_words(" ".join((c["제목안"], c.get("주제키", "").replace("_", " "), c.get("검색어", ""))))) for c in cards]
-    recent = recent_posts()
+    rows, recent, out = hot_rows(a.top), recent_posts(), []
+    miss = missing(rows)
+    out.append("화제 상위 10개 중 창고에 글감이 없는 것: " + ", ".join("%s %d/%d" % (b, m, n) for b, (m, n) in miss.items())
+               + "  (%s 기준)" % now().strftime("%Y-%m-%d %H:%M"))
     for blog in ("민솜", "서울"):
-        L = sorted((r for r in read_tsv(LOG) if r["최근"] >= since and r["블로그"] == blog), key=heat_of, reverse=True)[:a.top]
-        print("\n# %s 화제 %d개 (세기 | 출처 | 제목 | 창고에 있는 글감)" % (blog, len(L)))
-        for r in L:
-            w = topic_words(r["제목"])
-            best = max(cw, key=lambda x: len(w & x[1]), default=None)
-            hit = best and w & best[1]
+        L = [x for x in rows if x[0] == blog]
+        out.append("\n# %s 화제 %d개 (세기 | 출처 | 제목 | 창고에 있는 글감)" % (blog, len(L)))
+        for _, r, best, hit in L:
             wrote = sorted({"%s %s" % (x, recent[y]) for x in names(r["제목"]) for y in recent if same(x, y)})
-            print("  %5d | %s %s | %s | %s%s" % (heat_of(r), r["출처"], r["게시판"][:8], r["제목"][:52],
-                  "비슷: %s (%s)" % (best[0]["id"][5:], "·".join(sorted(hit)[:3])) if hit else "◆글감 없음",
-                  "  ★" + ", ".join(wrote[:2]) if wrote else ""))
-    print("\n'비슷'은 낱말이 같다는 뜻일 뿐이니 같은 사건인지 눈으로 봅니다. ★는 7일 안에 쓴 이름이고, 새 사건이면 [후속]으로 올립니다.")
+            out.append("  %5d | %s %s | %s | %s%s" % (heat_of(r), r["출처"], r["게시판"][:8], r["제목"][:52],
+                       "있음: %s (%s)" % (best["id"][5:], "·".join(sorted(hit)[:3])) if best else "◆글감 없음",
+                       "  ★" + ", ".join(wrote[:2]) if wrote else ""))
+    out.append("\n'있음'은 이름이 같다는 뜻이니 같은 사건인지 눈으로 봅니다. ★는 7일 안에 쓴 이름이고, 새 사건이면 [후속]으로 올립니다.\n"
+               "시세 나열·하락 논쟁·맛집·잡담은 글감이 아닙니다. 고유 이름(단지·구역·역)과 날짜 있는 사건만 글감으로 올립니다.")
+    text = "\n".join(out)
+    print(text)
+    if a.save:
+        with open(os.path.join(STOCK, "hot.md"), "w", encoding="utf-8") as f:
+            f.write("# 지금 화제 (Claude가 06:47·12:47·18:47에 새로 만듦. 카페 글 제목은 관심이 어디 몰리는지 보는 용도이고 옮기지 않습니다)\n\n" + text + "\n")
+        print("\n→ data/stock/hot.md")
 
 
 def cmd_check(a):
@@ -322,6 +359,11 @@ def cmd_check(a):
             bad += len(err)
             print("  %s. %s%s" % (c["번호"], " ".join("%s(%s)" % (w, sug[w]) for w in words(c)) or "검색어 없음",
                                   "  ← 고칠 것: " + " / ".join(err) if err else "") + ("  ★요즘 씀: " + ", ".join(hot) if hot else ""))
+    try:
+        print("\n참고(막지 않음): 화제 상위 10개 중 창고에 글감이 없는 것 " + ", ".join("%s %d/%d" % (b, m, n) for b, (m, n) in missing(hot_rows(10)).items())
+              + " — `hot`으로 무엇인지 봅니다")
+    except Exception:
+        pass
     print("\n통과" if not bad else "\n고칠 것 %d개" % bad)
     sys.exit(1 if bad else 0)
 
@@ -403,7 +445,7 @@ def main():
     c.add_argument("--days", type=int, default=1, help="며칠 전 0시부터(기본 1 = 어제 0시)")
     c.add_argument("--views", type=int, default=500)
     c.add_argument("--comments", type=int, default=10)
-    h = sp.add_parser("hot"); h.add_argument("--top", type=int, default=25)
+    h = sp.add_parser("hot"); h.add_argument("--top", type=int, default=25); h.add_argument("--save", action="store_true")
     k = sp.add_parser("check"); k.add_argument("files", nargs="+")
     l = sp.add_parser("list"); l.add_argument("--seoul", action="store_true")
     u = sp.add_parser("use"); u.add_argument("card"); u.add_argument("folder")
