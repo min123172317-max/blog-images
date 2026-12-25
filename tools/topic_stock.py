@@ -3,6 +3,7 @@
 """글감 창고(data/stock/). 피클·뮤즈·Claude가 하루 세 번 쌓고, 고르는 일은 나중에 한다(rules/stock.md).
 
     python3 -I tools/topic_stock.py cafe                 # Claude: 카페·유튜브·뉴스 랭킹 반응을 cafe_log.tsv에 쌓기
+    python3 -I tools/topic_stock.py hot                  # 지금 화제인데 창고에 글감이 없는 것부터 보여 주기
     python3 -I tools/topic_stock.py check 파일.md [...]  # 올리기 전 양식 검사 + 검색어 자동완성 O/X
     python3 -I tools/topic_stock.py list [--seoul]       # 지금 쓸 수 있는 글감을 한 표로(겹친 출처·요즘 쓴 주제 표시)
     python3 -I tools/topic_stock.py use 파일이름#번호 글폴더   # 방을 열기 전에 '사용' 표시
@@ -25,6 +26,14 @@ RECENT_DAYS = 7         # '요즘 씀'으로 보는 날
 NEED = ["블로그", "주제키", "출처", "검색어", "질문", "기한"]
 SOURCES = ("홈판", "고시", "보도자료", "정책브리핑", "카페", "호갱노노", "검색어", "뉴스", "유튜브")
 OFFICIAL = ("고시", "보도자료", "정책브리핑")
+YT_DAYS, YT_VIEWS = 14, 30000   # 유튜브는 며칠에 걸쳐 터진다: 어제 이후만 보면 100만 회 영상도 놓친다(2026-12-25)
+MEDIA_SKIP = re.compile(r"#shorts|분양청문회|\[AD\]|모집공고|줍줍|탄핵|코스피|증시|비트코인|날씨")
+# 회차마다 꼭 있어야 하는 것(2026-12-26 07시 회차부터 check가 막음). 못 채우면 파일에 '못 채움: 출처 - 이유' 한 줄.
+QUOTA_FROM = "2026-12-26"
+QUOTA = {"pickle": (("홈판", 6), ("유튜브", 2)), "muse": (("뉴스", 5),), "claude": (("카페", 5), ("유튜브", 2))}
+MINSOM_MIN = {"pickle": 8, "muse": 10, "claude": 5}
+WIDE_MIN = 3            # 민솜 글감 중 '범위: 수도권' 또는 '범위: 전국'
+OFFICIAL_MAX = 0.6      # 고시·보도자료만으로 된 글감의 비율 상한
 BANNED = re.compile(r"청약|줍줍|무순위|모집공고|종부세|양도세|취득세|증여세")
 # 같은 주제인지 보는 이름: 역·노선·구역·지구·터널·도로·동네
 NAME = re.compile(r"GTX-?[A-F]|아이파크캐슬|롯데캐슬|파크포레온|[가-힣]{2,8}\d{0,2}(?:구역|지구)|[가-힣]{2,8}(?:터널|고속도로|고속화도로|환승센터|버스터미널|호수공원|아파트)(?![가-힣])"
@@ -44,6 +53,8 @@ AREA = re.compile(r"분당|산본|평촌|일산|중동|교산|원삼|용인|평�
 WORK = (("재건축", re.compile(r"재건축|재개발|선도지구|정비구역|신도시|은마|주공")), ("반도체", re.compile(r"반도체|클린룸|하이닉스")),
         ("개발제한", re.compile(r"개발행위|제한지역|컬처지구")))
 ISSUE = (("토지거래허가", re.compile(r"토지거래허가|토허제")), ("1기신도시", re.compile(r"1기 ?신도시")))
+HOT_WORD = re.compile(r"공공기관|철도망|급매|신고가|하이닉스|삼성전자|돔구장|경마장|신공항|KTX|GTX-?[A-F]?|행신역|버스터미널|수영장|코스트코|상가|시공사|신사옥|전세|월세")
+WEAK = {"수도권", "아파트", "서울", "강남", "반포", "분당", "동탄", "화성", "용인", "수원", "성남", "역세권", "확정", "노선", "개통", "연장", "철도", "착공", "재건축", "재개발", "조합", "구역", "강동", "송파", "서초"}
 # '3만 1,188', '1만5,420' 같은 큰 수가 같으면 같은 발표로 본다
 BIGNUM = re.compile(r"\d+만 ?\d,?\d{3}")
 
@@ -84,6 +95,7 @@ def cmd_cafe(a):
     """출처마다 어제 0시 이후 글을 모아 주소 기준으로 합친다. 다시 본 글은 조회수를 고치고 앞 값을 '지난조회'에 둔다."""
     today = now().replace(hour=0, minute=0, second=0, microsecond=0)
     cutoff = (today - dt.timedelta(days=a.days)).timestamp() * 1000
+    yt_cutoff = (today - dt.timedelta(days=YT_DAYS)).timestamp() * 1000
     jobs, seen = [], set()
     for blog, fname in (("민솜", "data/sources.tsv"), ("서울", "data/sources_seoul.tsv")):
         for s in ss.load_sources(fname):
@@ -93,7 +105,7 @@ def cmd_cafe(a):
                     if (s["id"], m) not in seen:
                         seen.add((s["id"], m))
                         jobs.append((blog, dict(s, menus=[m] if m else [])))
-            elif s["type"] in ("youtube", "hankyung", "kyeonggi") and (s["type"], s["id"]) not in seen:
+            elif s["type"] in ("youtube", "hankyung", "kyeonggi", "naver") and (s["type"], s["id"]) not in seen:
                 seen.add((s["type"], s["id"]))
                 jobs.append((blog, s))
 
@@ -101,9 +113,10 @@ def cmd_cafe(a):
         blog, s = job
         try:
             got = {"cafe": lambda: ss.cafe_items(s, cutoff),
-                   "youtube": lambda: ss.youtube_items(s, cutoff, 50000),
+                   "youtube": lambda: ss.youtube_items(s, yt_cutoff, YT_VIEWS),
                    "hankyung": lambda: ss.hankyung_items(s),
-                   "kyeonggi": lambda: ss.kyeonggi_items(s)}[s["type"]]()
+                   "kyeonggi": lambda: ss.kyeonggi_items(s),
+                   "naver": lambda: ss.naver_items(s)}[s["type"]]()
             return [(blog, s["type"], x) for x in got], None
         except Exception as e:
             return [], "%s %s: %s %s" % (s["name"], ",".join(s["menus"]), type(e).__name__, str(e)[:60])
@@ -121,13 +134,17 @@ def cmd_cafe(a):
     for got, _ in res:
         for blog, typ, x in got:
             title = clean(x["title"])
-            if ss.EXCLUDE.search(title) or BANNED.search(title):
+            if typ in ("youtube", "naver"):
+                if MEDIA_SKIP.search(title) or BANNED.search(title):
+                    continue
+                blog = "서울" if ss.SEOUL_TOP.search(title) and not ss.RAIL.search(title) else "민솜"
+            elif ss.EXCLUDE.search(title) or BANNED.search(title):
                 continue
-            if POLITICS.search(title) or (typ != "cafe" or OPEN_BOARD.search(x["menu"])) and not KEEP.search(title):
+            if POLITICS.search(title) or x["src"] != "역쟁이TV" and (typ != "cafe" or OPEN_BOARD.search(x["menu"])) and not KEEP.search(title):
                 continue
             if typ == "cafe" and x["views"] < a.views and x["comments"] < a.comments:
                 continue
-            if typ in ("hankyung", "kyeonggi"):
+            if typ in ("hankyung", "kyeonggi", "naver"):
                 x["views"] = 0      # 순위를 환산한 가짜 조회수라 적지 않는다(순위는 게시판 칸)
             r = rows.get(x["url"])
             if r is None:
@@ -204,6 +221,67 @@ def deadline(c):
         return None
 
 
+def quota_errors(path, cards):
+    """회차 파일이 고시·보도자료로만 차는 것을 막는다(2026-12-25: 13시·19시 98개 중 카페·홈판 0개)."""
+    m = re.fullmatch(r"(\d{4}-\d\d-\d\d)-\d\d-(pickle|muse|claude)\.md", os.path.basename(path))
+    if not m or m.group(1) < QUOTA_FROM or not cards:
+        return []
+    who, out = m.group(2), []
+    with open(path, encoding="utf-8") as f:
+        why = " ".join(re.findall(r"^못 채움: *(.{8,})$", f.read(), re.M))
+    for src, need in QUOTA[who]:
+        n = sum(src in c.get("출처", "") for c in cards)
+        if n < need and src not in why:
+            out.append("%s 글감 %d개(최소 %d). 정말 못 봤으면 '못 채움: %s - 이유' 한 줄" % (src, n, need, src))
+    mins = [c for c in cards if c.get("블로그") == "민솜"]
+    if len(mins) < MINSOM_MIN[who] and "민솜" not in why:
+        out.append("민솜 글감 %d개(최소 %d)" % (len(mins), MINSOM_MIN[who]))
+    if any(c.get("범위") not in ("경기남부", "수도권", "전국") for c in mins):
+        out.append("민솜 글감에 '범위: 경기남부/수도권/전국' 칸이 빠짐")
+    wide = sum(c.get("범위") in ("수도권", "전국") for c in mins)
+    if wide < WIDE_MIN and "범위" not in why:
+        out.append("민솜 수도권·전국 글감 %d개(최소 %d)" % (wide, WIDE_MIN))
+    only = sum(all(k in OFFICIAL for k in [s for s in SOURCES if s in c.get("출처", "")]) for c in cards)
+    if only > len(cards) * OFFICIAL_MAX and "공식" not in why:
+        out.append("고시·보도자료만 근거인 글감이 %d/%d개(%d%%까지)" % (only, len(cards), OFFICIAL_MAX * 100))
+    return out
+
+
+def topic_words(text):
+    """제목끼리 같은 화제인지 보는 말: 역·노선·구역 이름, 동네, 큰 화제 낱말."""
+    out = names(text) | set(PLACE.findall(text)) | set(HOT_WORD.findall(text))
+    return {w for w in out if len(w) > 1 and w not in WEAK}
+
+
+def heat_of(r):
+    """카페 = 조회 + 댓글 100, 유튜브 = 조회 100분의 1, 뉴스 랭킹 = 순위 점수. 서로 견줄 만한 크기로만 맞춘 값."""
+    if r["출처"] == "네이버뉴스":
+        m = re.search(r"(\d+)위", r["게시판"])
+        return max(0, 6 - int(m.group(1))) * 300 if m else 0
+    v = int(r["조회"] or 0)
+    return v // 100 if "youtube" in r["주소"] else v + 100 * min(int(r["댓글"] or 0), 60)   # 댓글 수백 개는 홍보·출석 글인 때가 많다
+
+
+def cmd_hot(a):
+    """최근 2일 화제를 위에서부터 보여 주고, 창고 글감과 겹치지 않는 것은 '글감 없음'으로 표시한다."""
+    since = (now() - dt.timedelta(days=2)).strftime("%Y-%m-%d %H:%M")
+    cards = [c for p in sorted(glob.glob(os.path.join(STOCK, "20*.md")))[-24:] for c in parse(p)[0]]
+    cw = [(c, topic_words(" ".join((c["제목안"], c.get("주제키", "").replace("_", " "), c.get("검색어", ""))))) for c in cards]
+    recent = recent_posts()
+    for blog in ("민솜", "서울"):
+        L = sorted((r for r in read_tsv(LOG) if r["최근"] >= since and r["블로그"] == blog), key=heat_of, reverse=True)[:a.top]
+        print("\n# %s 화제 %d개 (세기 | 출처 | 제목 | 창고에 있는 글감)" % (blog, len(L)))
+        for r in L:
+            w = topic_words(r["제목"])
+            best = max(cw, key=lambda x: len(w & x[1]), default=None)
+            hit = best and w & best[1]
+            wrote = sorted({"%s %s" % (x, recent[y]) for x in names(r["제목"]) for y in recent if same(x, y)})
+            print("  %5d | %s %s | %s | %s%s" % (heat_of(r), r["출처"], r["게시판"][:8], r["제목"][:52],
+                  "비슷: %s (%s)" % (best[0]["id"][5:], "·".join(sorted(hit)[:3])) if hit else "◆글감 없음",
+                  "  ★" + ", ".join(wrote[:2]) if wrote else ""))
+    print("\n'비슷'은 낱말이 같다는 뜻일 뿐이니 같은 사건인지 눈으로 봅니다. ★는 7일 안에 쓴 이름이고, 새 사건이면 [후속]으로 올립니다.")
+
+
 def cmd_check(a):
     bad = 0
     for path in a.files:
@@ -215,6 +293,8 @@ def cmd_check(a):
             print("  고칠 것: '### 1. 제목안' 꼴 글감이 없음"); bad += 1
         if not done:
             print("  고칠 것: 마지막 줄 '상태: 완료' 없음"); bad += 1
+        for e in quota_errors(path, cards):
+            print("  고칠 것: " + e); bad += 1
         nums = [c["번호"] for c in cards]
         for n in sorted({n for n in nums if nums.count(n) > 1}):
             print("  고칠 것: %s번이 두 개" % n); bad += 1
@@ -277,7 +357,7 @@ def cmd_list(a):
     heat = {}
     for r in read_tsv(LOG):
         for w in names(r["제목"]):
-            heat[w] = heat.get(w, 0) + int(r["조회"] or 0)
+            heat[w] = heat.get(w, 0) + heat_of(r)
     # 이름이 하나라도 같으면 한 묶음으로 보여 준다
     groups = []
     for c in live:
@@ -292,10 +372,10 @@ def cmd_list(a):
         g["출처"] = sorted({s for c in g["글감"] for s in SOURCES if s in c.get("출처", "")})
         g["관심"] = max([v for w, v in heat.items() if any(same(w, x) for x in g["이름"])] or [0])
         g["요즘"] = sorted({"%s %s" % (w, recent[r]) for w in g["이름"] for r in recent if same(w, r)})
-    groups.sort(key=lambda g: (bool(g["요즘"]), -len(g["출처"]), -g["관심"]))
-    print("# %s 창고: 글감 %d개, 주제 %d묶음 (요즘 %d일 안에 쓴 이름이 있는 묶음은 뒤로)" % (blog, len(live), len(groups), RECENT_DAYS))
+    groups.sort(key=lambda g: (g["관심"] < 2000, -g["관심"] if g["관심"] >= 2000 else 0, bool(g["요즘"]), -len(g["출처"]), -g["관심"]))
+    print("# %s 창고: 글감 %d개, 주제 %d묶음 (화제 2,000 이상이 먼저, 요즘 %d일 안에 쓴 이름은 ★)" % (blog, len(live), len(groups), RECENT_DAYS))
     for g in groups:
-        print("\n[%s] 출처 %d곳(%s) · 카페 조회 %d%s" % (", ".join(sorted(g["이름"])[:5]) or "이름 없음", len(g["출처"]), "·".join(g["출처"]),
+        print("\n[%s] 출처 %d곳(%s) · 화제 %d%s" % (", ".join(sorted(g["이름"])[:5]) or "이름 없음", len(g["출처"]), "·".join(g["출처"]),
               g["관심"], " · ★요즘 씀: " + ", ".join(g["요즘"]) if g["요즘"] else ""))
         for c in g["글감"]:
             print("  %s | %s | ~%s | %s" % (c["id"], c["제목안"], c.get("기한", "?")[:10], ", ".join(words(c)[:3])))
@@ -323,11 +403,12 @@ def main():
     c.add_argument("--days", type=int, default=1, help="며칠 전 0시부터(기본 1 = 어제 0시)")
     c.add_argument("--views", type=int, default=500)
     c.add_argument("--comments", type=int, default=10)
+    h = sp.add_parser("hot"); h.add_argument("--top", type=int, default=25)
     k = sp.add_parser("check"); k.add_argument("files", nargs="+")
     l = sp.add_parser("list"); l.add_argument("--seoul", action="store_true")
     u = sp.add_parser("use"); u.add_argument("card"); u.add_argument("folder")
     a = ap.parse_args()
-    {"cafe": cmd_cafe, "check": cmd_check, "list": cmd_list, "use": cmd_use}[a.cmd](a)
+    {"cafe": cmd_cafe, "hot": cmd_hot, "check": cmd_check, "list": cmd_list, "use": cmd_use}[a.cmd](a)
 
 
 if __name__ == "__main__":

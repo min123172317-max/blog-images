@@ -30,6 +30,10 @@ SKIP_MENU = re.compile(r"가입|등업|광고|홍보|실거래|직거래|매물|
 HK_KEEP = re.compile(r"아파트|집값|재건축|재개발|분담금|부동산|토허|GTX|철도|노선|신도시|반도체|" + REGION_TOP.pattern + "|" + REGION_OK.pattern)
 
 
+NAVER_KEEP = re.compile(r"아파트|집값|재건축|재개발|부동산|토허|GTX|KTX|SRT|철도|지하철|\d호선|신도시|전셋값|전세|월세|급매|공공기관 이전|신사옥|"
+                        + REGION_TOP.pattern + "|수원|광교|영통|용인|수지구|기흥|성남|판교|위례|평택|반도체 ?(?:클러스터|산단|공장)")
+
+
 def get(url, referer=None, timeout=15):
     req = urllib.request.Request(url, headers={"User-Agent": UA, "Accept-Language": "ko-KR",
                                                **({"Referer": referer} if referer else {})})
@@ -110,6 +114,22 @@ def hankyung_items(src):
             # 조회수 숫자가 없으므로 순위를 가짜 조회수로 환산(1위=30, 30위=1)
             out.append({"src": src["name"], "title": title, "menu": f"랭킹 {rank}위",
                         "views": 31 - rank, "comments": 0, "ts": time.time(), "url": url})
+    return out
+
+
+def naver_items(src):
+    """네이버 뉴스 언론사별 많이 본 기사(각 1~5위) 중 부동산·철도·우리 동네 제목만. 조회수는 공개되지 않아 순위만 적는다."""
+    req = urllib.request.Request("https://news.naver.com/main/ranking/popularDay.naver", headers={"User-Agent": "Mozilla/5.0", "Accept-Language": "ko-KR"})  # 휴대폰 UA면 일부 언론사만 나옴
+    with urllib.request.urlopen(req, timeout=15) as r:
+        h = r.read().decode("euc-kr", "ignore")
+    out = []
+    for rank, url, t in re.findall(r'list_ranking_num">(\d+)<.*?<a href="([^"?]+)[^"]*" class="list_title[^>]*>(.*?)</a>', h, re.S):
+        title = html.unescape(re.sub("<[^>]+>", "", t)).strip()
+        if NAVER_KEEP.search(title) and not re.search(r"화재|사망|살인|경찰", title):
+            out.append({"src": src["name"], "title": title, "menu": f"랭킹 {rank}위", "views": 0, "comments": 0,
+                        "ts": time.time(), "url": url})
+    if "list_title" not in h or len(re.findall("[가-힣]", h)) < 1000:
+        raise ValueError("네이버 뉴스 랭킹 화면이 바뀜")
     return out
 
 
