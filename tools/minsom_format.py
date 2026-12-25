@@ -265,6 +265,24 @@ def parse_spec(text):
 READ_MORE = "함께 읽으면 좋은 글입니다."
 
 
+def unmarked_paras(ms, spec):
+    """형광펜이 하나도 없는 본문 문단 목록 [(위치, 첫 글자들)]. 2026-12-25 민국: "문단마다 최소 한 개는 무조건".
+    글이 아닌 줄(표, 허브 포인트 제목·링크, 기획 노트 머리줄, '함께 읽으면' 줄)은 세지 않는다."""
+    snips = [t for _, t in spec["marks"]]
+    miss = []
+    for b, paras in enumerate([ms["intro"]] + [x["paras"] for x in ms["sections"]]):
+        n = 0
+        for t in paras:
+            if t.replace(" ", "") == READ_MORE.replace(" ", ""):
+                continue
+            n += 1   # 사진 위치(N-M)와 같은 번호: 표도 한 자리
+            if t.startswith(TABLE_MARK) or HUB_POINT.match(t) or YE_NOTE.match(t) or URL_LINE.match(t):
+                continue
+            if not any(t.startswith(q) if VERDICT_LABEL.fullmatch(q) else q in t for q in snips):
+                miss.append(("%d-%d" % (b, n), t[:30]))
+    return miss
+
+
 def build(ms, spec):
     # '함께 읽으면 좋은 글입니다.' 줄은 원고에 있든 없든 본문 맨 끝에 한 번만, 굵게+밑줄로 넣는다(2026-11-15)
     for sec in ms["sections"]:
@@ -386,7 +404,10 @@ def build(ms, spec):
                 out.append(img_html(item))
         return BL.join(out)
 
-    # ---- 규칙 점검(멈추지 않고 알림만) ----
+    # ---- 규칙 점검(멈추지 않고 알림만. 빈 문단은 gate.py가 멈춤) ----
+    if spec["marks"]:
+        for where, head in unmarked_paras(ms, spec):
+            warns.append("형광펜 없는 문단 %s: %s…" % (where, head))
     for b in range(len(blocks)):
         name = "서문" if b == 0 else "소제목 %d" % b
         cols = [c for (bb, p), lst in marks.items() if bb == b for _, c in lst]

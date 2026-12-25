@@ -12,6 +12,7 @@
   3-1. 지도 썸네일(지도.json): 제목 숫자와 구역 이름이 원고에 있음, 00.jpg가 지금 지도.json으로 만든 것임, 출처에 OpenStreetMap
   4. 사진 겹침: tools/img_dup.py에 '멈춤'이 없음
   5. 서식: index.html이 지금 원고·지시로 만든 것과 같음
+  5-1. 형광펜: 서문·소제목의 모든 문단에 1개 이상(표·링크 줄 제외. 2026-12-25 민국 확정)
   6. 근거.txt에 '사실 | 문서 | 쪽·주소' 줄이 3줄 이상
   7. 태그: 있고, 한글·영문·숫자만(네이버가 '-'·'·'를 거부)
 문체·길이의 좋고 나쁨은 여기서 보지 않는다(rules/rubric.md로 검토 에이전트가 봄).
@@ -145,6 +146,11 @@ def main():
                     stops.append("서식 도구 오류: " + (r.stdout + r.stderr).strip()[:200])
                 elif open(tmp, encoding="utf-8").read() != open(p("index.html"), encoding="utf-8").read():
                     stops.append("index.html이 지금 원고·지시와 다름(서식 도구를 다시 돌릴 것)")
+
+        # 5-1. 형광펜
+        if os.path.exists(spec_path):
+            for where, head in mf.unmarked_paras(ms, mf.parse_spec(open(spec_path, encoding="utf-8").read())):
+                stops.append("형광펜 없는 문단 %s: %s…" % (where, head))
 
     # 6. 근거
     if not os.path.exists(p("근거.txt")):
