@@ -27,7 +27,8 @@ SOURCES = ("홈판", "고시", "보도자료", "정책브리핑", "카페", "호
 OFFICIAL = ("고시", "보도자료", "정책브리핑")
 BANNED = re.compile(r"청약|줍줍|무순위|모집공고|종부세|양도세|취득세|증여세")
 # 같은 주제인지 보는 이름: 역·노선·구역·지구·터널·도로·동네
-NAME = re.compile(r"GTX-?[A-F]|[가-힣]{2,8}\d{0,2}(?:구역|지구)|[가-힣]{2,8}(?:터널|고속도로|고속화도로|환승센터|버스터미널|호수공원|아파트)(?![가-힣])"
+NAME = re.compile(r"GTX-?[A-F]|아이파크캐슬|롯데캐슬|파크포레온|[가-힣]{2,8}\d{0,2}(?:구역|지구)|[가-힣]{2,8}(?:터널|고속도로|고속화도로|환승센터|버스터미널|호수공원|아파트)(?![가-힣])"
+                  r"|[가-힣]{2,6}(?:주공|시영)\d*단지|(?:경기남부광역|동서|남북)철도|[가-힣]{2,6}트램|K-?컬처"
                   r"|[가-힣]{2,6}\d?동(?![가-힣])|[가-힣]{2,7}역(?![가-힣])|[가-힣]{2,8}선(?![가-힣])|\d호선")
 # 카페 관심 집계용 동네 이름, 카페 글에서 남길 말과 뺄 말(정치·잡담)
 PLACE = re.compile(ss.REGION_TOP.pattern + "|" + ss.REGION_OK.pattern + "|" + ss.SEOUL_TOP.pattern)
@@ -35,7 +36,16 @@ KEEP = re.compile(PLACE.pattern + "|" + ss.RAIL.pattern + "|" + ss.JB.pattern + 
                   + r"|아파트|집값|부동산|전세|월세|\d억|\d평|백화점|공원|부지|학교|병원|도로|터널|상권|이사|입주")
 OPEN_BOARD = re.compile(r"자유|이슈토론|뉴스")
 POLITICS = re.compile(r"대학생|궐기|총학|규탄|보수|진보|좌파|우파|좌,우|세력|윤어게인|탄핵|국회의원|총선|대선|이준석|장동혁|김어준|망언|시위|집회|연예")
-COMMON = {"서울아파트", "수도권아파트", "신축아파트", "분당아파트", "지하철역", "정차역", "환승역", "특별정비구역", "정비구역", "공공주택지구", "허가구역", "택지지구", "우선", "노선", "공동", "이동", "변동"}
+COMMON = {"서울아파트", "수도권아파트", "신축아파트", "분당아파트", "지하철역", "정차역", "환승역", "특별정비구역", "정비구역", "공공주택지구", "허가구역", "택지지구", "우선", "노선", "공동", "이동", "변동",
+          "특별계획구역", "제한지역", "도로구역", "도시개발구역", "지구단위계획구역", "재정비촉진지구", "사업시행구역", "토지거래허가구역", "행정동", "부동"}
+GENERIC = re.compile(r"(?:공공주택지구|정비촉진지구|계획구역|허가구역|정비구역)$")   # 앞이 잘려 나온 '제역세권공공주택지구' 같은 것
+# 역·노선 이름이 없는 제목은 '동네+사업'이 같으면 같은 주제로 본다(분당 재건축 3차 = 1기 신도시 재건축, 산본은…)
+AREA = re.compile(r"분당|산본|평촌|일산|중동|교산|원삼|용인|평택|화성|기흥|이천|미사|세교|병점|압구정|은마|상계|목동|여의도|노량진|성수|반포|잠실|한남")
+WORK = (("재건축", re.compile(r"재건축|재개발|선도지구|정비구역|신도시|은마|주공")), ("반도체", re.compile(r"반도체|클린룸|하이닉스")),
+        ("개발제한", re.compile(r"개발행위|제한지역|컬처지구")))
+ISSUE = (("토지거래허가", re.compile(r"토지거래허가|토허제")), ("1기신도시", re.compile(r"1기 ?신도시")))
+# '3만 1,188', '1만5,420' 같은 큰 수가 같으면 같은 발표로 본다
+BIGNUM = re.compile(r"\d+만 ?\d,?\d{3}")
 
 
 def now():
@@ -44,9 +54,12 @@ def now():
 
 def names(text):
     # '오산~용인 고속도로', '오산·용인고속도로', '오산용인고속도로'를 같은 이름으로 본다
-    text = re.sub(r"(?<=[가-힣])[~∼-](?=[가-힣])", "", text.replace("_", " "))
+    text = text.replace("_", " ")
+    more = {a + "·" + w for w, p in WORK if p.search(text) for a in AREA.findall(text)}
+    more |= {w for w, p in ISSUE if p.search(text)} | {re.sub(r"[ ,]", "", n) for n in BIGNUM.findall(text)}
+    text = re.sub(r"(?<=[가-힣])[~∼-](?=[가-힣]+ ?(?:고속|복선|철도|선(?![가-힣])))", "", text)
     text = re.sub(r"(?<=[가-힣]) (?=고속도로|고속화도로|환승센터|버스터미널|호수공원|내륙선)", "", text)
-    return {w.replace("GTX-", "GTX") for w in NAME.findall(text)} - COMMON
+    return {w.replace("GTX-", "GTX") for w in NAME.findall(text.replace("동탄 트램", "동탄트램")) if not GENERIC.search(w)} - COMMON | more
 
 
 def same(a, b):
@@ -208,7 +221,9 @@ def cmd_check(a):
         allw = sorted({w for c in cards for w in words(c)})
         with ThreadPoolExecutor(4) as ex:
             sug = dict(zip(allw, ex.map(suggested, allw)))
+        recent = recent_posts()
         for c in cards:
+            hot = sorted({"%s %s" % (w, recent[r]) for w in names(c.get("주제키", "") + " " + c["제목안"]) for r in recent if same(w, r)})
             err = ["'%s' 칸 없음" % k for k in NEED if not c.get(k)]
             if c.get("블로그") and c["블로그"] not in ("민솜", "서울"):
                 err.append("블로그는 민솜/서울")
@@ -226,7 +241,7 @@ def cmd_check(a):
                 err.append("세금·청약은 쓰지 않는 주제")
             bad += len(err)
             print("  %s. %s%s" % (c["번호"], " ".join("%s(%s)" % (w, sug[w]) for w in words(c)) or "검색어 없음",
-                                  "  ← 고칠 것: " + " / ".join(err) if err else ""))
+                                  "  ← 고칠 것: " + " / ".join(err) if err else "") + ("  ★요즘 씀: " + ", ".join(hot) if hot else ""))
     print("\n통과" if not bad else "\n고칠 것 %d개" % bad)
     sys.exit(1 if bad else 0)
 
