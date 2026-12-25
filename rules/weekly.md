@@ -11,6 +11,8 @@
 ## 규칙을 다시 불리지 않기 (2026-12-24 v4)
 11만 8천 자까지 쌓인 규칙을 걷어 낸 것이 v4입니다. 지적이 나오면 이 순서로 풉니다: ① tools/gate.py가 막을 수 있으면 도구에 넣습니다 ② 판단의 문제면 rules/rubric.md의 해당 칸을 고칩니다 ③ 그래도 안 되면 rules/write.md·image.md의 있던 문장을 이유와 함께 고칩니다. 금지어 목록과 별표는 다시 만들지 않습니다. CLAUDE.md + write + research + image + rubric 합계가 15,000자를 넘으면 늘린 만큼 덜어 냅니다.
 
+형광펜 "모든 문단에 최소 1개"(CLAUDE.md, image.md, format.md 5-7, gate.py 5-1)는 줄이기·합치기 대상이 아닙니다(2026-12-25 민국). 최적화를 끝내기 전에 `grep -c "형광펜 없는 문단" tools/gate.py`가 1 이상인지 봅니다.
+
 ## 매주 수요일 절차
 0. `python3 tools/topic_memory.py --week`로 지난 7일 성적표를 만듭니다(rules/stats.md 9-3). 네이버를 못 읽으면 `--offline`으로 돌리고 그 사실을 한 줄로 적습니다. 글별 피드백(rules/stats.md 9-9)이 이번 주에 아직이면 먼저 돌리고, data/writing_lessons.md의 '확인됨'을 규칙보다 앞선 근거로 씁니다.
 1. data/feedback/에서 이번 주(지난 수요일 00:00 이후) 파일 중 `상태: 대기`이거나 ★상태 줄이 없는 것(규칙 후보·민국 결정 메모 포함)을 전부 읽습니다. 지난 7일 git log로 예외 즉시 수정(아래 피드백 기록 규칙 ③)된 것도 확인합니다.
