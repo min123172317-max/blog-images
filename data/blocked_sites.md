@@ -106,3 +106,4 @@
 - 2026-12-25 성수4지구 글: eminwon.sd.go.kr·www.sd.go.kr(성동구) curl은 인증서 체인 오류. www.sd.go.kr은 web-fetch로는 열리나 공고 첨부는 못 받음 → 구보·시보는 news.seoul.go.kr/citybuild 주간 zip, 공고문 1쪽은 adminlaw.co.kr 정리 페이지 그림으로 대체.
 - 2026-12-25 용산역 환승센터 글: kr.or.kr(국가철도공단) curl 빈 응답 5회. korea.kr 보도자료·download.do와 urban.seoul.go.kr 고시 PDF는 `curl --http1.1 --retry 4 --retry-all-errors`로 열림.
 - 2026-12-25 목록 화면 재점검(휴대폰 UA, 3번씩): 3번 다 열림 = www.seoul.go.kr 보도자료·seongnam.go.kr·hanam.go.kr / 됐다 안 됐다 = suwon.go.kr(2/3)·eum.go.kr(1/3) / 3번 다 끊김 = molit.go.kr·www.anyang.go.kr. gunpo.go.kr은 438바이트만 와서 내용은 미확인. 첨부는 안 재 봄. 뮤즈·피클이 원문 발췌를 붙이는 방식으로 메움(rules/stock.md)
+- 2026-12-26 전체 재점검(첫 화면, curl 3번씩, 185곳): 결과는 data/access/목록.tsv, 뮤즈·피클이 이어서 엽니다(data/access/결과.md). 기록이 틀렸던 것: molit.go.kr 보도자료는 차단이 아니라 쿠키를 주고 다시 보내는 방식이라 쿠키를 받으면 열림, president.go.kr은 주소가 /briefings로 바뀜, 기획재정부는 재정경제부 mofe.go.kr로 바뀜, gnews.gg.go.kr은 다시 열면 열림.

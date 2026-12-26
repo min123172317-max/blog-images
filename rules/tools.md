@@ -4,6 +4,7 @@
 ## 도구 (tools/)
 - topic_scan.py(연관어·중복 확인, --kw·--check·--seoul) · source_scan.py(외부 반응, --seoul) · topic_memory.py(터진 주제 기억, --week·--month·--offline)
 - issue_radar.py(★시험판 12-26: 여러 매체가 한꺼번에 쓴 발표를 매체 수로 묶어 data/stock/issue.md로. 카페 반응 전에 잡는 용도, 정치·경제면 발표 포함)
+- official_news.py(국토부·경기도 뉴스·청와대·재정경제부 보도자료 목록 → data/stock/official.md) · access_report.py(막힌 사이트 185곳 열어 보기 집계, data/access/)
 - topic_stock.py(글감 창고 data/stock/: cafe 카페 반응 쌓기, hot 화제인데 창고에 없는 것(--save는 data/stock/hot.md), check 양식·자동완성 검사, list 묶어 보기, use 사용 표시. rules/stock.md)
 - blog_stats.py·views_compare.py(통계) · popular_posts.py → data/popular_posts.tsv(인기 글 목록, 통계 반영 때 갱신)
 - post_feedback.py(발행한 글의 검색 노출 재기·통계 볼 글 고르기·원인 진단, rules/stats.md 9-9)

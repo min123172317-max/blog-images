@@ -5,7 +5,8 @@
 ## A. 이미지 찾기용 (rules/image.md 4-6에서 옮김)
 4-6-1. 접속·다운로드 공통
   - ★막힌 사이트는 data/blocked_sites.md 한 곳만 봅니다. 열기 전에 사이트·언론사 이름으로 grep하고, 새로 막히면 거기에 한 줄 추가합니다.
-  - 시도하지 않음: molit(국토부)·eum(토지이음)·eiass(환경영향평가), 고시공고 첨부(eminwon.*.go.kr, 아래 예외만), 문서 미리보기(Synap 뷰어) 화면, LH 미리보기(attachApiPreviewGallery), 법령 별표 원문(law.go.kr), DART 회사명 상세검색, 경기도 온누리(gg.go.kr/onnuri). 사용자에게 파일을 요청하지 않고, 4-7 보조자료로 채운 뒤 막힌 사이트 이름만 한 줄로 알립니다.
+  - ★국토부 보도자료·경기도 뉴스·청와대·재정경제부는 2026-12-26부터 열림: `python3 -I tools/official_news.py`(국토부는 쿠키를 받아야 함: curl -c 파일 -L --http1.1 --retry 5). 다른 막힌 곳의 최신 결과는 data/access/결과.md.
+  - 시도하지 않음: molit(국토부, 보도자료 말고 다른 메뉴)·eum(토지이음)·eiass(환경영향평가), 고시공고 첨부(eminwon.*.go.kr, 아래 예외만), 문서 미리보기(Synap 뷰어) 화면, LH 미리보기(attachApiPreviewGallery), 법령 별표 원문(law.go.kr), DART 회사명 상세검색, 경기도 온누리(gg.go.kr/onnuri). 사용자에게 파일을 요청하지 않고, 4-7 보조자료로 채운 뒤 막힌 사이트 이름만 한 줄로 알립니다.
     · eminwon 예외: 재개발·재건축 글에서 해당 구역 고시문(관리처분계획인가·정비구역 지정 변경 등, 지형도면 포함)·공람안이 필요할 때만 1회 시도합니다(수원시: 공고/고시 게시판 제목검색 → goDownLoad의 https://eminwon.suwon.go.kr/emwp/jsp/ofr/FileDown.jsp?user_file_nm=…&sys_file_nm=…&file_path=…, 구로구 FileDown.jsp는 열린 적 있음). 실패하면 바로 보조자료로 넘어가고, UA·Referer를 꾸미는 우회는 하지 않습니다(보안 검사에 막힘).
     · LH 첨부 받기(galleryDownload.es·boardDownload.es)는 열립니다.
   - ★재시도: 공공 사이트의 첫 요청 끊김은 막힘이 아닙니다(korea.kr·mediahub·news.seoul citybuild·incheon·ifez·안산·하남·용인·수원·snvision). 처음부터 `curl --retry 4 --retry-all-errors -m 시간`으로 받고, 이렇게 2번 실행해도 실패하면 넘어갑니다. 성남시 본청(seongnam.go.kr)만은 1회 시도 후 바로 넘어갑니다.

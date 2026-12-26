@@ -1,0 +1,186 @@
+번호	묶음	이름	주소	예전에 막힌 까닭·자료	Claude 12-26
+1	필수	국토교통부 보도자료	https://www.molit.go.kr/USR/NEWS/m_71/lst.jsp	접속 차단(고정) / 필요했던 것: 보도자료·정책 절차도	3/3 열림(쿠키를 받아야 함)
+2	필수	경기도 뉴스 보도자료	https://gnews.gg.go.kr/briefing/brief_gongbo.do	연결 끊김(Connection reset), 2회 연속 실패 / 필요했던 것: 2024-03-19 '경기도 철도기본계획(2026~2035)' 보도자료 첨부 노선 위치도(반도체선·경기남부 동서횡단선)	3/3 열림(첫 요청 자주 끊김, 다시 열기)
+3	필수	청와대 브리핑	https://www.president.go.kr/briefings	막힌 까닭은 피드백 기록에서 못 찾음(12-26 대조로 추가)	3/3 열림(옛 주소 /newsroom/briefing은 없어짐)
+4	필수	재정경제부 보도자료(옛 기획재정부)	https://mofe.go.kr/nw/nes/nesdta.do?bbsId=MOSFBBS_000000000028&menuNo=4010100	막힌 까닭은 피드백 기록에서 못 찾음(12-26 대조로 추가)	3/3 열림
+5	필수	기획예산처	https://www.mpb.go.kr/	막힌 까닭은 피드백 기록에서 못 찾음(12-26 대조로 추가)	3/3 열림
+6	정부·지자체	eum.go.kr	https://www.eum.go.kr/web/gs/gv/gvGosiList.jsp	매번 연결 끊김(고정 차단) / 필요했던 것: 지구단위계획·고시 도면	0/3 연결 끊김
+7	정부·지자체	eiass.go.kr	https://www.eiass.go.kr/	인증서 오류(보안검사 끄기 금지라 불가) / 필요했던 것: 환경영향평가서 도면	0/3 연결 끊김
+8	정부·지자체	law.go.kr	https://www.law.go.kr/	별표 원문 파일 받기 어려움. ※법령 본문은 열림 → tools/law_fetch.py 사용(2026-11-18) / 필요했던 것: 소음 기준 등 법령 별표	0/3 안내 화면만
+9	정부·지자체	news.suwon.go.kr	https://news.suwon.go.kr/	연결 끊김(Connection reset) 각 2회. 게시판 본문(boardView.do)은 2회째 열림 / 필요했던 것: 수원 국제회의복합지구 지정 고시문 hwp(행정구역도)	0/3 안내 화면만
+10	정부·지자체	eminwon.gunpo.go.kr	https://eminwon.gunpo.go.kr/	연결 끊김. 대신 www.gunpo.go.kr 정비사업 공지사항(bbsNo=1003416) 첨부는 받아짐 / 필요했던 것: 2026 선도지구 외 지정계획 공고 hwp	0/3 거절 403
+11	정부·지자체	ep.go.kr	https://www.ep.go.kr/	연결 끊김(Connection reset) / 필요했던 것: 새절역 주변 수색·증산 정비구역 자료(시도만)	0/3 거절 417
+12	정부·지자체	likms.assembly.go.kr	https://likms.assembly.go.kr/bill/main.do	400·연결 끊김 / 필요했던 것: 법안 원문	0/3 연결 끊김
+13	정부·지자체	roama.mnd.go.kr	https://roama.mnd.go.kr/	http·https 모두 400 Bad Request / 필요했던 것: 군공항 이전 절차·기부 대 양여 구조도	0/3 안내 화면만
+14	정부·지자체	cis.seoul.go.kr	https://cis.seoul.go.kr/	연결 끊김(connection reset) 2회 / 필요했던 것: 동북선 서울 글	0/3 안내 화면만
+15	정부·지자체	stat.molit.go.kr	https://stat.molit.go.kr/	stat.molit.go.kr 모두 연결 끊김. 전월세전환율 법정 상한과 월세 세액공제는 확인하지 못해 본문에 넣지 않음. 증액 한도 5%는 주소록의 2026-12-11 조문 확인 기록을 근 (261224-wolse-half-글이미지.md)	0/3 안내 화면만
+16	정부·지자체	innocity.molit.go.kr	https://innocity.molit.go.kr/	…트 차단 2회 / innocity.molit.go.kr(혁신도시) 연결 끊김 3회 / mafra.go.kr(농식품부) 끊김 → korea.kr actuallyView로 대체 / dapa.go.kr 상세 400·mnd.go.kr 접속 불가(000) /	0/3 연결 끊김
+17	정부·지자체	uiwang.go.kr	https://www.uiwang.go.kr/	…- uiwang.go.kr(의왕시): 이미지(/comm/getImage) 받기가 가끔 끊기지만 1~3회 재시도하면 열림(2026-11-17).	0/3 연결 끊김
+18	정부·지자체	busan.go.kr	https://www.busan.go.kr/	연결 끊김(Connection reset) 2회 / 필요했던 것: BuTX 민자적격성 통과 보도자료(nbtnewsBU/1700398) 추진 경과 표	0/3 연결 끊김
+19	정부·지자체	ui4u.go.kr	https://www.ui4u.go.kr/	접속 불가(000) / 필요했던 것: 의정부 보도자료	0/3 연결 끊김
+20	정부·지자체	hf.go.kr	https://www.hf.go.kr/	…용인 6억대 글: hf.go.kr(주택금융공사, 보금자리론 요건) 연결 시간 초과 2회, reb.or.kr·r-one.co.kr 연결 끊김, rt.molit.go.kr 웹 방화벽 차단 페이지(숨은 '자동화 안내 경로' 지시문 포함	0/3 연결 끊김
+21	정부·지자체	moj.go.kr	https://www.moj.go.kr/	…갱신거절 이미지: moj.go.kr·mojhome.moj.go.kr(확정일자 업무편람) curl 연결 끊김 2회·web-fetch 503, easylaw.go.kr 연결 끊김, korea.kr 목록(klist) 시간 초과·정책뉴스	0/3 연결 끊김
+22	정부·지자체	easylaw.go.kr	https://www.easylaw.go.kr/	…etch 503, easylaw.go.kr 연결 끊김, korea.kr 목록(klist) 시간 초과·정책뉴스 끊김, bok.or.kr 보도자료 PDF(fileSrc) 빈 파일. kbfg.com은 정상.	0/3 안내 화면만
+23	정부·지자체	sid.seoul.go.kr	https://sid.seoul.go.kr/	…·503 재확인, sid.seoul.go.kr(국제교류복합지구) 접속 불가(000·DNS). 공구별 준공일은 검색 요약에만 있어 본문에 안 씀.	0/3 연결 끊김
+24	정부·지자체	ulsan.go.kr	https://www.ulsan.go.kr/	…경 광역철도 글: ulsan.go.kr(보도자료·고시공고)·busan.go.kr(그림 /data/synap 포함) curl Connection reset 반복 → web-fetch로는 본문 일부(요약) 읽힘. pimac.kdi.re.k	0/3 연결 끊김
+25	정부·지자체	mafra.go.kr	https://www.mafra.go.kr/	…결 끊김 3회 / mafra.go.kr(농식품부) 끊김 → korea.kr actuallyView로 대체 / dapa.go.kr 상세 400·mnd.go.kr 접속 불가(000) / kra.co.kr(마사회) 이사회·약도 페이지 500	0/3 연결 끊김
+26	정부·지자체	jincheon.go.kr	https://www.jincheon.go.kr/	…- jincheon.go.kr (진천군): 2026-12-21 curl 연결 재설정(Connection reset) 3회 — 수도권내륙선 사업 페이지 열리지 않음, 화성시 월간 추진현황으로 대체	0/3 연결 끊김
+27	정부·지자체	gwanbo.go.kr	https://www.gwanbo.go.kr/	curl 연결 끊김(Connection reset), web-fetch는 '전자관보 홈페이지' 한 줄만 열림 / 필요했던 것: 국토교통부 고시 제2026-786호(의왕군포안산 지구지정 변경 1차) 원문. 같은 날 molit 고시 게시판은 web-fetch도 리다이렉트 반	0/3 안내 화면만
+28	정부·지자체	sd.go.kr	https://www.sd.go.kr/	….sd.go.kr·www.sd.go.kr(성동구) curl은 인증서 체인 오류. www.sd.go.kr은 web-fetch로는 열리나 공고 첨부는 못 받음 → 구보·시보는 news.seoul.go.kr/citybuild 주간 zip, 공	0/3 연결 끊김
+29	정부·지자체	eminwon.sd.go.kr	https://eminwon.sd.go.kr/	…성수4지구 글: eminwon.sd.go.kr·www.sd.go.kr(성동구) curl은 인증서 체인 오류. www.sd.go.kr은 web-fetch로는 열리나 공고 첨부는 못 받음 → 구보·시보는 news.seoul.go.kr/citybu	0/3 연결 끊김
+30	정부·지자체	anyang.go.kr	https://www.anyang.go.kr/	…페이지 500 / anyang.go.kr 'www.' 없이 끊김(www. 붙이면 열림), 고시공고 emwsWebView.do 오류 리다이렉트 / pimac.kdi.re.kr 400 Request Blocked.	0/3 안내 화면만
+31	정부·지자체	gunpo.go.kr	https://www.gunpo.go.kr/	…연결 끊김. 대신 www.gunpo.go.kr 정비사업 공지사항(bbsNo=1003416) 첨부는 받아짐 | 2026-11-17 | 2026 선도지구 외 지정계획 공고 hwp |	0/3 연결 끊김
+32	정부·지자체	scourt.go.kr	https://www.scourt.go.kr/	막힌 까닭은 피드백 기록에서 못 찾음(12-26 대조로 추가)	0/3 안내 화면만
+33	정부·지자체	mcst.go.kr	https://www.mcst.go.kr/	[사용량] 문체부 mcst.go.kr UplDownloadFile PDF는 curl이 Connection reset(5회) → web-fetch 에이전트가 받은 저장본(PDF)으로 pdftoppm  (261216-gwangmyeong-dome-이미지.md)	0/3 안내 화면만
+34	정부·지자체	innocity.bitgaram.go.kr	https://innocity.bitgaram.go.kr/	막힌 까닭은 피드백 기록에서 못 찾음(12-26 대조로 추가)	0/3 연결 끊김
+35	정부·지자체	gimpo.go.kr	https://www.gimpo.go.kr/	r 접속 불가 → www.gimpo.go.kr 같은 nttNo로 열림) (261127-gimpo-line5-글.md)	0/3 안내 화면만
+36	정부·지자체	ebook.gg.go.kr	https://ebook.gg.go.kr/	ebook.gg.go.kr 실패 (261201-hwaseong-2040plan-글.md)	0/3 연결 끊김
+37	정부·지자체	juso.go.kr	https://www.juso.go.kr/	헛걸음 3개(juso.go.kr 프록시 끊김 (261129-hs-traffic-squad-글.md)	0/3 연결 끊김
+38	정부·지자체	fsc.go.kr	https://www.fsc.go.kr/	law.go.kr·fsc.go.kr 연결 끊김 (261224-sinchon-mapo4-글이미지.md)	0/3 연결 끊김
+39	정부·지자체	housinginfo.seoul.go.kr	https://housinginfo.seoul.go.kr/	1. [안 열림] housinginfo.seoul.go.kr 첫 요청이 자주 끊김(연결 재설정) (261224-hannam3-30k-이미지.md)	0/3 안내 화면만
+40	정부·지자체	naacc.go.kr	https://www.naacc.go.kr/	막힌 까닭은 피드백 기록에서 못 찾음(12-26 대조로 추가)	0/3 안내 화면만
+41	정부·지자체	dapa.go.kr	https://www.dapa.go.kr/	…iew로 대체 / dapa.go.kr 상세 400·mnd.go.kr 접속 불가(000) / kra.co.kr(마사회) 이사회·약도 페이지 500 / anyang.go.kr 'www.' 없이 끊김(www. 붙이면 열림), 고시공고 em	0/3 안내 화면만
+42	정부·지자체	eminwon.gm.go.kr	https://eminwon.gm.go.kr/	헛걸음 5개(eminwon.gm.go.kr 첨부 HWP 연결 끊김 (261127-hayan8-글.md)	0/3 연결 끊김
+43	정부·지자체	songpa.go.kr	https://www.songpa.go.kr/	막힌 까닭은 피드백 기록에서 못 찾음(12-26 대조로 추가)	0/3 안내 화면만
+44	정부·지자체	gangnam.go.kr	https://www.gangnam.go.kr/	막힌 까닭은 피드백 기록에서 못 찾음(12-26 대조로 추가)	0/3 안내 화면만
+45	정부·지자체	ansan.go.kr	https://www.ansan.go.kr/	…am.go.kr, ansan.go.kr, snvision. bucheon.go.kr는 2~4회째 받아짐(2026-12-07 주간 정리).	0/3 연결 끊김
+46	정부·지자체	eminwon.anyang.go.kr	https://eminwon.anyang.go.kr/	…w.do → 첨부 eminwon.anyang.go.kr FileDown.jsp(Referer 필요, 한글 이름 URL 인코딩) hwpx 받아짐. 정정고시는 원고시보다 몇 쪽 앞 목록에 따로 올라옴.	0/3 안내 화면만
+47	정부·지자체	eminwon.hanam.gyeonggi.kr	https://eminwon.hanam.gyeonggi.kr/	…) 첨부로 대체, eminwon.hanam.gyeonggi.kr FileDown.jsp 열림(1~2회). law.go.kr(law_fetch.py)·korea.kr은 이날 재시도 5회 이상 모두 끊김.	0/3 안내 화면만
+48	정부·지자체	mnd.go.kr	https://www.mnd.go.kr/	…kr 상세 400·mnd.go.kr 접속 불가(000) / kra.co.kr(마사회) 이사회·약도 페이지 500 / anyang.go.kr 'www.' 없이 끊김(www. 붙이면 열림), 고시공고 emwsWebView.do 오류 리	0/3 안내 화면만
+49	정부·지자체	mojhome.moj.go.kr	https://mojhome.moj.go.kr/	…moj.go.kr·mojhome.moj.go.kr(확정일자 업무편람) curl 연결 끊김 2회·web-fetch 503, easylaw.go.kr 연결 끊김, korea.kr 목록(klist) 시간 초과·정책뉴스 끊김, bok.or.kr 보도자료	0/3 연결 끊김
+50	정부·지자체	news.seoul.go.kr	https://news.seoul.go.kr/	…- news.seoul.go.kr/traffic(서울시 교통 뉴스): 잘 열림. 검색 ?s=키워드, 첨부는 /traffic/files/연/월/*.pdf. 도시철도망 계획 보고서(472쪽)도 여기서 받음(2026-11-17).	0/3 연결 끊김
+51	정부·지자체	seoulboard.seoul.go.kr	https://seoulboard.seoul.go.kr/	…eport.do)·seoulboard.seoul.go.kr 첨부(getFile): 가끔 연결 끊김, 2~3회 재시도하면 열림. 첨부 hwp가 수십 MB라 curl -m 60이 시간초과될 수 있어 길게(백그라운드) 받음(2026-11-17).	0/3 연결 끊김
+52	정부·지자체	eminwon.yongin.go.kr	https://eminwon.yongin.go.kr/	막힌 까닭은 피드백 기록에서 못 찾음(12-26 대조로 추가)	0/3 연결 끊김
+53	정부·지자체	goe.go.kr	https://www.goe.go.kr/	막힌 까닭은 피드백 기록에서 못 찾음(12-26 대조로 추가)	0/3 안내 화면만
+54	정부·지자체	gris.gg.go.kr	https://gris.gg.go.kr/	 어디에도 없음. gris.gg.go.kr 토지거래허가구역현황지도는 대화형이라 Playwright 60초 시간초과 → 썸네일은 서울시 잠실·대치 해제 지도(00.jpg)로 대신함. 규칙 제안: 경기 규제 (261213-tohuje-ext-이미지.md)	0/3 안내 화면만
+55	정부·지자체	eminwon.gangnam.go.kr	https://eminwon.gangnam.go.kr/	막힌 까닭은 피드백 기록에서 못 찾음(12-26 대조로 추가)	0/3 연결 끊김
+56	정부·지자체	openapi.seoul.go.kr:8088	http://openapi.seoul.go.kr:8088/	…회 이상 모음): openapi.seoul.go.kr:8088(서울 지하철 역별 승하차 API) 포트 차단 2회 / innocity.molit.go.kr(혁신도시) 연결 끊김 3회 / mafra.go.kr(농식품부) 끊김 → korea.kr actuallyV	0/3 연결 끊김
+57	정부·지자체	open.assembly.go.kr	https://open.assembly.go.kr/	400·연결 끊김 / 필요했던 것: 법안 원문	1/3 첫 화면 열림
+58	정부·지자체	pal.assembly.go.kr	https://pal.assembly.go.kr/	400·연결 끊김 / 필요했던 것: 법안 원문	1/3 첫 화면 열림
+59	정부·지자체	rt.molit.go.kr	https://rt.molit.go.kr/	첫 페이지는 200, 다운로드(/pt/xls/xls.do)는 웹 방화벽 차단 페이지 / 필요했던 것: 판교·분당·송파·동탄 단지 실거래가	1/3 첫 화면 열림
+60	정부·지자체	seongnam.go.kr	https://www.seongnam.go.kr/bbs010501	연결 끊김(1회만 시도 규칙) / 필요했던 것: 경기남부광역철도 노선도(안)·운행계획(4량·5분 간격) 원본	1/3 첫 화면 열림
+61	정부·지자체	bucheon.go.kr	https://www.bucheon.go.kr/	Playwright 'upstream request failed', curl 끊김. WebFetch로 글자만 읽힘 / 필요했던 것: 제2경인선 추진현황 목록 캡처	1/3 첫 화면 열림
+62	정부·지자체	seosan.go.kr	https://www.seosan.go.kr/	응답 없음(000, 0바이트) 2회 / 필요했던 것: 서산시 2026 주요업무계획(중부권 동서횡단철도·철도 현황)	1/3 첫 화면 열림
+63	정부·지자체	council.chungnam.go.kr	https://council.chungnam.go.kr/	첨부 download.do 연결 끊김 2회 / 필요했던 것: 건설교통국 업무보고	1/3 첫 화면 열림
+64	정부·지자체	incheon.go.kr	https://www.incheon.go.kr/	…itybuild, incheon.go.kr(WebFetch 저장본도 됨), ifez.go.kr(--http1.1+Referer), yongin.go.kr, hanam.go.kr, ansan.go.kr, snvision. bucheon.go	1/3 첫 화면 열림
+65	정부·지자체	opengov.seoul.go.kr	https://opengov.seoul.go.kr/	연결 끊김(Connection reset) / 필요했던 것: 서부선 2021 예산서·실시협약 민투심 보도자료(press/32463683)	1/3 첫 화면 열림
+66	정부·지자체	motie.go.kr	https://www.motie.go.kr/	접속 직후 Connection reset(해외 IP 차단 추정) / 필요했던 것: 조선 3사 분기보고서 수주잔고·인도 일정, 수주 통계	1/3 첫 화면 열림
+67	정부·지자체	g2b.go.kr	https://www.g2b.go.kr/	프록시 ws_closed_mid_exchange로 접속 직후 끊김(www·nuri 둘 다) / 필요했던 것: 샛별마을 시공자 선정 입찰공고(하나자산신탁 2026-12-15) 원문	1/3 첫 화면 열림
+68	정부·지자체	hanam.go.kr	https://www.hanam.go.kr/	…in.go.kr, hanam.go.kr, ansan.go.kr, snvision. bucheon.go.kr는 2~4회째 받아짐(2026-12-07 주간 정리).	1/3 첫 화면 열림
+69	정부·지자체	ms.smc.seoul.kr	https://ms.smc.seoul.kr/	헛걸음 2개(ms.smc.seoul.kr 미래한강본부 업무보고 PDF 연결 끊김 (261224-hangangbus-pier.md)	1/3 첫 화면 열림
+70	정부·지자체	nuri.g2b.go.kr	https://nuri.g2b.go.kr/	프록시 ws_closed_mid_exchange로 접속 직후 끊김(www·nuri 둘 다) / 필요했던 것: 샛별마을 시공자 선정 입찰공고(하나자산신탁 2026-12-15) 원문	1/3 첫 화면 열림
+71	정부·지자체	petitions.gg.go.kr	https://petitions.gg.go.kr/	429바이트 차단 페이지 / 필요했던 것: 강동하남남양주선 2~6공구 계약의뢰·유찰 공식 근거	1/3 첫 화면 열림
+72	정부·지자체	urban.seoul.go.kr	https://urban.seoul.go.kr/	…쌍문한양1차 고시(urban.seoul.go.kr UpisArchive pdf, 열림)를 기준으로 씀. urban.seoul.go.kr BOOK pdf(114MB)는 글꼴 때문에 글자 추출 안 됨.	1/3 첫 화면 열림
+73	정부·지자체	ggc.go.kr	https://www.ggc.go.kr/	연결 끊김 2회 / 필요했던 것: 동탄숲 생태터널 관련 첨부	2/3 첫 화면 열림
+74	정부·지자체	opinion.lawmaking.go.kr	https://opinion.lawmaking.go.kr/	…| 법안 원문 → opinion.lawmaking.go.kr 국회입법현황으로 대체(write.md 3-23) |	2/3 첫 화면 열림
+75	정부·지자체	gg.go.kr	https://www.gg.go.kr/onnuri	'보안 정책에 의해 차단' 안내 페이지가 내려옴 / 필요했던 것: 2026 경기도 주거종합계획 PDF, 금정역세권1구역 환경영향평가(eiass/project/126)	2/3 첫 화면 열림
+76	정부·지자체	khs.go.kr	https://www.khs.go.kr/	연결 끊김(Connection reset) 4회 재시도 실패 / 필요했던 것: 세운4구역 매장유산분과 회의자료(유구 도면)	2/3 첫 화면 열림
+77	정부·지자체	gb.go.kr	https://www.gb.go.kr/	연결 끊김 3회(ws_closed, 휴대폰 UA 포함) / 필요했던 것: 도지사 공약 실천계획 PDF(min07_plan_08b.pdf)	2/3 첫 화면 열림
+78	정부·지자체	gangseo.seoul.kr	https://www.gangseo.seoul.kr/	프록시 403 / 필요했던 것: 가양·등촌 회의록	2/3 첫 화면 열림
+79	정부·지자체	sdm.go.kr	https://www.sdm.go.kr/	다운로드가 832바이트 '파일 다운로드에 실패하였습니다' 스크립트만 내려옴(파일명 euc-kr 인코딩·단순 파일명 둘 다 실패 / 필요했던 것: 연희1구역 정비계획 변경 고시(제2024-141호) 결정도	2/3 첫 화면 열림
+80	정부·지자체	pyeongtaek.go.kr	https://www.pyeongtaek.go.kr/	막힌 까닭은 피드백 기록에서 못 찾음(12-26 대조로 추가)	2/3 첫 화면 열림
+81	정부·지자체	jeonju.go.kr	https://www.jeonju.go.kr/	jeonju.go.kr 연결 끊김 → 김천 지도 대신 영천 공원안내도를 씀 (261223-relocation-region-이미지.md)	2/3 첫 화면 열림
+82	정부·지자체	housing.seoul.go.kr	https://housing.seoul.go.kr/	housing.seoul.go.kr 연결 끊김 (261226-banpo124-movein-글.md)	2/3 첫 화면 열림
+83	정부·지자체	opm.go.kr	https://www.opm.go.kr/	막힌 까닭은 피드백 기록에서 못 찾음(12-26 대조로 추가)	2/3 첫 화면 열림
+84	정부·지자체	assembly.go.kr	https://www.assembly.go.kr/	막힌 까닭은 피드백 기록에서 못 찾음(12-26 대조로 추가)	2/3 첫 화면 열림
+85	정부·지자체	cleanup.seoul.go.kr	https://cleanup.seoul.go.kr/	막힌 까닭은 피드백 기록에서 못 찾음(12-26 대조로 추가)	2/3 첫 화면 열림
+86	정부·지자체	data.go.kr	https://www.data.go.kr/	data.go.kr 목록은 JS라 빈 페이지. korea.kr 목록 검색은 띄어쓰기 여러 단어면 0건 → 2단어 이내로. 왕숙 광역교통 HWP 첨부는 OLE가 아님(hwpx 추정) (261126-261126-3gi-transit-글.md)	2/3 첫 화면 열림
+87	정부·지자체	ifez.go.kr	https://www.ifez.go.kr/	…저장본도 됨), ifez.go.kr(--http1.1+Referer), yongin.go.kr, hanam.go.kr, ansan.go.kr, snvision. bucheon.go.kr는 2~4회째 받아짐(2026-12-07 주간	2/3 첫 화면 열림
+88	정부·지자체	seoul.go.kr	https://www.seoul.go.kr/	…- www.seoul.go.kr 보도자료(news_report.do)·seoulboard.seoul.go.kr 첨부(getFile): 가끔 연결 끊김, 2~3회 재시도하면 열림. 첨부 hwp가 수십 MB라 curl -m 60이	2/3 첫 화면 열림
+89	정부·지자체	daegu.go.kr	https://www.daegu.go.kr/	1. [헛걸음] daegu.go.kr/airport/index.do·/airport/ 는 404(968B) → 대구 신공항 그림은 map.png 주소로 바로 받음(주소록 146행). 첫 시도 연결  (261208-gwangyeok-hearing-이미지.md)	2/3 첫 화면 열림
+90	정부·지자체	icheon.go.kr	https://www.icheon.go.kr/	게시글이 오류 페이지로 열리고, 재시도 시 연결 끊김 / 필요했던 것: 이천시 '반도체선' 경기도 철도기본계획 반영 게시글(idx=301113) 노선도	3/3 첫 화면 열림
+91	정부·지자체	gccity.go.kr	https://www.gccity.go.kr/	시개발사업 페이지(gccity.go.kr/dept/contents.do?mId=0301040000) sub0104_img01~05로 가면 위치도·토지이용계획(변경)도가 한 번에 나옴(검색 0회). (261211-gwacheon-station-이미지.md)	3/3 첫 화면 열림
+92	정부·지자체	suwon.go.kr	https://www.suwon.go.kr/web/board/BD_board.list.do?bbsCd=1043	연결 끊김(Connection reset) 2회 / 필요했던 것: 동탄인덕원선 복선전철 건설사업 현황 PDF	3/3 첫 화면 열림
+93	정부·지자체	yongin.go.kr	https://www.yongin.go.kr/user/bbs/BD_selectBbsList.do?q_bbsCode=1020	…- yongin.go.kr(용인시): 자주 끊기지만 2~4회 재시도하면 열림. 휴대폰 UA로 받음. 첨부 경로 /component/file/ND_fileDownload.do	3/3 첫 화면 열림
+94	정부·지자체	hscity.go.kr	https://www.hscity.go.kr/www/user/bbs/BD_selectBbsList.do?q_bbsCode=1051	막힌 까닭은 피드백 기록에서 못 찾음(12-26 대조로 추가)	3/3 첫 화면 열림
+95	정부·지자체	snvision.seongnam.go.kr	https://m.snvision.seongnam.go.kr/	…- snvision.seongnam.go.kr(비전성남): PC 주소는 연결 끊김이 잦음 → m.snvision.seongnam.go.kr/a.html?uid= 로 받으면 열림. 그림 imgdata는 2~3회 재시도(2026-11-19).	3/3 첫 화면 열림
+96	정부·지자체	gjcity.go.kr	https://www.gjcity.go.kr/	받는 중 끊김 / 필요했던 것: 광주시 노선 그림·수원시 첨부 PDF	3/3 첫 화면 열림
+97	정부·지자체	gbis.go.kr	https://www.gbis.go.kr/	…나 한글 깨짐). gbis.go.kr 노선 조회는 '일시적 에러'.	3/3 첫 화면 열림
+98	정부·지자체	chungbuk.go.kr	https://www.chungbuk.go.kr/	1. [안 열림] chungbuk.go.kr/cbcity (261223-relocation-list-이미지.md)	3/3 첫 화면 열림
+99	정부·지자체	council.ep.go.kr	https://council.ep.go.kr/	막힌 까닭은 피드백 기록에서 못 찾음(12-26 대조로 추가)	3/3 첫 화면 열림
+100	정부·지자체	mohw.go.kr	https://www.mohw.go.kr/	헛걸음 3개(mohw.go.kr curl 끊김 → WebFetch로 열림 (261224-261220-ye15-korea-hospital-글.md)	3/3 첫 화면 열림
+101	정부·지자체	alio.go.kr	https://www.alio.go.kr/	막힌 까닭은 피드백 기록에서 못 찾음(12-26 대조로 추가)	3/3 첫 화면 열림
+102	정부·지자체	gits.gg.go.kr	https://gits.gg.go.kr/	…정부 보도자료 → gits.gg.go.kr 3386.do 시군 재게시본 ※2026-12-07 재점검: 여전히 막힘(접속 직후 끊김, 사이트 쪽 해외 IP·봇 차단이라 환경 설정으로 해결 불가) |	3/3 첫 화면 열림
+103	정부·지자체	mediahub.seoul.go.kr	https://mediahub.seoul.go.kr/	…korea.kr, mediahub.seoul.go.kr, news.seoul.go.kr/citybuild, incheon.go.kr(WebFetch 저장본도 됨), ifez.go.kr(--http1.1+Referer), yongin.go.kr, han	3/3 첫 화면 열림
+104	정부·지자체	news.gm.go.kr	https://news.gm.go.kr/	news.gm.go.kr curl 끊김 (261127-hayan8-글.md)	3/3 첫 화면 열림
+105	정부·지자체	data.seoul.go.kr	https://data.seoul.go.kr/	막힌 까닭은 피드백 기록에서 못 찾음(12-26 대조로 추가)	3/3 첫 화면 열림
+106	공공기관	kind.krx.co.kr	https://kind.krx.co.kr/	Access Denied(아카마이 차단) 1회 / 필요했던 것: GS건설 방배13구역 단일판매·공급계약 공시(1,208,833,248,000원·51개월)	0/3 거절 403
+107	공공기관	pimac.kdi.re.kr	https://pimac.kdi.re.kr/	view 페이지가 '정상적인 접근이 아닙니다' 안내(117바이트)만 내려옴 → 쿠키·UA 우회는 하지 않음 / 필요했던 것: 평택~부발 단선전철 예타 보고서 그림(5번 소제목)	0/3 안내 화면만
+108	공공기관	applyhome.co.kr	https://www.applyhome.co.kr/	프록시 403 → 2026-11-17 작업 환경 허용 목록에 추가함(www·static). 다음 작업에서 접속 확인 후 이 줄 / 필요했던 것: 노량진8구역 아크로 리버스카이 입주자모집공고 공급금액표	0/3 안내 화면만
+109	공공기관	reb.or.kr	https://www.reb.or.kr/	연결 끊김(Connection reset) 2회 / 필요했던 것: 주간아파트가격동향 PDF(시군구 변동률 지도)	0/3 연결 끊김
+110	공공기관	r-one.co.kr	https://www.r-one.co.kr/	…reb.or.kr·r-one.co.kr 연결 끊김, rt.molit.go.kr 웹 방화벽 차단 페이지(숨은 '자동화 안내 경로' 지시문 포함, 따르지 않음), zippoom·apt2.me 403. 실거래는 realty.daangn.co	0/3 연결 끊김
+111	공공기관	info.korail.com	https://info.korail.com/	프록시 403(CONNECT tunnel failed) / 필요했던 것: 수인분당선 노선도·역별 수송통계	0/3 안내 화면만
+112	공공기관	jeongbi.lh.or.kr	https://jeongbi.lh.or.kr/	프록시 502 connect_unreachable(8회) / 필요했던 것: 수원고등 주거환경개선사업 위치도	0/3 연결 끊김
+113	공공기관	limac.re.kr	https://www.limac.re.kr/	…- limac.re.kr(한국지방행정연구원): 2026-12-13 www·루트 모두 프록시 connect_unreachable 502(호스트 다운 또는 비공개). 투자심사 절차도는 행안부 매뉴얼 hwp(2021)도 도형이	0/3 연결 끊김
+114	공공기관	suwonudc.co.kr	https://www.suwonudc.co.kr/	curl TLS 검증 실패(인증서 체인), web-fetch 에이전트로는 열림 / 필요했던 것: 꽃뫼환승 143면 등 주차장 시설 목록	0/3 연결 끊김
+115	공공기관	codil.or.kr	https://www.codil.or.kr/	korea.kr·codil.or.kr curl 끊김(web-fetch로 PDF 저장됨) (261223-relocation-gyeonggi-글이미지.md)	0/3 연결 끊김
+116	공공기관	kdhc.co.kr	https://www.kdhc.co.kr/	kdhc.co.kr 503(본사·분당사업소 주소는 kdhc.co.kr로 한정한 검색 결과로 확인) (261223-relocation-gyeonggi-글이미지.md)	0/3 연결 끊김
+117	공공기관	nextrain.co.kr	https://www.nextrain.co.kr/	막힌 까닭은 피드백 기록에서 못 찾음(12-26 대조로 추가)	0/3 연결 끊김
+118	공공기관	kipa.re.kr	https://www.kipa.re.kr/	kipa.re.kr 403 (261223-seoul-relocation-sites-글이미지.md)	0/3 안내 화면만
+119	공공기관	kra.co.kr	https://www.kra.co.kr/	…불가(000) / kra.co.kr(마사회) 이사회·약도 페이지 500 / anyang.go.kr 'www.' 없이 끊김(www. 붙이면 열림), 고시공고 emwsWebView.do 오류 리다이렉트 / pimac.kdi.re.kr	0/3 안내 화면만
+120	공공기관	shinbundang.co.kr	https://www.shinbundang.co.kr/	프록시 403 / 필요했던 것: 운임표	1/3 첫 화면 열림
+121	공공기관	kosis.kr	https://kosis.kr/	접속 직후 Connection reset(해외 IP 차단 추정) / 필요했던 것: 조선 3사 분기보고서 수주잔고·인도 일정, 수주 통계	1/3 첫 화면 열림
+122	공공기관	lh.or.kr	https://www.lh.or.kr/	본문은 열리나 첨부 받기에서 연결 끊김 2회 / 필요했던 것: 군포산본 선도지구 특별정비구역 지정 완료 보도자료 PDF(list_no=11957)	3/3 첫 화면 열림
+123	공공기관	dongtan.lh.or.kr	https://dongtan.lh.or.kr/	https는 TLS 오류(tlsv1 alert internal error), http는 401 / 필요했던 것: 화성동탄(2) 지구단위계획 도면18차(목동·신동·송동), 토지이용계획도 18차	3/3 첫 화면 열림
+124	공공기관	pangyotechnovalley.org	https://www.pangyotechnovalley.org/	프록시 403(작업 환경 허용 목록 밖) / 필요했던 것: 2025 판교테크노밸리 실태조사 인포그래픽(임직원·제2판교)	3/3 첫 화면 열림
+125	공공기관	eiec.kdi.re.kr	https://eiec.kdi.re.kr/	연결 실패·빈 페이지 / 필요했던 것: 예타 보고서·유치권 자료	3/3 첫 화면 열림
+126	공공기관	schoolzone.emac.kr	https://schoolzone.emac.kr/	프록시 403(작업 환경 허용 목록 밖) / 필요했던 것: 위례 초등학교 통학구역 지도	3/3 첫 화면 열림
+127	공공기관	bok.or.kr	https://www.bok.or.kr/portal/main/main.do	…·정책뉴스 끊김, bok.or.kr 보도자료 PDF(fileSrc) 빈 파일. kbfg.com은 정상.	3/3 첫 화면 열림
+128	공공기관	kr.or.kr	https://www.kr.or.kr/boardCnts/list.do?boardID=52&m=050101	…역 환승센터 글: kr.or.kr(국가철도공단) curl 빈 응답 5회. korea.kr 보도자료·download.do와 urban.seoul.go.kr 고시 PDF는 `curl --http1.1 --retry 4 --retry-	3/3 첫 화면 열림
+129	공공기관	cppr.koti.re.kr	https://cppr.koti.re.kr/	막힌 까닭은 피드백 기록에서 못 찾음(12-26 대조로 추가)	3/3 첫 화면 열림
+130	공공기관	korail.com	https://www.korail.com/	열림(SPA, JSON /com/userStation.do?mode=view&stationSeq=10279292) — 층별 자 / 필요했던 것: 수원역 층 단면	3/3 첫 화면 열림
+131	공공기관	hgbus.co.kr	https://hgbus.co.kr/	 → 공식 주소는 hgbus.co.kr) (261224-hangangbus-pier.md)	3/3 첫 화면 열림
+132	공공기관	kdi.re.kr	https://www.kdi.re.kr/	DI 예타 보고서(kdi.re.kr/research/reportView?pub_no=18140): 기본 curl은 '정상적인 접근이 아닙니다' 113바이트 페이지 (261209-261205-goyang-sinsa-이미지.md)	3/3 첫 화면 열림
+133	언론·민간	api.kbland.kr	https://api.kbland.kr/	…단지 시리즈 글: api.kbland.kr(KB시세 단지 검색) '요청 오류' 페이지 2회 → KB시세는 realty.daangn.com 단지 페이지(KB시세 최저~최고·기준일 표시)로 읽힘. 국토부 실거래는 m.richgo.ai 단지 페	0/3 거절 404
+134	언론·민간	dapt.kr	https://www.dapt.kr/	프록시 403 / 필요했던 것: 노원 정비사업 공람·고시	0/3 거절 403
+135	언론·민간	eminwon.nowon.kr	https://eminwon.nowon.kr/	프록시 403 / 필요했던 것: 노원 정비사업 공람·고시	0/3 안내 화면만
+136	언론·민간	yuc.co.kr	https://www.yuc.co.kr/	연결 실패·빈 페이지 / 필요했던 것: 예타 보고서·유치권 자료	0/3 연결 끊김
+137	언론·민간	hillstate.co.kr	https://www.hillstate.co.kr/	작업 환경 프록시 403(허용 목록 밖) / 필요했던 것: 힐스테이트 광명 11 조감도(재개발 썸네일)	0/3 안내 화면만
+138	언론·민간	casenote.kr	https://casenote.kr/	실패로 조문 사본(casenote.kr)에서 요지만 확인. law.go.kr이 열리면 제5항 재대조 필요. (261224-uiwang-gunpo-ansan-글이미지.md)	0/3 연결 끊김
+139	언론·민간	kin.naver.com	https://kin.naver.com/	막힌 까닭은 피드백 기록에서 못 찾음(12-26 대조로 추가)	0/3 안내 화면만
+140	언론·민간	ppomppu.co.kr	https://www.ppomppu.co.kr/	막힌 까닭은 피드백 기록에서 못 찾음(12-26 대조로 추가)	0/3 거절 403
+141	언론·민간	apt2.me	https://apt2.me/	…, zippoom·apt2.me 403. 실거래는 realty.daangn.com 단지 페이지(국토부 실거래 표시)로 열림.	0/3 거절 403
+142	언론·민간	data-api.kbland.kr	https://data-api.kbland.kr/	2026-11-27 허용 목록에 data-api·data 추가했으나 서버가 TLS 연결 뒤 자동 접속을 끊음(Broken pi / 필요했던 것: 매수우위지수·전세가율 시계열	0/3 거절 404
+143	언론·민간	v.daum.net	https://v.daum.net/	…lian·daum(v.daum.net)·mtn·fnnews 뉴스 본문도 프록시 403/연결 실패(검색 요약만 참고).	0/3 거절 404
+144	언론·민간	search.naver.com	https://m.search.naver.com/	막힌 까닭은 피드백 기록에서 못 찾음(12-26 대조로 추가)	0/3 안내 화면만
+145	언론·민간	gonggam.korea.kr	https://gonggam.korea.kr/	gonggam.korea.kr 연결 끊김 1회) (261123-gtxd-bubal-글.md)	1/3 첫 화면 열림
+146	언론·민간	dart.fss.or.kr	https://dart.fss.or.kr/	상세검색 POST가 오류 페이지(error1.htm)로 넘어감 / 필요했던 것: GS건설 영통2구역 단일판매·공급계약 정정공시(도급금액 1조645억	2/3 첫 화면 열림
+147	언론·민간	korea.kr	https://www.korea.kr/briefing/pressReleaseList.do	검색어(srchKeyword)가 무시되고 최신 목록만 나옴 → 목록 검색에 쓰지 않고 newsId 직접 주소만 사용 / 필요했던 것: 재건축부담금 개정 보도자료	2/3 첫 화면 열림
+148	언론·민간	kbthink.com	https://kbthink.com/	주소 확인 불가(작업 환경 허용 목록 밖) / 필요했던 것: 2024-02-01 재건축이익환수법 하위법령 입법예고 보도자료	2/3 첫 화면 열림
+149	언론·민간	kbland.kr	https://kbland.kr/	프록시 403 → 2026-11-17 허용 목록에 추가함(kbland.kr·www·m·api). 다음 작업에서 확인 / 필요했던 것: 분양 공급금액	3/3 첫 화면 열림
+150	언론·민간	data.kbland.kr	https://data.kbland.kr/	2026-11-27 허용 목록에 data-api·data 추가했으나 서버가 TLS 연결 뒤 자동 접속을 끊음(Broken pi / 필요했던 것: 매수우위지수·전세가율 시계열	3/3 첫 화면 열림
+151	언론·민간	samsung.com	https://www.samsung.com/sec/	프록시 403(작업 환경 허용 목록 밖) / 필요했던 것: 사업장별 직원 수·캠퍼스 주소 확인	3/3 첫 화면 열림
+152	언론·민간	news.samsung.com	https://news.samsung.com/kr/	프록시 403(작업 환경 허용 목록 밖) / 필요했던 것: 사업장별 직원 수·캠퍼스 주소 확인	3/3 첫 화면 열림
+153	언론·민간	kyeongin.com	https://www.kyeongin.com/	이 환경에서 주소를 못 찾음(ENOTFOUND) / 필요했던 것: 군공항 갈등관리 용역 세부·광주 군공항 일지	3/3 첫 화면 열림
+154	언론·민간	newsis.com	https://www.newsis.com/	이 환경에서 주소를 못 찾음(ENOTFOUND) / 필요했던 것: 군공항 갈등관리 용역 세부·광주 군공항 일지	3/3 첫 화면 열림
+155	언론·민간	1gan.co.kr	https://www.1gan.co.kr/	이 환경에서 주소를 못 찾음(ENOTFOUND) / 필요했던 것: 군공항 갈등관리 용역 세부·광주 군공항 일지	3/3 첫 화면 열림
+156	언론·민간	newdaily.co.kr	https://www.newdaily.co.kr/	막힌 까닭은 피드백 기록에서 못 찾음(12-26 대조로 추가)	3/3 첫 화면 열림
+157	언론·민간	kgnews.co.kr	https://www.kgnews.co.kr/	막힌 까닭은 피드백 기록에서 못 찾음(12-26 대조로 추가)	3/3 첫 화면 열림
+158	언론·민간	heraldk.com	https://www.heraldk.com/	막힌 까닭은 피드백 기록에서 못 찾음(12-26 대조로 추가)	3/3 첫 화면 열림
+159	언론·민간	ajunews.com	https://www.ajunews.com/	막힌 까닭은 피드백 기록에서 못 찾음(12-26 대조로 추가)	3/3 첫 화면 열림
+160	언론·민간	segye.com	https://www.segye.com/	막힌 까닭은 피드백 기록에서 못 찾음(12-26 대조로 추가)	3/3 첫 화면 열림
+161	언론·민간	etnews.com	https://www.etnews.com/	막힌 까닭은 피드백 기록에서 못 찾음(12-26 대조로 추가)	3/3 첫 화면 열림
+162	언론·민간	dailymedi.com	https://www.dailymedi.com/	막힌 까닭은 피드백 기록에서 못 찾음(12-26 대조로 추가)	3/3 첫 화면 열림
+163	언론·민간	nowon.kr	https://www.nowon.kr/	프록시 403 / 필요했던 것: 노원 정비사업 공람·고시	3/3 첫 화면 열림
+164	언론·민간	hwaseongcci.korcham.net	https://hwaseongcci.korcham.net/	프록시 403(작업 환경 허용 목록 밖) / 필요했던 것: 2024 4분기 화성시 산업경제 Overview PDF(사업체·제조업 현황)	3/3 첫 화면 열림
+165	언론·민간	yna.co.kr	https://www.yna.co.kr/	용량] 민국이 준 yna.co.kr 링크가 프록시 403 (261123-dongtan-convention-글.md)	3/3 첫 화면 열림
+166	언론·민간	biz.sbs.co.kr	https://biz.sbs.co.kr/	사용량] 헛걸음: biz.sbs.co.kr 기사 본문 curl 2회 0자(막힘) (261121-서울-반포124-글.md)	3/3 첫 화면 열림
+167	언론·민간	news.bizwatch.co.kr	https://news.bizwatch.co.kr/	막힌 까닭은 피드백 기록에서 못 찾음(12-26 대조로 추가)	3/3 첫 화면 열림
+168	언론·민간	view.asiae.co.kr	https://view.asiae.co.kr/	view.asiae.co.kr 403) (261203-gayang-deungchon-글.md)	3/3 첫 화면 열림
+169	언론·민간	hyundai.com	https://www.hyundai.com/kr/ko/	상세검색·KIND·hyundai.com·hyundaimotorgroup.com·newstomato·ceoscoredaily 모두 접속 실패(DART는 blocked_sites에 이미 있음) → 기업  (261129-261129-hyundai-bokjeong-글.md)	3/3 첫 화면 열림
+170	언론·민간	hyundaimotorgroup.com	https://www.hyundaimotorgroup.com/	undai.com·hyundaimotorgroup.com·newstomato·ceoscoredaily 모두 접속 실패(DART는 blocked_sites에 이미 있음) → 기업 공시 글감은 글감 단계에서 "공시 원문  (261129-261129-hyundai-bokjeong-글.md)	3/3 첫 화면 열림
+171	언론·민간	r114.com	https://www.r114.com/	막힌 까닭은 피드백 기록에서 못 찾음(12-26 대조로 추가)	3/3 첫 화면 열림
+172	언론·민간	biz.chosun.com	https://biz.chosun.com/	막힌 까닭은 피드백 기록에서 못 찾음(12-26 대조로 추가)	3/3 첫 화면 열림
+173	언론·민간	sedaily.com	https://www.sedaily.com/	막힌 까닭은 피드백 기록에서 못 찾음(12-26 대조로 추가)	3/3 첫 화면 열림
+174	언론·민간	inews24.com	https://www.inews24.com/	막힌 까닭은 피드백 기록에서 못 찾음(12-26 대조로 추가)	3/3 첫 화면 열림
+175	언론·민간	adminlaw.co.kr	https://www.adminlaw.co.kr/	…, 공고문 1쪽은 adminlaw.co.kr 정리 페이지 그림으로 대체.	3/3 첫 화면 열림
+176	언론·민간	go.seoul.co.kr	https://go.seoul.co.kr/	열리지 않음. MTN은 열림, kyeonggi.com은 curl로 www.만 됨 / 필요했던 것: 글 근거 기사 확인	3/3 첫 화면 열림
+177	언론·민간	kbfg.com	https://www.kbfg.com/	…→ KB경영연구소 www.kbfg.com 「KB주택시장리뷰」 PDF로 대체(열림) | 2026-11-27 | 매수우위지수·전세가율 시계열 ※2026-12-07 재점검: 여전히 막힘(kbland.kr 서버가 자동 접속 끊음, 사이트 쪽 해	3/3 첫 화면 열림
+178	언론·민간	kyeonggi.com	https://www.kyeonggi.com/	헛걸음 1개(kyeonggi.com 2건 접속 불가) (261120-bundang-shuttle-글.md)	3/3 첫 화면 열림
+179	언론·민간	realty.daangn.com	https://realty.daangn.com/	…403. 실거래는 realty.daangn.com 단지 페이지(국토부 실거래 표시)로 열림.	3/3 첫 화면 열림
+180	언론·민간	richgo.ai	https://m.richgo.ai/	…국토부 실거래는 m.richgo.ai 단지 페이지(국토부 신고 평형별 계약일·층·가격 표시)도 열림.	3/3 첫 화면 열림
+181	언론·민간	mk.co.kr	https://www.mk.co.kr/	론 도메인을 넣음(mk.co.kr·yna.co.kr는 400 오류라 빼야 함) / 서울시 보도자료 목록(news_report.do srchText=도시계획위원회)이 nttNo 없이 와서 헛걸음  (261210-261210-nangok-line-글.md)	3/3 첫 화면 열림
+182	언론·민간	nepla.ai	https://nepla.ai/	→ https://www.nepla.ai/law/법령이름 에 현행 조문 전체가 curl로 열림(sites.md 추가 제안). (261224-261224-manjeong3-글이미지.md)	3/3 첫 화면 열림
+183	언론·민간	news.mtn.co.kr	https://news.mtn.co.kr/	막힌 까닭은 피드백 기록에서 못 찾음(12-26 대조로 추가)	3/3 첫 화면 열림
+184	언론·민간	naver.com	https://m.naver.com/	막힌 까닭은 피드백 기록에서 못 찾음(12-26 대조로 추가)	3/3 첫 화면 열림
+185	언론·민간	files-scs.pstatic.net	https://files-scs.pstatic.net/	프록시 403 → 2026-11-17 허용 목록에 추가함. 다음 작업에서 확인 / 필요했던 것: 아크로 리버스카이 입주자모집공고문 PDF	안 잼(파일 주소가 있어야 함)
