@@ -1,0 +1,177 @@
+#!/usr/bin/env python3
+"""이슈 레이더 (시험판, 2026-12-26). 카페가 떠들기 전에, 여러 언론이 한꺼번에 받아쓰는 발표를 잡는다.
+
+  python3 -I tools/issue_radar.py            지난 24시간, 위에서 25개
+  python3 -I tools/issue_radar.py --hours 6  지난 6시간만
+  python3 -I tools/issue_radar.py --save     data/stock/issue.md로 남김
+
+hot(topic_stock.py)은 카페·유튜브 반응을 세므로 정치·경제면 발표(한국은행 세종 이전, 2026-12-23)는 걸러져 안 보인다.
+여기서는 지역 낱말을 요구하지 않는다. 같은 일을 몇 개 매체가 썼는지(매체 수)와 처음 나온 시각만 본다.
+제목은 무슨 일이 났는지 아는 용도다. 숫자·사실은 공식 원문에서 다시 확인한다.
+"""
+import argparse, datetime as dt, email.utils, glob, html, os, re, sys, urllib.parse, urllib.request
+from concurrent.futures import ThreadPoolExecutor
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+KST = dt.timezone(dt.timedelta(hours=9))
+UA = "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148"
+
+FEEDS = [("연합뉴스", "https://www.yna.co.kr/rss/news.xml"),
+         ("연합뉴스", "https://www.yna.co.kr/rss/economy.xml"),
+         ("매일경제", "https://www.mk.co.kr/rss/50300009/"),
+         ("한국경제", "https://rss.hankyung.com/feed/realestate.xml"),
+         ("중부일보", "https://www.joongboo.com/rss/allArticle.xml")]
+# 구글 뉴스 검색(지난 하루). 넓게 던지고 아래 DOMAIN·TRIGGER로 거른다.
+QUERIES = ["속보 정부 발표", "공공기관 이전", "본사 이전", "국가철도망", "GTX", "KTX OR SRT", "철도 착공 OR 개통",
+           "예비타당성 통과", "반도체 클러스터", "삼성전자 OR SK하이닉스 공장", "신도시 발표", "재건축 선도지구",
+           "국토교통부 발표", "경기도 발표", "동탄 OR 화성시", "수원 OR 용인 OR 평택", "성남 OR 분당 OR 판교",
+           "서울시 발표 재개발 OR 재건축", "고속도로 개통 OR 착공", "세종 이전"]
+
+TRIGGER = re.compile(r"속보|발표|확정|이전|착공|개통|준공|예타|지정|선정|통과|유치|신설|백지화|무산|연기|중단|취소|승인|고시|의결|체결|추진|철회|개편|해제")
+DOMAIN = re.compile(r"공공기관|한국은행|한은|국책은행|본사|사옥|청사|철도|GTX|KTX|SRT|지하철|\d호선|트램|역세권|노선|반도체|삼성전자|하이닉스|클러스터|산단|산업단지"
+                    r"|데이터센터|신도시|재건축|재개발|정비구역|선도지구|공급대책|택지|그린벨트|토지거래|토허|국토부|국토교통부|고속도로|나들목|터널|대교|공항|군공항"
+                    r"|돔구장|경마장|대학병원|캠퍼스|이전지|혁신도시|세종|행정수도|특별법|특례시")
+SKIP = re.compile(r"주가|코스피|코스닥|증시|특징주|목표가|종목|비트코인|환율|날씨|부고|인사\]|포토|사설|칼럼|기고|운세|청약|줍줍|모집공고|분양 ?광고|견본주택"
+                  r"|사고|화재|사망|체포|구속|살인|폭행|축제|봉사|기부|표창|수상|우크라|이스라엘|트럼프|일본|중국|미국|북한|러시아")
+STOP = set("속보 종합 종합2보 단독 정부 발표 확정 추진 오늘 내일 올해 내년 관련 대한 위해 통해 결국 이번 것으로 한다 간다 한다고 됐다 등 및 또 더 첫 새 전 후 중 내 위 약 총"
+           .split())
+
+
+def fetch(job):
+    name, url = job
+    try:
+        req = urllib.request.Request(url, headers={"User-Agent": UA})
+        x = urllib.request.urlopen(req, timeout=20).read().decode("utf8", "ignore")
+    except Exception as e:
+        return [], "%s: %s" % (name, type(e).__name__)
+    out = []
+    for it in re.findall(r"<item>(.*?)</item>", x, re.S):
+        t = re.search(r"<title>(.*?)</title>", it, re.S)
+        d = re.search(r"<pubDate>(.*?)</pubDate>", it)
+        if not t or not d:
+            continue
+        title = html.unescape(re.sub(r"<!\[CDATA\[|\]\]>", "", t.group(1))).strip()
+        src = name
+        if name == "구글":      # '제목 - 매체' 꼴
+            m = re.match(r"(.*) - ([^-]{2,20})$", title)
+            if m:
+                title, src = m.group(1).strip(), m.group(2).strip()
+        try:
+            when = email.utils.parsedate_to_datetime(d.group(1)).astimezone(KST)
+        except Exception:
+            continue
+        out.append({"t": title, "src": src, "when": when})
+    return out, None
+
+
+def tokens(title):
+    t = re.sub(r"\[[^\]]*\]|\([^)]*\)|[\"'“”‘’…·,]", " ", title)
+    ws = re.findall(r"[가-힣A-Za-z0-9\-]{2,}", t)
+    out = set()
+    for w in ws:
+        w = re.sub(r"(으로|에서|에게|까지|부터|이다|한다|된다|에는|에도|이나|라는|하는|했다|됐다|은|는|이|가|을|를|의|에|로|도|과|와|만)$", "", w) or w
+        if len(w) >= 2 and w not in STOP:
+            out.add(w)
+    return out
+
+
+def cluster(items):
+    groups = []
+    for it in sorted(items, key=lambda x: x["when"]):
+        tk = tokens(it["t"])
+        best, score = None, 0
+        for g in groups:
+            n = len(tk & g["tk"])
+            if n > score:
+                best, score = g, n
+        # 낱말 3개 이상 겹치거나, 짧은 제목은 절반 이상 겹치면 같은 일
+        if best and (score >= 3 or score >= 2 and score * 2 >= len(tk)):
+            best["items"].append(it)
+            best["count"].update({w: best["count"].get(w, 0) + 1 for w in tk})
+            # 묶음의 뼈대 낱말: 절반 넘는 기사에 나온 것만(느슨하게 번지는 것을 막는다)
+            n = len(best["items"])
+            core = {w for w, c in best["count"].items() if c * 2 >= n}
+            best["tk"] = core if len(core) >= 3 else best["tk"] | tk
+        else:
+            groups.append({"tk": set(tk), "items": [it], "count": {w: 1 for w in tk}})
+    return groups
+
+
+def stock_text(days=3):
+    since = (dt.datetime.now(KST) - dt.timedelta(days=days)).strftime("%Y-%m-%d")
+    txt = ""
+    for p in glob.glob(os.path.join(ROOT, "data", "stock", "20*.md")):
+        if os.path.basename(p)[:10] >= since:
+            txt += open(p, encoding="utf8").read()
+    folders = " ".join(sorted(f for f in os.listdir(ROOT) if re.match(r"\d{6}-", f))[-80:])
+    return txt, folders
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--hours", type=int, default=24)
+    ap.add_argument("--top", type=int, default=25)
+    ap.add_argument("--min", type=int, default=3, help="이 수 이상의 매체가 쓴 일만")
+    ap.add_argument("--save", action="store_true")
+    a = ap.parse_args()
+
+    jobs = FEEDS + [("구글", "https://news.google.com/rss/search?q=%s&hl=ko&gl=KR&ceid=KR:ko"
+                     % urllib.parse.quote(q + " when:1d")) for q in QUERIES]
+    with ThreadPoolExecutor(6) as ex:
+        res = list(ex.map(fetch, jobs))
+    fails = [f for _, f in res if f]
+    if len(fails) == len(jobs):
+        sys.exit("멈춤: 모든 출처를 못 열었습니다.\n" + "\n".join(fails[:5]))
+
+    now = dt.datetime.now(KST)
+    cutoff = now - dt.timedelta(hours=a.hours)
+    seen, items = set(), []
+    for got, _ in res:
+        for it in got:
+            key = (it["src"], it["t"][:30])
+            if key in seen or it["when"] < cutoff or it["when"] > now + dt.timedelta(minutes=10):
+                continue
+            seen.add(key)
+            if SKIP.search(it["t"]) or not (TRIGGER.search(it["t"]) and DOMAIN.search(it["t"])):
+                continue
+            items.append(it)
+
+    stock, _ = stock_text()
+    rows = []
+    for g in cluster(items):
+        srcs = {x["src"] for x in g["items"]}
+        if len(srcs) < a.min:
+            continue
+        first = min(x["when"] for x in g["items"])
+        flash = any("속보" in x["t"] for x in g["items"])
+        age = (now - first).total_seconds() / 3600
+        heat = len(srcs) * 10 + (15 if flash else 0) + max(0, 12 - age)
+        head = min(g["items"], key=lambda x: (0 if "속보" in x["t"] else 1, x["when"]))["t"]
+        # 창고에 있나: 이 일의 뼈대 낱말(절반 넘는 기사에 나온 것) 가운데 3개 이상이 지난 3일 창고에 있으면 '있음'
+        n = len(g["items"])
+        core = [w for w, c in sorted(g["count"].items(), key=lambda kv: -kv[1]) if c * 2 >= n and len(w) >= 2][:6]
+        hit = [w for w in core if w in stock]
+        rows.append((heat, len(srcs), first, flash, head, "있음(%s)" % "·".join(hit[:3]) if len(hit) >= 3 else "◆글감 없음"))
+    rows.sort(key=lambda r: -r[0])
+
+    lines = ["# 이슈 레이더 (시험판. 여러 매체가 한꺼번에 쓴 발표. 제목은 무슨 일인지 보는 용도이고 옮기지 않습니다)", "",
+             "%s 기준, 지난 %d시간, 기사 %d건에서 %d묶음. 창고에 없는 것: %d개"
+             % (now.strftime("%Y-%m-%d %H:%M"), a.hours, len(items), len(rows), sum(1 for r in rows[:a.top] if "없음" in r[5])), "",
+             "매체 수 | 처음 나온 시각 | 제목 하나 | 창고"]
+    for heat, n, first, flash, head, st in rows[:a.top]:
+        lines.append("%4d | %s%s | %s | %s" % (n, first.strftime("%m-%d %H:%M"), " 속보" if flash else "", head[:70], st))
+    lines += ["", "다음 할 일: '글감 없음'마다 ① 공식 원문(보도자료·고시)을 찾고 ② 파급 질문 3개를 적습니다",
+              "  - 우리 동네: 동탄·수원·용인·분당·평택에서 거기까지 몇 분, 누가 옮겨 가고 누가 오나",
+              "  - 내 돈·시간: 통근, 전세, 분담금, 개통 시기가 어떻게 달라지나",
+              "  - 선례: 지난번 같은 발표(1차 이전, 4차 철도망) 뒤에 실제로 어떻게 됐나"]
+    if fails:
+        lines.append("못 연 출처: " + ", ".join(fails[:6]))
+    out = "\n".join(lines) + "\n"
+    print(out)
+    if a.save:
+        with open(os.path.join(ROOT, "data", "stock", "issue.md"), "w", encoding="utf8") as f:
+            f.write(out)
+
+
+if __name__ == "__main__":
+    main()
