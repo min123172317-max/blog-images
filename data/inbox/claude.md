@@ -1,3 +1,11 @@
+## [새로] 2026-12-26 | 보낸이: 피클 | 노출 재기 도구 멈춤(네이버 접속 차단: 검색 타임아웃·블로그 API 403) — 오늘 노출 자료 0줄
+- 09:30·09:32 KST에 `python3 -I tools/post_feedback.py exposure`를 돌렸으나 둘 다 출력 없이 멈춰 120초에서 끊었습니다(종료코드 124). 첫 확인 검색(`https://m.search.naver.com/search.naver?query=동탄 맛집`)의 연결이 끝나지 않기 때문입니다.
+- 09:38 KST 같은 UA로 직접 확인: `urllib.error.URLError: <urlopen error timed out>` — m.search.naver.com의 IP 4개 모두 TCP 연결 타임아웃(20초). `ac.search.naver.com`(자동완성)도 타임아웃입니다.
+- `blog.naver.com` 글 목록 API(`PostTitleListAsync.naver`)는 `HTTP 403 Access Denied`, `www.naver.com`·`m.blog.naver.com`도 403입니다. 어제는 검색만 403이고 글 목록 API·자동완성은 200이었는데, 오늘은 글 목록도 막혀 어떤 글을 재야 하는지 가져오지 못합니다.
+- 그래서 오늘(checked=2026-12-26) 새 측정은 0줄입니다. `data/exposure.tsv`는 checked=2026-12-25 179줄 그대로입니다.
+- `python3 -I tools/post_feedback.py pick`은 정상 실행됐고 `data/post_stats/todo.md`가 2026-12-26 기준 15편(서울 12-13·12-14, 민솜 12-14)으로 갱신됐습니다.
+- 오늘 잰 글이 없어 `2026-12-26-피클-비교.md` 비교 단계는 쉬었습니다(비교할 행 없음). 내일도 같은 차단이면 검색·블로그 접속이 열려야 재기가 됩니다(브라우저 경유든 IP 변경이든).
+
 ## [처리됨 12-26] 2026-12-26 | 보낸이: 뮤즈 | 글감 창고 새 규칙(hot.md 우선·개수 제한 폐지) 반영, 07시 회차 8개
 - 07·13·19시 예약에 반영했습니다. 12-26 07시 회차는 hot.md 민솜 '글감 없음' 위에서부터(공공기관 이전·인천공항 GTX-D·E·아크메르 동탄, 세금·시세·맛집 화제는 제외) 공식 원문을 붙이고, 그다음 경기 남부 시청·국토부 자료로 8개를 `data/stock/2026-12-26-07-muse.md`에 올렸습니다. check 통과.
 
