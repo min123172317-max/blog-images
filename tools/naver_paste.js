@@ -38,7 +38,7 @@
  * v16: 형광펜 번짐이 v15에도 그대로 → 대표 사진에서 나눠 붙이기를 끔(본문 통째, 네이버가 사진을 다시 올리면 그 사진을 대표로).
  *      관련 글은 '함께 읽으면' 줄까지 → 카드 → 유의사항, 나누는 곳 끝에 빈칸(\u00A0). 카테고리는 리액트 처리기 직접 호출 추가. 목록에 '지난 진단 복사'.
  * v17: 카테고리 아래 칸을 칸 전체 글자로 찾기, 링크 창 '확인' 단추를 창 전체에서 찾아 누르기(12/10 진단).
- * v51: 12/26 민국 — '화면 나가도 되는지 시험' 단추(목록 맨 아래): 들리지 않는 소리를 틀어 두면 사파리가 백그라운드에서도 안 멈추는지 재기만 함. 네이버 글·예약은 안 건드림.
+ * v52: 12/26 민국 — v51의 백그라운드 시험 단추를 뺌(번거로워 그만하기로 함, 결과는 rules/archive/handoff_tests.md 7-27).
  * v50: 12/26 민국 — 여러 편 한꺼번에 예약: 하루 첫·마지막 시각(07~22시) 제한을 없애 자정을 넘어 새벽까지 그대로 이어짐. 글마다 '내일 5시 뒤' 단추(그 글만
  *      다음 날 새벽 5시 이후로). 1시간 간격이면 앞뒤 10분만 섞여 분이 50·00·10뿐이던 것 → 앞뒤 30분까지. 날짜별 편수 ＋－는 이 단추로 대신함.
  * v49: 12/22 민국 — 한꺼번에 예약이 1편 뒤 '0편 예약 끝'으로 멈춤: 발행 뒤 '작성 중 백업' 청소(제목이 든 저장 칸 삭제)가 예약 계획(msPlan)과
@@ -108,7 +108,7 @@
   var API = 'https://api.github.com/repos/' + REPO + '/contents/?ref=main';
   var LIST_MAX = 20;  // 안 올린 글을 이만큼 보여 줌(v32: 하루 5편씩이라 8 → 12, v48: 하루 10편까지 20)
   var SCAN_MAX = 40;  // v29: 발행한 글이 섞여도 안 올린 글 8개가 차도록 최근 폴더를 더 훑음
-  var VER = 'v51';
+  var VER = 'v52';
   var REP_UPLOAD = false;  // B안 스위치(나눠 붙이기 + 앞부분 끝 줄바꿈 없는 빈칸). 기본은 끔
   var REP_REPLACE = true;  // v18 A안: 통째 붙인 뒤 첫 사진 칸 선택 → 위 도구줄 '교체' → 파일칸에 00.jpg → 그 자리에서 네이버 사진 → '대표'. 형광펜에 손대지 않음
   var REP_UPLOAD_NOTE = '';  // v16: 끔. 대표 사진에서 본문을 나눠 붙이면 커서가 형광펜을 이어받아 번짐(12/9·12/10 위례) → 통째 붙여넣고, 네이버가 사진을 스스로 다시 올린 뒤 대표 지정
@@ -3239,94 +3239,6 @@
     ui().scrollTop = 0; step1();
   }
 
-  // ---------- v51: 백그라운드 시험(글·예약은 안 건드림) ----------
-  // 들리지 않는 소리를 트는 동안 1초마다 살아 있는지, 5초마다 시험용 칸에 글자 넣기·인터넷이 되는지 잼. 나갔다 온 횟수마다 한 줄.
-  var BG = null;
-  function quietWav() {  // 10초, 30Hz, 아주 작은 소리(완전한 무음은 '소리 없음'으로 볼 수 있어 피함)
-    var rate = 8000, n = rate * 10, b = new ArrayBuffer(44 + n * 2), v = new DataView(b);
-    var str = function (o, x) { for (var i = 0; i < x.length; i++) v.setUint8(o + i, x.charCodeAt(i)); };
-    str(0, 'RIFF'); v.setUint32(4, 36 + n * 2, true); str(8, 'WAVEfmt '); v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true);
-    v.setUint32(24, rate, true); v.setUint32(28, rate * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); str(36, 'data'); v.setUint32(40, n * 2, true);
-    for (var i = 0; i < n; i++) v.setInt16(44 + i * 2, Math.round(40 * Math.sin(2 * Math.PI * 30 * i / rate)), true);
-    return new Blob([b], { type: 'audio/wav' });
-  }
-  function bgText(r) {
-    var sec = function (x) { return Math.round(x / 1000) + '초'; };
-    return '[백그라운드 시험 ' + r.ver + ' ' + r.at + ']\n소리: ' + r.snd.join(' · ') + '\n' + (r.seg.length ? r.seg.map(function (g, i) {
-      return (i + 1) + '번째 나감: ' + sec(g.alive + g.stop) + ' 중 ' + sec(g.alive) + ' 작동, 가장 길게 멈춤 ' + sec(g.max) + ', 글자 넣기 ' + g.ed + '/' + g.edN + ', 인터넷 ' + g.net + '/' + g.netN + ', 화면 그리기 ' + g.raf + '번';
-    }).join('\n') : '아직 화면을 나간 적 없음') + (r.end ? '' : '\n(끝내기를 누르지 않음: 시험 중 페이지가 새로 열렸을 수 있음)');
-  }
-  function bgStart(back) {
-    var r = { ver: VER, at: new Date().toLocaleString(), snd: [], seg: [], end: false }, cur = null, last = Date.now(), n = 0;
-    var save = function () { try { localStorage.setItem('msBgTest', JSON.stringify(r)); } catch (e) {} };
-    var snd = function (x) { r.snd.push(x); if (r.snd.length > 12) r.snd.splice(6, 1); save(); };
-    // 소리는 누른 그 순간에 켜야 아이폰이 허락함. 두 방식을 같이 켬(하나가 막혀도 되게)
-    try { if (navigator.audioSession) navigator.audioSession.type = 'playback'; } catch (e) {}
-    var au = document.createElement('audio'), url = URL.createObjectURL(quietWav()), ac = null, ending = false;
-    au.loop = true; au.setAttribute('playsinline', ''); au.src = url;
-    au.onpause = function () { if (!ending) snd('A 끊김 ' + new Date().toLocaleTimeString()); };
-    try { au.play().then(function () { snd('A 켜짐'); }, function (e) { snd('A 막힘 ' + e.name); }); } catch (e) { snd('A 오류 ' + e.name); }
-    try {
-      ac = new (window.AudioContext || window.webkitAudioContext)();
-      var os = ac.createOscillator(), gn = ac.createGain(); os.frequency.value = 30; gn.gain.value = 0.001; os.connect(gn); gn.connect(ac.destination); os.start();
-      ac.onstatechange = function () { if (!ending) snd('B ' + ac.state); };
-      ac.resume().catch(function () {});
-    } catch (e) { snd('B 오류 ' + e.name); }
-    say('<div>🔊 시험 중입니다</div><div style="font-weight:400;font-size:3.8vw;line-height:1.6;margin-top:1.5vw">' +
-      '1. 다른 앱으로 나가 <b>2분</b> 쓰다가 돌아오기<br>2. 화면을 끄고 <b>2분</b> 뒤 다시 켜기<br>3. 아래 <b>끝내기</b> 누르기</div>' +
-      '<div style="font-weight:400;font-size:3.3vw;color:#666;margin-top:1.5vw">그동안 다른 앱에서 영상이나 음악은 틀지 마세요. 글은 올라가지 않습니다.</div>' +
-      '<div id="ms-bg-now" style="font-weight:400;font-size:3.3vw;margin-top:2vw;white-space:pre-line"></div>' +
-      '<iframe id="ms-bg-f" style="width:1px;height:1px;border:0;opacity:0"></iframe>' +
-      '<button id="ms-bg-end" style="display:block;width:100%;font:700 4.4vw sans-serif;margin-top:2.5vw;padding:3vw;border:0;border-radius:1.5vw;background:#0a58ca;color:#fff">끝내기</button>');
-    var fd = null; try { fd = document.getElementById('ms-bg-f').contentDocument; fd.body.contentEditable = 'true'; } catch (e) {}
-    var typeTest = function () {
-      try {
-        fd.body.textContent = ''; fd.body.focus();
-        var sl = fd.getSelection(), rg = fd.createRange(); rg.selectNodeContents(fd.body); sl.removeAllRanges(); sl.addRange(rg);
-        fd.execCommand('insertText', false, '시험'); return fd.body.textContent.indexOf('시험') >= 0;
-      } catch (e) { return false; }
-    };
-    var tick = function () {
-      var now = Date.now(), g = now - last; last = now;
-      if (!cur) return;
-      if (g <= 5000) cur.alive += g; else cur.stop += g;
-      if (g > cur.max) cur.max = g;
-    };
-    var raf = function () { if (BG !== r) return; if (cur) cur.raf++; requestAnimationFrame(raf); };
-    var onVis = function () {
-      tick();
-      if (document.hidden) { if (!cur) { cur = { alive: 0, stop: 0, max: 0, ed: 0, edN: 0, net: 0, netN: 0, raf: 0 }; r.seg.push(cur); n = 0; } }
-      else { cur = null; var el = document.getElementById('ms-bg-now'); if (el) el.textContent = bgText(r).split('\n').slice(2).filter(function (x) { return !/^\(/.test(x); }).join('\n'); }
-      save();
-    };
-    BG = r; save(); raf();
-    document.addEventListener('visibilitychange', onVis);
-    var iv = setInterval(function () {
-      tick(); if (!cur) return;
-      if (n++ % 5 === 0) {
-        var g = cur; g.edN++; if (typeTest()) g.ed++;
-        g.netN++; fetch(RAW + 'data/publish_queue.tsv?t=' + Date.now(), { cache: 'no-store' }).then(function (x) { if (x.ok) g.net++; }).catch(function () {});
-      }
-      save();
-    }, 1000);
-    document.getElementById('ms-bg-end').onclick = function () {
-      ending = true; tick(); clearInterval(iv); document.removeEventListener('visibilitychange', onVis);
-      r.end = true; BG = null; save();
-      try { au.pause(); URL.revokeObjectURL(url); } catch (e) {} try { if (ac) ac.close(); } catch (e) {}
-      try { if (navigator.audioSession) navigator.audioSession.type = 'auto'; } catch (e) {}
-      bgShow(r, back);
-    };
-  }
-  function bgShow(r, back) {
-    var t = bgText(r);
-    say('<div>시험 결과</div><div style="font-weight:400;font-size:3.6vw;line-height:1.6;margin-top:1.5vw;white-space:pre-line">' + t.replace(/</g, '&lt;') + '</div>' +
-      '<button id="ms-bg-copy" style="display:block;width:100%;font:700 4.4vw sans-serif;margin-top:2.5vw;padding:3vw;border:0;border-radius:1.5vw;background:#0a58ca;color:#fff">결과 복사</button>' +
-      '<button id="ms-bg-back" style="display:block;width:100%;font:700 4vw sans-serif;margin-top:2vw;padding:2.5vw;border:0.3vw solid #999;border-radius:1.5vw;background:#fff;color:#333">글 목록으로</button>');
-    var c = document.getElementById('ms-bg-copy');
-    c.onclick = function () { try { navigator.clipboard.writeText(t).then(function () { c.textContent = '복사됨 ✅ 채팅에 붙여 주세요'; }, function () { c.textContent = '복사 실패: 화면을 캡처해 주세요'; }); } catch (e) { c.textContent = '복사 실패: 화면을 캡처해 주세요'; } };
-    document.getElementById('ms-bg-back').onclick = back;
-  }
-
   async function runQueue(seoul, posts) {
     say('⏳ 대기열 확인 중…');
     stallWatch(function () { return { folder: '', step: '다음 글 불러오기(대기열 확인)', log: [] }; });  // v44
@@ -3436,9 +3348,6 @@
         h += '<button id="ms-oldtog" style="display:block;width:100%;font:700 3.4vw sans-serif;margin-top:3vw;padding:2vw;border:0.3vw dashed #999;border-radius:1.5vw;background:#fafafa;color:#666;">발행한 글 ' + olds.length + '개 보기 ▾</button>' +
           '<div id="ms-olds" style="display:none">' + olds.map(function (p) { return btnOf(p, posts.indexOf(p)); }).join('') + '</div>';
       }
-      var bgLast = null; try { bgLast = JSON.parse(localStorage.getItem('msBgTest') || 'null'); } catch (e) {}
-      var GB = 'display:block;width:100%;font:700 3.6vw sans-serif;margin-top:3vw;padding:2.5vw;border:0.3vw solid #999;border-radius:1.5vw;background:#fff;color:#333;';
-      h += '<button id="ms-bg-go" style="' + GB + '">🔊 화면 나가도 되는지 시험 (글은 안 올라감)</button>' + (bgLast ? '<button id="ms-bg-last" style="' + GB + '">지난 시험 결과 보기</button>' : '');
       if (ctx.listErr && !ctx.mine.length) h += '<div style="font-weight:400;font-size:2.8vw;color:#b35c00;margin-top:1vw">블로그 글 목록을 못 읽어 이 도구로 발행한 글만 표시했습니다(' + String(ctx.listErr).replace(/</g, '&lt;') + ')</div>';
       say(h + closeBtn());
       bindClose();
@@ -3449,8 +3358,6 @@
       var pg = document.getElementById('ms-plan-go'), pb = document.getElementById('ms-plan');
       if (pg) pg.onclick = function () { PLAN_ON = true; QUEUE_LOOP = true; start(true); };
       if (pb) pb.onclick = function () { showPlanner(seoul, posts, fresh); };
-      document.getElementById('ms-bg-go').onclick = function () { bgStart(function () { start(true); }); };
-      if (bgLast) document.getElementById('ms-bg-last').onclick = function () { bgShow(bgLast, function () { start(true); }); };
       var tog = document.getElementById('ms-oldtog');
       if (tog) tog.onclick = function () { var o = document.getElementById('ms-olds'), open = o.style.display !== 'none'; o.style.display = open ? 'none' : 'block'; tog.textContent = '발행한 글 ' + olds.length + '개 ' + (open ? '보기 ▾' : '접기 ▴'); };
       ui().querySelectorAll('button[data-i]').forEach(function (b) {
@@ -3464,7 +3371,7 @@
     }
   }
 
-  if (window.__msTest) { window.__msTest({ bgStart: bgStart, start: start, buildPlan: buildPlan, lateFrom: lateFrom, planStart: planStart, takenTimes: takenTimes, planTodo: planTodo, showPlanner: showPlanner, runQueue: runQueue, stallWatch: stallWatch, setLoop: function (v) { QUEUE_LOOP = v; }, pubState: pubState, insertCard: insertCard, allDocs: allDocs, ensureBlank: ensureBlank, blankInfo: blankInfo, editorDoc: editorDoc, loadQueue: loadQueue, queueTodo: queueTodo, queueSkip: queueSkip, say: say, autoPublish: autoPublish, publishPrep: publishPrep, makePost: makePost, related: related, guessCat: guessCat, ctx: ctx, showOptions: showOptions, watchReopen: watchReopen, replaceRep: replaceRep, uploadInPlace: uploadInPlace, setRep: setRep, hlDiag: hlDiag, readState: readState, pubDiag: function () { return pubDiag; }, pubState: pubState, markPubDone: markPubDone, setNowTime: setNowTime, judge: judge, listPosts: listPosts, optKey: optKey, injectThumb: injectThumb, insertCard: insertCard, loadPost: loadPost, stripUrlText: stripUrlText, cardCount: cardCount, pubMatch: pubMatch, setPosts: function (ps) { pubHits = null; pubMatch(ps); } }); return; }  // 시험용(평소엔 없음)
+  if (window.__msTest) { window.__msTest({ buildPlan: buildPlan, lateFrom: lateFrom, planStart: planStart, takenTimes: takenTimes, planTodo: planTodo, showPlanner: showPlanner, runQueue: runQueue, stallWatch: stallWatch, setLoop: function (v) { QUEUE_LOOP = v; }, pubState: pubState, insertCard: insertCard, allDocs: allDocs, ensureBlank: ensureBlank, blankInfo: blankInfo, editorDoc: editorDoc, loadQueue: loadQueue, queueTodo: queueTodo, queueSkip: queueSkip, say: say, autoPublish: autoPublish, publishPrep: publishPrep, makePost: makePost, related: related, guessCat: guessCat, ctx: ctx, showOptions: showOptions, watchReopen: watchReopen, replaceRep: replaceRep, uploadInPlace: uploadInPlace, setRep: setRep, hlDiag: hlDiag, readState: readState, pubDiag: function () { return pubDiag; }, pubState: pubState, markPubDone: markPubDone, setNowTime: setNowTime, judge: judge, listPosts: listPosts, optKey: optKey, injectThumb: injectThumb, insertCard: insertCard, loadPost: loadPost, stripUrlText: stripUrlText, cardCount: cardCount, pubMatch: pubMatch, setPosts: function (ps) { pubHits = null; pubMatch(ps); } }); return; }  // 시험용(평소엔 없음)
   start();
   setTimeout(function () { done('실행됨'); }, 8000);
 })();
