@@ -236,7 +236,9 @@ def exposure_at(point):
 def views_of(st, post_date):
     """발행 7~14일째에 본 누적 조회수만 서로 비교한다(오래된 글일수록 커지므로). 그 밖이면 None"""
     m = re.fullmatch(r"([\d,]+)\s*회?", (st.get("views") or "").strip())
-    if not m or "주간" in (st.get("source") or ""):     # 한 주 값은 글마다 담긴 날수가 달라 비교하지 않는다
+    src = st.get("source") or ""
+    # 조회수가 한 주 값일 때만 뺀다. 뮤즈 표의 "검색 …주간"은 검색어 기간이고 조회수는 누적이다
+    if not m or re.search(r"조회수[^,]*주간", src) or ("주간" in src and "검색" not in src and "조회수 발행" not in src):
         return None
     try:
         age = (dt.date.fromisoformat(st["checked"]) - dt.date.fromisoformat(post_date)).days
@@ -306,6 +308,8 @@ def diagnose(rs, views, mid):
     if not any(r["suggest"] == "O" for r in rs):
         return "글감: 찾는 사람이 적은 말로 제목을 시작함"
     if not seen_well(rs):
+        if mid and views is not None and views >= mid:
+            return "보통: 우리가 잰 말 말고 다른 검색어로 들어옴"
         if any(r["briefing"] == "내다른글" for r in rs):
             return "겹침: 같은 말에 내 다른 글이 대신 보임"
         return "노출: 위에 있는 글이 답한 질문을 우리가 빠뜨렸는지 볼 것"
