@@ -236,7 +236,7 @@ def exposure_at(point):
 def views_of(st, post_date):
     """발행 7~14일째에 본 누적 조회수만 서로 비교한다(오래된 글일수록 커지므로). 그 밖이면 None"""
     m = re.fullmatch(r"([\d,]+)\s*회?", (st.get("views") or "").strip())
-    if not m:
+    if not m or "주간" in (st.get("source") or ""):     # 한 주 값은 글마다 담긴 날수가 달라 비교하지 않는다
         return None
     try:
         age = (dt.date.fromisoformat(st["checked"]) - dt.date.fromisoformat(post_date)).days
@@ -265,7 +265,7 @@ def seen_well(rs):
 
 def cmd_pick(a):
     ex, st = exposure_at(7), stats()
-    cand = {n: rs for n, rs in ex.items() if n not in st and 7 <= (today() - dt.date.fromisoformat(rs[0]["date"])).days <= 14}
+    cand = {n: rs for n, rs in ex.items() if views_of(st.get(n, {}), rs[0]["date"]) is None and 7 <= (today() - dt.date.fromisoformat(rs[0]["date"])).days <= 14}
     well = [n for n in cand if seen_well(cand[n])]
     key = lambda n: cand[n][0]["date"]
     chosen = sorted(cand, key=key)[:15]     # 고르지 않고 오래된 글부터 모두: 잘 보이는 글만 보면 중앙값이 틀어짐
@@ -288,7 +288,7 @@ def health(st):
     d = os.path.join(ROOT, "data", "post_stats")
     last = lambda pat: max((os.path.basename(f)[:10] for f in glob.glob(os.path.join(d, pat))), default="없음")
     print("수집 상태(오늘 %s) | 노출 %s | 뮤즈 통계 %s | 피클 비교 %s" % (
-        today(), max((r["checked"] for r in read(EXPO)), default="없음"), max((os.path.basename(f)[:10] for f in glob.glob(os.path.join(d, "*-muse.tsv")) if any(r.get("views") for r in read(f))), default="없음(빈칸뿐)"), last("*-피클-비교.md")))
+        today(), max((r["checked"] for r in read(EXPO)), default="없음"), max((os.path.basename(f)[:10] for f in glob.glob(os.path.join(d, "*-muse*.tsv")) if any(r.get("views") for r in read(f))), default="없음(빈칸뿐)"), last("*-피클-비교.md")))
     known = {r["logNo"]: r for r in read(EXPO)}
     for n, r in st.items():
         why = ("모르는 글 번호" if n not in known else
