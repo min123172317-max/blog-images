@@ -288,7 +288,7 @@ def health(st):
     d = os.path.join(ROOT, "data", "post_stats")
     last = lambda pat: max((os.path.basename(f)[:10] for f in glob.glob(os.path.join(d, pat))), default="없음")
     print("수집 상태(오늘 %s) | 노출 %s | 뮤즈 통계 %s | 피클 비교 %s" % (
-        today(), max((r["checked"] for r in read(EXPO)), default="없음"), last("*-muse.tsv"), last("*-피클-비교.md")))
+        today(), max((r["checked"] for r in read(EXPO)), default="없음"), max((os.path.basename(f)[:10] for f in glob.glob(os.path.join(d, "*-muse.tsv")) if any(r.get("views") for r in read(f))), default="없음(빈칸뿐)"), last("*-피클-비교.md")))
     known = {r["logNo"]: r for r in read(EXPO)}
     for n, r in st.items():
         why = ("모르는 글 번호" if n not in known else
