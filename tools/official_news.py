@@ -2,6 +2,7 @@
 """공식 보도자료 목록 읽기 (2026-12-26 민국 "여기는 꼭 열고 싶어": 국토부·경기도 뉴스·청와대, 더해서 재정경제부).
 
   python3 -I tools/official_news.py          최근 3일 제목·날짜·주소
+  python3 -I tools/official_news.py --read 주소   목록에 나온 글 하나의 본문을 글자로(국토부는 그냥 curl로는 끊김)
   python3 -I tools/official_news.py --save   data/stock/official.md로 남기고, 열렸는지를 data/access/claude.tsv에 한 줄씩 쌓음
 
 막힘이 아니었던 것(2026-12-26): 국토부는 첫 응답이 쿠키를 주고 같은 주소로 다시 보내므로 쿠키를 받아야 열린다.
@@ -52,7 +53,13 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--days", type=int, default=3)
     ap.add_argument("--save", action="store_true")
+    ap.add_argument("--read", metavar="주소")
     a = ap.parse_args()
+    if a.read:
+        t = re.sub(r"(?s)<(script|style).*?</\1>|<!--.*?-->|<[^>]+>", " ", load(a.read))
+        t = re.sub(r"\s*\n\s*", "\n", re.sub(r"[ \t\r]+", " ", html.unescape(t))).strip()
+        print(t or sys.exit("못 읽음: " + a.read))
+        return
     now = dt.datetime.now(KST)
     since = (now - dt.timedelta(days=a.days)).strftime("%Y-%m-%d")
     with ThreadPoolExecutor(4) as ex:

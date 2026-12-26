@@ -32,9 +32,13 @@ DOMAIN = re.compile(r"공공기관|한국은행|한은|국책은행|본사|사�
                     r"|데이터센터|신도시|재건축|재개발|정비구역|선도지구|공급대책|택지|그린벨트|토지거래|토허|국토부|국토교통부|고속도로|나들목|터널|대교|공항|군공항"
                     r"|돔구장|경마장|대학병원|캠퍼스|이전지|혁신도시|세종|행정수도|특별법|특례시")
 SKIP = re.compile(r"주가|코스피|코스닥|증시|특징주|목표가|종목|비트코인|환율|날씨|부고|인사\]|포토|사설|칼럼|기고|운세|청약|줍줍|모집공고|분양 ?광고|견본주택"
-                  r"|사고|화재|사망|체포|구속|살인|폭행|축제|봉사|기부|표창|수상|우크라|이스라엘|트럼프|일본|중국|미국|북한|러시아")
+                  r"|사고|화재|사망|체포|구속|살인|폭행|축제|봉사|기부|표창|수상|우크라|이스라엘|트럼프|일본|중국|미국|북한|러시아|호치민|호찌민|하노이|베트남|인도네시아|태국|대만"
+                  r"|장사시설|노조|노사|죽창|천박|與|野|민주당|국민의힘|국힘|규탄|파업")
 STOP = set("속보 종합 종합2보 단독 정부 발표 확정 추진 오늘 내일 올해 내년 관련 대한 위해 통해 결국 이번 것으로 한다 간다 한다고 됐다 등 및 또 더 첫 새 전 후 중 내 위 약 총"
            .split())
+
+COMMON = re.compile(r"^(착공|개통|노선|의원|대표|지원|발의|이전|지방|공공기관|계획|사업|신규|설치|유치|통과|본회의|검토|재검토|반대|추진|조성|\d+\S{0,2}|대통령|[가-힣]*특례시|경기도|서울시)$")
+BIG = [("공공기관·한국은행 이전", re.compile(r"공공기관|한은|한국은행|마사회|교직원공제회|세종 이전|지방 ?이전"))]   # 며칠 이어지는 큰 발표는 한 줄로 접는다
 
 
 def fetch(job):
@@ -151,8 +155,20 @@ def main():
         n = len(g["items"])
         core = [w for w, c in sorted(g["count"].items(), key=lambda kv: -kv[1]) if c * 2 >= n and len(w) >= 2][:6]
         hit = [w for w in core if w in stock]
-        rows.append((heat, len(srcs), first, flash, head, "있음(%s)" % "·".join(hit[:3]) if len(hit) >= 3 else "◆글감 없음"))
+        # 흔한 낱말만 겹친 것은 같은 일이 아니다(호치민 지하철이 '착공·노선·3개'로 있음이 됐었음)
+        own = [w for w in hit if not COMMON.search(w)]
+        rows.append((heat, len(srcs), first, flash, head, "있음(%s)" % "·".join(hit[:3]) if len(hit) >= 3 and own else "◆글감 없음"))
     rows.sort(key=lambda r: -r[0])
+    kept, folded = [], {}
+    for r in rows:
+        name = next((n for n, p in BIG if p.search(r[4])), None)
+        if name and name in folded:
+            folded[name].append(r[4])
+            continue
+        if name:
+            folded[name] = []
+        kept.append(r)
+    rows = kept
 
     lines = ["# 이슈 레이더 (시험판. 여러 매체가 한꺼번에 쓴 발표. 제목은 무슨 일인지 보는 용도이고 옮기지 않습니다)", "",
              "%s 기준, 지난 %d시간, 기사 %d건에서 %d묶음. 창고에 없는 것: %d개"
@@ -160,6 +176,9 @@ def main():
              "매체 수 | 처음 나온 시각 | 제목 하나 | 창고"]
     for heat, n, first, flash, head, st in rows[:a.top]:
         lines.append("%4d | %s%s | %s | %s" % (n, first.strftime("%m-%d %H:%M"), " 속보" if flash else "", head[:70], st))
+    for name, more in folded.items():
+        if more:
+            lines += ["", "%s: 이어진 소식 %d개(새 사실이 있는 것만 봅니다)" % (name, len(more))] + ["  - " + t[:70] for t in more[:8]]
     lines += ["", "다음 할 일: '글감 없음'마다 ① 공식 원문(보도자료·고시)을 찾고 ② 파급 질문 3개를 적습니다",
               "  - 우리 동네: 동탄·수원·용인·분당·평택에서 거기까지 몇 분, 누가 옮겨 가고 누가 오나",
               "  - 내 돈·시간: 통근, 전세, 분담금, 개통 시기가 어떻게 달라지나",
