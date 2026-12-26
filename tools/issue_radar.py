@@ -4,6 +4,7 @@
   python3 -I tools/issue_radar.py            지난 24시간, 위에서 25개
   python3 -I tools/issue_radar.py --hours 6  지난 6시간만
   python3 -I tools/issue_radar.py --save     data/stock/issue.md로 남김
+  python3 -I tools/issue_radar.py --seoul    서울판: 서울 검색어, 지난 96시간, 매체 2곳부터 (--save면 issue_seoul.md)
 
 hot(topic_stock.py)은 카페·유튜브 반응을 세므로 정치·경제면 발표(한국은행 세종 이전, 2026-12-23)는 걸러져 안 보인다.
 여기서는 지역 낱말을 요구하지 않는다. 같은 일을 몇 개 매체가 썼는지(매체 수)와 처음 나온 시각만 본다.
@@ -26,6 +27,16 @@ QUERIES = ["속보 정부 발표", "공공기관 이전", "본사 이전", "국�
            "예비타당성 통과", "반도체 클러스터", "삼성전자 OR SK하이닉스 공장", "신도시 발표", "재건축 선도지구",
            "국토교통부 발표", "경기도 발표", "동탄 OR 화성시", "수원 OR 용인 OR 평택", "성남 OR 분당 OR 판교",
            "서울시 발표 재개발 OR 재건축", "고속도로 개통 OR 착공", "세종 이전"]
+
+# 서울판(2026-12-26 민국 "서울 이슈 탐색기도"). 구 단위 소식은 매체가 적고 며칠에 걸쳐 나와 기간을 길게 본다.
+QUERIES_SEOUL = ["서울시 재개발 OR 재건축", "서울 도시계획위원회 통합심의", "신속통합기획 확정", "서울 지하철 착공 OR 개통 OR 연장",
+                 "서울시장 주택 공급", "공공기관 이전 부지 서울", "토지거래허가구역 서울", "서울 정비구역 지정 고시",
+                 "위례신사선 OR 서부선 OR 강북횡단선 OR 목동선", "용산국제업무지구", "재초환 OR 재건축초과이익환수",
+                 "시공사 선정 서울 재개발", "한국은행 본점"]
+SEOUL = re.compile(r"서울|재초환|한국은행|한은|용산|여의도|압구정|반포|잠실|목동|성수|한남|노량진|흑석|상계|창동|마천|방배|개포|은마|신월곡|수색|북아현"
+                   r"|(?:종로|성동|광진|동대문|중랑|성북|강북|도봉|노원|은평|서대문|마포|양천|강서|구로|금천|영등포|동작|관악|서초|강남|송파|강동)구"
+                   r"|위례신사|서부선|횡단선|동북선|면목선|신림선")
+DOMAIN_SEOUL = re.compile(r"모아타운|모아주택|재초환|초과이익|신통기획|신속통합|정비사업|정비계획|도시계획|세대|가구|부담금|횡단선|서부선|동북선|신사선")
 
 TRIGGER = re.compile(r"속보|발표|확정|이전|착공|개통|준공|예타|지정|선정|통과|유치|신설|백지화|무산|연기|중단|취소|승인|고시|의결|체결|추진|철회|개편|해제")
 DOMAIN = re.compile(r"공공기관|한국은행|한은|국책은행|본사|사옥|청사|철도|GTX|KTX|SRT|지하철|\d호선|트램|역세권|노선|반도체|삼성전자|하이닉스|클러스터|산단|산업단지"
@@ -117,10 +128,15 @@ def main():
     ap.add_argument("--top", type=int, default=25)
     ap.add_argument("--min", type=int, default=3, help="이 수 이상의 매체가 쓴 일만")
     ap.add_argument("--save", action="store_true")
+    ap.add_argument("--seoul", action="store_true", help="서울판")
     a = ap.parse_args()
+    if a.seoul:
+        a.hours = 96 if a.hours == 24 else a.hours
+        a.min = 2 if a.min == 3 else a.min
 
     jobs = FEEDS + [("구글", "https://news.google.com/rss/search?q=%s&hl=ko&gl=KR&ceid=KR:ko"
-                     % urllib.parse.quote(q + " when:1d")) for q in QUERIES]
+                     % urllib.parse.quote(q + " when:%dd" % max(1, -(-a.hours // 24))))
+                    for q in (QUERIES_SEOUL if a.seoul else QUERIES)]
     with ThreadPoolExecutor(6) as ex:
         res = list(ex.map(fetch, jobs))
     fails = [f for _, f in res if f]
@@ -136,6 +152,11 @@ def main():
             if key in seen or it["when"] < cutoff or it["when"] > now + dt.timedelta(minutes=10):
                 continue
             seen.add(key)
+            if a.seoul:
+                if SKIP.search(it["t"]) or not (SEOUL.search(it["t"]) and (DOMAIN.search(it["t"]) or DOMAIN_SEOUL.search(it["t"]))):
+                    continue
+                items.append(it)
+                continue
             if SKIP.search(it["t"]) or not (TRIGGER.search(it["t"]) and DOMAIN.search(it["t"])):
                 continue
             items.append(it)
@@ -170,7 +191,7 @@ def main():
         kept.append(r)
     rows = kept
 
-    lines = ["# 이슈 레이더 (시험판. 여러 매체가 한꺼번에 쓴 발표. 제목은 무슨 일인지 보는 용도이고 옮기지 않습니다)", "",
+    lines = ["# 이슈 레이더%s (시험판. 여러 매체가 한꺼번에 쓴 발표. 제목은 무슨 일인지 보는 용도이고 옮기지 않습니다)" % (" 서울판" if a.seoul else ""), "",
              "%s 기준, 지난 %d시간, 기사 %d건에서 %d묶음. 창고에 없는 것: %d개"
              % (now.strftime("%Y-%m-%d %H:%M"), a.hours, len(items), len(rows), sum(1 for r in rows[:a.top] if "없음" in r[5])), "",
              "매체 수 | 처음 나온 시각 | 제목 하나 | 창고"]
@@ -180,7 +201,8 @@ def main():
         if more:
             lines += ["", "%s: 이어진 소식 %d개(새 사실이 있는 것만 봅니다)" % (name, len(more))] + ["  - " + t[:70] for t in more[:8]]
     lines += ["", "다음 할 일: '글감 없음'마다 ① 공식 원문(보도자료·고시)을 찾고 ② 파급 질문 3개를 적습니다",
-              "  - 우리 동네: 동탄·수원·용인·분당·평택에서 거기까지 몇 분, 누가 옮겨 가고 누가 오나",
+              "  - 우리 동네: " + ("그 구역·역이 지금 어느 단계이고 다음 문턱이 언제인가" if a.seoul
+                                  else "동탄·수원·용인·분당·평택에서 거기까지 몇 분, 누가 옮겨 가고 누가 오나"),
               "  - 내 돈·시간: 통근, 전세, 분담금, 개통 시기가 어떻게 달라지나",
               "  - 선례: 지난번 같은 발표(1차 이전, 4차 철도망) 뒤에 실제로 어떻게 됐나"]
     if fails:
@@ -188,7 +210,7 @@ def main():
     out = "\n".join(lines) + "\n"
     print(out)
     if a.save:
-        with open(os.path.join(ROOT, "data", "stock", "issue.md"), "w", encoding="utf8") as f:
+        with open(os.path.join(ROOT, "data", "stock", "issue_seoul.md" if a.seoul else "issue.md"), "w", encoding="utf8") as f:
             f.write(out)
 
 
