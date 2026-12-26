@@ -29,6 +29,8 @@
 | 글감 방에서 "N번 (서울) 글 써줘", 글 방에서 "최종 원고로 발행해줘" | rules/handoff.md |
 | "당장"이 들어간 명령(당장 글감, 당장 써줘) | rules/relay.md R-5 |
 | 창고 보여줘 / 글감 창고 채워줘 | rules/stock.md |
+| 이슈 탐색기 | rules/stock.md '이슈 탐색기' |
+| 막힌 사이트 결과 보여줘 | `python3 -I tools/access_report.py` |
 | 서울 글감 찾아줘 | rules/seoul_topic.md |
 | 서울 글 써줘 | rules/seoul.md + rules/write.md + rules/research.md |
 | 서울 이미지 찾아줘 | rules/seoul_image.md + rules/image.md |
