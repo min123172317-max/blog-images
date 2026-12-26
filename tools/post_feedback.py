@@ -327,7 +327,7 @@ def cmd_report(a):
         vs = [v for v in view.values() if v is not None]
         mid = statistics.median(vs) if len(vs) >= 5 else None
         if a.day:
-            mine = {n: rs for n, rs in mine.items() if a.day in (rs[0]["checked"], st.get(n, {}).get("checked"))}
+            mine = {n: rs for n, rs in mine.items() if a.day in (rs[0]["checked"], st.get(n, {}).get("views") and st[n].get("checked"))}
             if not mine:
                 print("== %s: %s에 새로 들어온 글 없음\n" % (name, a.day))
                 continue
