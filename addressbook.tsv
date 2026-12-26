@@ -3057,3 +3057,7 @@ GTX-A 삼성역 무정차 통과,2027년 상반기,정부합동점검 결과	국
 서울,미아동 791-1134 모아타운,관리계획 공람안,용적률 259%	강북구	공고 제2026-1296호(구보 제1659호 2026.9.4), 서울시 9월 1주 고시 모음 둘째 zip	https://news.seoul.go.kr/citybuild/files/2026/09/6a9f603571e801.11559838.zip	5~14쪽	이미지 PDF(글자 추출 안 됨)	261225-mia791-moatown(본문 1번)
 서울,미아11구역 재개발,추정 분양가 59㎡ 7.32억,84㎡ 9.5억,조합원 372,일반분양 182	서울시	서울특별시고시 제2025-510호(서울시보 제4093호 2025.9.18)	https://urban.seoul.go.kr/UpisArchive/DATA/PM/pdf/11305TTC202510270008/	인쇄 24~25쪽	비례율 104.48%	261225-mia791-moatown(본문 3·4번)
 서울,미아동 실거래,북서울자이폴라리스,래미안트리베라,금강에뜨레	서울시 부동산정보광장(국토부 연계)	getPriceList.do 11305/10100 2026년, 연립은 한 달씩 끊어야 응답이 옴	https://land.seoul.go.kr/land/rtms/rtmsApartment.do	-	매매는 첫 칸, 전세는 둘째 칸	261225-mia791-moatown(본문 4번)
+상대원2구역 토지이용계획도,종합지침도,정비구역결정도,구역도,242045㎡	성남시	성남시 고시 제2019-264호 상대원2구역 정비계획·정비구역 지정(경미한 변경)(2019.8.5)	https://www.eum.go.kr/web/gs/gv/gvGosiDet.jsp?seq=401811	첨부 JPG	토지이용계획도(변경)·종합지침도(변경) 3528x5000 선명. 받는 법: 쿠키 받은 뒤 /web/FileDownload.do에 file(cp949 URL인코딩)·gosi=Y·seq POST	261226-sangdaewon2-vote/00.jpg,02.jpg
+상대원2구역 전경 사진,철거 부지	성남시	비전성남 2026.11.23 상대원2구역 중재(uid=23706) 본문 사진	https://m.snvision.seongnam.go.kr/a.html?uid=23706	본문 그림	철거 끝난 부지 항공사진 650x365	261226-sangdaewon2-vote/01.jpg
+도시정비법 제45조,총회 의결,3분의 2,사업시행계획 변경,제29조의2 공사비 검증	법제처	도시 및 주거환경정비법 제45조③④·제29조의2(시행 2026.7.1)	https://www.law.go.kr/LSW/lsInfoP.do?lsiSeq=284065	조문	tools/law_fetch.py 45 29의2	-
+상대원2구역,12월 12일 총회 무산,1109명,26명,이주비 이자 자납,해지 안건 제외	보도	데일리안 12.12·12.14, 머니투데이 12.17(서플 전재), 디벨로퍼뉴스 12.10	https://supple.kr/news/cmxr9rf8w7uxgsz9u1itaniik	-	다른 주소는 261226-sangdaewon2-vote/근거.txt	-
