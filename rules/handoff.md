@@ -28,7 +28,7 @@
 법안: 의안번호·원문 주소(있을 때만)
 ※ 위 제목안·각도는 참고입니다. 규칙 파일(CLAUDE.md 표의 명령별 파일)을 먼저 읽고 그 규칙대로 씁니다.
 ※ 위 수치·외부 반응 문구는 근거가 아니므로 공식 원문으로 확인한 것만 본문에 씁니다.
-※ 지금 규칙은 2026-12-24에 바뀐 v4입니다(CLAUDE.md, rules/write.md, examples/ 견본). 인사이트관문.txt·각도후보.txt는 만들지 않습니다.
+※ 지금 형식은 2026-12-28에 확정된 리뉴얼 버전입니다(rules/renewal.md를 먼저 읽고 CLAUDE.md, rules/write.md, examples/ 리뉴얼 견본). 인사이트관문.txt·각도후보.txt는 만들지 않습니다.
 ```
 7-8. 글감 방 답변: 방마다 한 줄 "N번 → 새 채팅방 '방 제목' 만들었습니다"만. 코드 블록·원고 없음.
 
@@ -58,7 +58,7 @@
 ※ rules/handoff.md 7-E를 먼저 읽고 그대로 합니다. 원고·중간 보고 없이 끝까지 한 번에.
 ```
 7-29. 새 방 순서:
-  ① 민솜은 rules/write.md + research.md + examples/ 견본 1편, 서울은 seoul.md를 더해 읽고, 사진 단계에 들어갈 때 image.md(서울은 seoul_image.md도)를 읽음.
+  ① 민솜은 rules/renewal.md + write.md + research.md + examples/ 견본 1편, 서울은 seoul.md를 더해 읽고, 사진 단계에 들어갈 때 image.md(서울은 seoul_image.md도)를 읽음.
   ② 글: 조사(근거.txt) → 초안 → 새 에이전트의 독립 검토(rubric.md) → 고치기. 원고를 민국이 안 보므로 이 검토를 건너뛰지 않음.
   ③ 7-9 ② → 사진 → 서식 index.html → `python3 tools/gate.py 글폴더` 통과 → main.
   ④ 멈춤 조건(링크 대신 알림): 관문 도구 '멈춤'을 못 풂, 핵심 사실의 근거 문서를 못 찾음, 같은 질문에 답한 최근 글이 이미 있음, 도구 오류. 멈출 때도 이유 한 줄 + 휴대폰 알림, 반쯤 된 글은 main에 올리지 않음.

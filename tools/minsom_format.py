@@ -20,6 +20,11 @@ v3 원고 순서(2026-12-07 민국, 옛 형식 복귀): 제목 → '본문 3줄 
 서울 블로그 원고(2026-11-17, rules/seoul.md 6-4): '본문 3줄 요약' 대신 '한눈에 보기' 줄 + 아래 5줄("항목: 내용"),
 '투자 유의사항' 대신 '확인 기준·유의사항'. 상자는 민솜과 같은 초록 상자에 번호 없이 5줄(2026-11-17). 원고에 '한눈에 보기' 줄이 있으면 자동으로 서울 모드가 된다(옵션 없음).
 
+리뉴얼 버전(2026-12-28 민국 확정, rules/renewal.md): 원고 둘째 줄에 '형식: 리뉴얼'이 있을 때만. '형식: 기존'이거나 줄이 없으면 기존 양식 그대로.
+ - 민솜 요약 3줄은 '단계: 머리말 | 설명 두세 문장', '영향: …', '변수: …' → 얇은 표. 서울 '한눈에 보기'는 5~6줄 → 얇은 표(보통 굵기).
+ - 목차·소제목 번호·초록 상자 없음, 소제목 20px, 출처 10px 왼쪽 정렬, 요약 문장에도 형광펜을 칠할 수 있음.
+ - 지시 파일 '붉: 글자 조각' = 그 문장을 붉은 글자로(형광펜 아님. 그 문단에 형광펜은 따로 있어야 함).
+
 실행:
     python3 tools/minsom_format.py 원고.txt 지시.txt -o index.html
     python3 tools/minsom_format.py 원고.txt -o index.html      # 형광펜·사진 없이 서식만
@@ -53,6 +58,10 @@ COLORS = {
     "초": "#c2f4db", "초록": "#c2f4db",
     "파": "#b0f1ff", "파랑": "#b0f1ff",
 }
+RED_TEXT = "붉은글자"
+# 리뉴얼의 형광펜은 민국이 본 견본 페이지의 연한 색
+V2_COLORS = {"#fff8b2": "#fff3a0", "#c2f4db": "#dcf5c4", "#b0f1ff": "#d3e9ff"}
+V2_LINE = re.compile(r"^(단계|영향|변수)\s*[:：]\s*([^|]{1,20}?)\s*\|\s*(.+)$")
 COLOR_NAME = {"#ffcdc0": "빨강", "#fff8b2": "노랑", "#c2f4db": "초록", "#b0f1ff": "파랑"}
 
 # 단축어 '리치 텍스트를 URL로 변환할 수 없음' 오류를 막기 위해 코드 표기로 바꾸는 영문 약어
@@ -113,6 +122,11 @@ def parse_manuscript(text):
     lines = [clean(l) for l in text.replace("\r", "").split("\n")]
     lines = [l for l in lines if l and not re.fullmatch(r'[-=*_]{3,}', l)]
 
+    m = re.fullmatch(r"형식\s*[:：]\s*(리뉴얼|기존)", lines[1]) if len(lines) > 1 else None
+    form = m.group(1) if m else ""
+    v2 = form == "리뉴얼"
+    if m:
+        del lines[1]
     seoul = any(l.replace(" ", "").startswith("한눈에보기") for l in lines)
     hub = any(HUB_HEAD.match(l) for l in lines)
     head, notice_label = ("한눈에 보기", "확인 기준·유의사항") if seoul else ("본문 3줄 요약", "투자 유의사항")
@@ -137,9 +151,21 @@ def parse_manuscript(text):
             i += 1
         if len(summary) != 5:
             die("한눈에 보기가 5줄이 아닙니다.")
+        if v2 and i < len(lines) and re.match(r"^[^:：|]{1,12}[:：] ", lines[i]):   # 리뉴얼은 6줄까지
+            summary.append(lines[i])
+            i += 1
+    elif v2:
+        for want in ("단계", "영향", "변수"):
+            m = V2_LINE.match(lines[i]) if i < len(lines) else None
+            if not m or m.group(1) != want:
+                die("리뉴얼의 요약은 '%s: 머리말 | 설명' 줄이어야 합니다: %s" % (want, lines[i][:30] if i < len(lines) else "없음"))
+            summary.append(lines[i])
+            i += 1
     else:
         while i < len(lines) and len(summary) < 3:
             m = NUM_LINE.match(lines[i])
+            if not m and lines[i].startswith("단계"):
+                die("원고 둘째 줄에 '형식: 리뉴얼'이 빠졌습니다(rules/renewal.md).")
             if not m:
                 die("본문 3줄 요약은 '1. 2. 3.' 번호가 붙은 세 문장이어야 합니다: " + lines[i][:30])
             summary.append(m.group(2))
@@ -203,7 +229,7 @@ def parse_manuscript(text):
         die("소제목('1. …')을 찾지 못했습니다.")
     if not notice:
         die("'%s'을 찾지 못했습니다." % notice_label)
-    return {"seoul": seoul, "hub": hub, "notice_label": notice_label, "title": title, "summary": summary, "intro": intro,
+    return {"v2": v2, "form": form, "seoul": seoul, "hub": hub, "notice_label": notice_label, "title": title, "summary": summary, "intro": intro,
             "label": label,
             "sections": sections, "notice": " ".join(notice), "tags": " ".join(tags)}
 
@@ -240,6 +266,8 @@ def parse_spec(text):
             spec["title"] = val
         elif key == "폴더":
             spec["folder"] = val.strip("/")
+        elif key in ("붉", "붉은글자"):
+            spec["marks"].append((RED_TEXT, val))
         elif key in COLORS:
             spec["marks"].append((COLORS[key], val))
         elif key == "사진":
@@ -268,7 +296,7 @@ READ_MORE = "함께 읽으면 좋은 글입니다."
 def unmarked_paras(ms, spec):
     """형광펜이 하나도 없는 본문 문단 목록 [(위치, 첫 글자들)]. 2026-12-25 민국: "문단마다 최소 한 개는 무조건".
     글이 아닌 줄(표, 허브 포인트 제목·링크, 기획 노트 머리줄, '함께 읽으면' 줄)은 세지 않는다."""
-    snips = [t for _, t in spec["marks"]]
+    snips = [t for c, t in spec["marks"] if c != RED_TEXT]   # 붉은 글자는 형광펜이 아님
     miss = []
     for b, paras in enumerate([ms["intro"]] + [x["paras"] for x in ms["sections"]]):
         n = 0
@@ -283,7 +311,32 @@ def unmarked_paras(ms, spec):
     return miss
 
 
+def paint(text, colored):
+    """리뉴얼: 문장마다 형광펜 또는 붉은 글자. colored = {문장번호: 색}"""
+    out = []
+    for k, s in enumerate(SENT_SPLIT.split(text)):
+        c = colored.get(k)
+        if c == RED_TEXT:
+            out.append('<span style="color:#d3222a;font-weight:700;">%s</span>' % esc(s))
+        elif c:
+            out.append('<mark style="background:%s;font-weight:700;">%s</mark>' % (V2_COLORS.get(c, c), esc(s)))
+        else:
+            out.append(esc(s))
+    return " ".join(out)
+
+
+def thin_table(rows, width=22):
+    """리뉴얼 요약 표: 왼쪽 회색 항목, 오른쪽 보통 굵기 내용, 가로줄만. rows = [(항목, 내용 html)]"""
+    td = '<td style="border:0;border-top:1px solid #d5dbd8;padding:12px 6px;text-align:left;vertical-align:top;%s">%s</td>'
+    return ('<table style="border-collapse:collapse;width:100%;font-size:16px;line-height:1.7;">'
+            + "".join("<tr>" + td % ("color:#6a736f;width:%d%%;" % width, esc(a)) + td % ("", b) + "</tr>" for a, b in rows)
+            + "</table>")
+
+
 def build(ms, spec):
+    v2 = ms.get("v2")
+    if not v2 and any(c == RED_TEXT for c, _ in spec["marks"]):
+        die("'붉:'은 원고 둘째 줄에 '형식: 리뉴얼'이 있을 때만 씁니다.")
     # '함께 읽으면 좋은 글입니다.' 줄은 원고에 있든 없든 본문 맨 끝에 한 번만, 굵게+밑줄로 넣는다(2026-11-15)
     for sec in ms["sections"]:
         sec["paras"] = [t for t in sec["paras"] if t.replace(" ", "") != READ_MORE.replace(" ", "")]
@@ -304,7 +357,15 @@ def build(ms, spec):
 
     # 2026-12-20 민국: 서문 판정 3줄은 머리 항목('단계: 추진'·'영향:'·'변수:')만 형광펜(문장 전체 아님, rules/yearend.md Y-2)
     label_marks = {}
+    sum_text = [V2_LINE.match(s).group(3) for s in ms["summary"]] if v2 and not ms["seoul"] else []
+    sum_marks = {}   # 요약 줄 번호 -> {문장번호: 색}
     for color, snip in spec["marks"]:
+        hit = [(q, k) for q, t in enumerate(sum_text) for k, s in enumerate(SENT_SPLIT.split(t)) if snip in s]
+        if hit:
+            if len(hit) > 1 or any(snip in t for paras in blocks for t in paras):
+                die("여러 곳에 있는 글자 조각(더 길게 적어 주세요): " + snip)
+            sum_marks.setdefault(hit[0][0], {})[hit[0][1]] = color
+            continue
         if VERDICT_LABEL.fullmatch(snip):
             hits = [(bb, pp) for bb, paras in enumerate(blocks) for pp, t in enumerate(paras)
                     if not t.startswith(TABLE_MARK) and t.startswith(snip)]
@@ -327,7 +388,8 @@ def build(ms, spec):
                 die("사진 위치가 원고 범위를 벗어납니다: " + where)
         else:
             b, p = find_para(where)
-        if p != -1 and p == len(blocks[b]) - 1:   # 2026-11-17 민국 피드백: 마지막 문단 밑 사진은 연속성이 깨짐
+        # 리뉴얼 서울 글의 서문 끝은 바로 아래 '한눈에 보기' 표가 이어져서 괜찮음
+        if p != -1 and p == len(blocks[b]) - 1 and not (v2 and ms["seoul"] and b == 0):   # 2026-11-17 민국 피드백: 마지막 문단 밑 사진은 연속성이 깨짐
             die("사진은 소제목(서문 포함)의 마지막 문단 밑에 둘 수 없습니다(문단과 문단 사이에 두세요): %s | %s"
                 % (fname, where))
         if re.match(r'^https?://', fname):
@@ -356,7 +418,8 @@ def build(ms, spec):
         url, src = item
         out_ = '<p style="margin:0;text-align:center;"><img src="%s" alt="" style="max-width:100%%;height:auto;"></p>' % url
         if src:
-            out_ += '<p style="margin:0;text-align:center;font-size:13px;color:#888;">%s</p>' % esc(src)
+            out_ += ('<p style="margin:0;text-align:left;font-size:10px;color:#767d7a;">%s</p>' if v2 else
+                     '<p style="margin:0;text-align:center;font-size:13px;color:#888;">%s</p>') % esc(src)
         return out_
 
     def render_block(b):
@@ -395,6 +458,13 @@ def build(ms, spec):
                 continue
             sents = SENT_SPLIT.split(text)
             colored = dict(marks.get((b, p), []))
+            if v2:
+                out.append('<p style="margin:0;">%s</p>' % paint(text, colored))
+                if (b, p) in links:
+                    out.append(link_html((b, p)))
+                for item in photos.get((b, p), []):
+                    out.append(img_html(item))
+                continue
             parts = [('<mark style="background:%s;font-weight:700;">%s</mark>' % (colored[k], esc(s)))
                      if k in colored else esc(s) for k, s in enumerate(sents)]
             out.append('<p style="margin:0;">%s</p>' % " ".join(parts))
@@ -408,7 +478,16 @@ def build(ms, spec):
     if spec["marks"]:
         for where, head in unmarked_paras(ms, spec):
             warns.append("형광펜 없는 문단 %s: %s…" % (where, head))
-    for b in range(len(blocks)):
+    if v2:
+        nred = sum(1 for c, _ in spec["marks"] if c == RED_TEXT)
+        if not 2 <= nred <= 5:
+            warns.append("붉은 글자 %d곳 (서문 1곳과 가장 중요한 곳, 2~5곳)" % nred)
+        if any(c == "#ffcdc0" for c, _ in spec["marks"]):
+            warns.append("리뉴얼은 빨강 형광펜 대신 '붉:'(붉은 글자)을 씀")
+        for q in range(len(sum_text)):
+            if q not in sum_marks:
+                warns.append("요약 %d번째 줄에 형광펜이 없음" % (q + 1))
+    for b in range(len(blocks) if not v2 else 0):
         name = "서문" if b == 0 else "소제목 %d" % b
         cols = [c for (bb, p), lst in marks.items() if bb == b for _, c in lst]
         red = cols.count("#ffcdc0")
@@ -449,7 +528,17 @@ def build(ms, spec):
          '<button onclick="selectArticle()" style="font-size:18px;padding:10px 18px;'
          'margin-bottom:18px;">원고 전체 선택</button>',
          '<div id="article">']
-    if ms["seoul"]:   # 서울(2026-11-17 민국 확정): 서문 → 초록 상자, 번호 없이 '항목: 내용' 5줄. 제목은 상자 안(2026-12-07)
+    if v2:   # 2026-12-28 민국 확정: 민솜 = 요약 표 → 서문, 서울 = 서문 → 한눈에 보기 표
+        head = '<p style="font-size:18px;font-weight:700;margin:0;">%s</p>'
+        if ms["seoul"]:
+            rows = [[x.strip() for x in re.split(r"[:：]", s_, maxsplit=1)] for s_ in ms["summary"]]
+            h += [render_block(0), BL, head % "한눈에 보기", thin_table([(a_, esc(b_)) for a_, b_ in rows], 30)]
+        else:
+            rows = [V2_LINE.match(s_) for s_ in ms["summary"]]
+            h += [head % SUMMARY_TITLE,
+                  thin_table([(m_.group(1), "<b>%s</b><br>%s" % (esc(m_.group(2)), paint(m_.group(3), sum_marks.get(q, {}))))
+                              for q, m_ in enumerate(rows)]), BL, render_block(0)]
+    elif ms["seoul"]:   # 서울(2026-11-17 민국 확정): 서문 → 초록 상자, 번호 없이 '항목: 내용' 5줄. 제목은 상자 안(2026-12-07)
         if ms["intro"]:
             h += [render_block(0), HR]
         h += [BOX_OPEN, BOX_LABEL % "한눈에 보기"]
@@ -465,7 +554,8 @@ def build(ms, spec):
         if ms["intro"]:
             h += [HR, render_block(0)]
     for k, sec in enumerate(ms["sections"], 1):
-        h += [HR, '<p style="font-size:24px;font-weight:700;margin:0;">%s</p>' % esc(sec["title"]),
+        h += [HR, ('<p style="font-size:20px;font-weight:700;margin:0;">%s</p>' % esc(NUM_LINE.sub(r"\2", sec["title"])) if v2 else
+                   '<p style="font-size:24px;font-weight:700;margin:0;">%s</p>' % esc(sec["title"])),
               BL, render_block(k)]
     if not ms["hub"]:   # 특집 허브글은 링크가 많아 '함께 읽으면 좋은 글' 줄을 넣지 않음(2026-12-03 민국)
         h += [BL, '<p style="margin:0;"><b><u>%s</u></b></p>' % esc(READ_MORE)]
@@ -909,7 +999,10 @@ def review(ms, paras_all, wide=False):
 def layout_check(page, ms):
     """2026-12-07 민국: 요약 제목 가운데·상자 진한 테두리·'목 차' 16px·목차 줄 11px이 실제 HTML에 들어갔는지 확인.
     하나라도 빠지면 멈춤(납품 금지)."""
-    if ms["seoul"]:
+    if ms.get("v2"):
+        need = [("요약 표", '<p style="font-size:18px;font-weight:700;margin:0;">%s</p>' % ("한눈에 보기" if ms["seoul"] else SUMMARY_TITLE)),
+                ("얇은 표", "color:#6a736f;width:%d%%;" % (30 if ms["seoul"] else 22))]
+    elif ms["seoul"]:
         need = [("상자 진한 테두리(4px 검정)", BOX_OPEN)]
     else:
         need = [("'본문 3줄 요약' 제목 가운데 정렬", CENTER_TITLE % SUMMARY_TITLE),

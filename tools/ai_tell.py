@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
-"""AI 티로 읽히는 버릇을 세어 견본 3편과 견준다(오픈소스 im-not-ai의 신호, MIT). 고치지도 막지도 않는다.
+"""AI 티로 읽히는 버릇을 세어 리뉴얼 견본과 견준다(오픈소스 im-not-ai의 신호, MIT). 고치지도 막지도 않는다.
 
     python3 tools/ai_tell.py 글폴더/원고.txt
 
@@ -45,7 +45,7 @@ def measure(path):
 def main():
     if len(sys.argv) != 2:
         sys.exit("사용법: python3 tools/ai_tell.py 글폴더/원고.txt")
-    base = [measure(p)[0] for p in sorted(glob.glob(os.path.join(ROOT, "examples", "견본*.txt")))]
+    base = [measure(p)[0] for p in sorted(glob.glob(os.path.join(ROOT, "examples", "리뉴얼*.원고.txt")))]
     r, hit, n = measure(sys.argv[1])
     if n < 5:
         sys.exit("문장을 %d개밖에 못 읽었습니다. 원고.txt가 맞는지 보세요." % n)

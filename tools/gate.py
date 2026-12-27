@@ -6,7 +6,8 @@
     python3 tools/gate.py --text drafts/글폴더   # 원고 단계(1·2·6·7번만)
 
 막는 것(하나라도 걸리면 끝 줄 '멈춤', 종료 코드 1):
-  1. 뼈대: 제목, 요약(민솜 '본문 3줄 요약' 3줄 / 서울 '한눈에 보기' 5줄), 소제목 2개 이상
+  1. 뼈대: 제목, 요약(민솜 '본문 3줄 요약' 3줄 / 서울 '한눈에 보기' 5줄, 리뉴얼은 6줄까지), 소제목 2개 이상
+  1-1. 12월 28일부터 만든 글은 원고 둘째 줄 '형식: 리뉴얼'(민국이 옛 모양을 시켰을 때만 '형식: 기존', 허브글 제외)
   2. 글쓴이 신상으로 읽힐 표현(직업·사는 곳·현장 방문·매수 시점)
   3. 사진: 지시.txt의 사진마다 출처와 파일이 있음, 폴더의 사진이 모두 쓰임, 00.jpg 있음
   3-1. 지도 썸네일(지도.json): 제목 숫자와 구역 이름이 원고에 있음, 00.jpg가 지금 지도.json으로 만든 것임, 출처에 OpenStreetMap
@@ -63,7 +64,11 @@ def main():
     if len(title) > 50:
         notes.append("제목 %d자: 휴대폰 검색 결과에서 잘릴 수 있음" % len(title))
     want = 5 if ms["seoul"] else 3
-    if len(ms.get("summary") or []) != want:
+    # 2026-12-28 민국 확정: 새 글은 모두 리뉴얼 버전. 기존 양식은 민국이 시켰을 때만 '형식: 기존'으로 밝히고 씀
+    day = re.match(r"(\d{6})-", name)
+    if not ms["form"] and not ms["hub"] and not (day and day.group(1) < "261228"):
+        stops.append("원고 둘째 줄에 '형식: 리뉴얼'이 없음(rules/renewal.md)")
+    if len(ms.get("summary") or []) != want and not (ms["v2"] and ms["seoul"] and len(ms["summary"]) == 6):
         stops.append("요약이 %d줄이 아님(%d줄)" % (want, len(ms.get("summary") or [])))
     tags = re.findall(r"#(\S+)", ms["tags"] or "")
     if not tags:
@@ -73,6 +78,20 @@ def main():
             stops.append("태그에 네이버가 거부하는 글자: #" + t)
     if len(ms["sections"]) < 2:
         stops.append("소제목이 2개 미만")
+
+    # 1-2. 리뉴얼 버전에서 민국이 직접 짚은 것
+    if ms["v2"]:
+        prose = " ".join(x for x in ms["intro"] + [y for s in ms["sections"] for y in s["paras"]] if not x.startswith(mf.TABLE_MARK))
+        for m in re.finditer(r"(?<![가-힣])(저라면|나라면|제가 산다면)", prose):
+            stops.append("쓰지 않기로 한 말: …%s…" % prose[max(0, m.start() - 10):m.end() + 15])
+        ends = re.findall(r"([가-힣]+)[.?!](?=\s|$)", prose)
+        hard = sum(1 for e in ends if e.endswith("니다"))
+        if ends and hard > len(ends) * 0.1:
+            stops.append("해요체가 아님: '-니다'로 끝난 문장 %d/%d개" % (hard, len(ends)))
+        if not 1700 <= len(prose) <= 2600:
+            notes.append("본문 %d자(띄어쓰기 포함): 2,000자 안팎이 기준" % len(prose))
+        if "SRT" in text:
+            notes.append("'SRT'가 있음: 2026-09-01 통합으로 지금은 KTX로 부름. 지금 타는 열차를 SRT라고 쓰지 않았는지 확인")
 
     # 2. 신상
     for pat, kind in PERSONAL:
