@@ -3157,3 +3157,9 @@ KTX 정기권,정기승차권 할인율,좌석지정 15%	한국철도공사	정�
 정부과천청사,전경 사진	정부청사관리본부	정부과천청사 소개	https://www.gbmo.go.kr/chungsa/cm/cntnts/cntntsView.do?mi=1148&cntntsId=1035	img_gwacheon_info01·02.png(520x310)	261226-gwacheon-complex-move/00.jpg·02.jpg	261226-gwacheon-complex-move/
 정부과천청사,유휴지 위치도,중앙동 4~6번지 89120㎡	과천시	정부과천청사 유휴지 문제해결 아이디어 공모전 제공자료 2021	https://sejongfaculty.korea.ac.kr/bbs/bigdatascience/483/108574/download.do	PDF 3쪽(인쇄 2쪽) 300dpi 0.30 0.203 0.70 0.415	261226-gwacheon-complex-move/01.jpg	261226-gwacheon-complex-move/
 방위사업청,대전 이전계획 승인,1624명 238명 1386명	국토교통부(정책브리핑)	방사청 지방이전계획안 승인 2022-10-06	https://www.korea.kr/news/policyNewsView.do?newsId=148907883	본문	글자형	261226-gwacheon-complex-move/
+신분당선 구간별 운임·승차거리 조회,강남~수지구청 3350원 22.9km,강남~광교 31.1km	신분당선(주)	DX LINE 노선도 운임·소요시간 계산 결과 창(역 코드 신사 SB001~광교 SB016, EUC-KR)	https://www.shinbundang.co.kr/dxline/dxline_3_result.jsp?start_s=SB012&start_d=SB004	-	근거만	261227-sinbundang-fare-why
+민자철도 사업현황,신분당선 3개 구간 사업시행자·관리운영기간 2041.12·2046.01·2052.05,공항철도 2040.12	한국교통연구원 민자철도관리지원센터	민자철도 사업현황(railwyId 끝 1=공항철도 2=강남~정자 3=정자~광교 4=신사~강남)	https://cppr.koti.re.kr/site/railwyDetail?railwyId=RID241201000002	-	근거만, curl로 열림	261227-sinbundang-fare-why
+신분당선 거리비례 예시안 10km 800원+1km당 80원,실시협약 연장 검토,12.17 수지 설명회	경기일보	보도 2026-12-17 수지 교통 현안 설명회	https://www.kyeonggi.com/article/20261217580443	본문	근거만(보도)	261227-sinbundang-fare-why
+민자도로 기간연장 통행료 인하,서울외곽순환 북부 4800→3200원,현세대·미래세대 부담	국토교통부	정책브리핑 사실은 이렇습니다 2019-12-09(newsId=148867296)	https://www.korea.kr/news/policyNewsView.do?newsId=148867296	본문	근거만	261227-sinbundang-fare-why
+신분당선 띠 노선도(재사용),신사~정자~광교	국가철도공단	사업현황 광역철도 그림 img_05010402_11_2.jpg(3000x861)	https://www.kr.or.kr/images/template/krhome/sub/05/img_05010402_11_2.jpg	-	2번 노선도	261227-sinbundang-fare-why/01.jpg
+신분당선 강남~용산 노선도,신사~강남 구간	국토교통부	보도참고자료 2022.5.26 신분당선 강남~신사 연장 개통 PDF 참고1(pdfimages 2480x3425, cap.py 0 0.12 1 0.8 0)	https://www.korea.kr/common/download.do?fileId=196812652&tblKey=GMN	3	2번 위치도	261227-sinbundang-fare-why/02.jpg
