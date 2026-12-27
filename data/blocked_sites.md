@@ -111,3 +111,4 @@
 - 2026-12-27 eiass.go.kr(환경영향평가) 열림: 주소에서 www를 빼면(https://eiass.go.kr) 인증서가 정상이라 보안검사를 끄지 않아도 됨. www가 붙은 주소만 인증서 오류. 초안 찾기 = `curl --retry 5 --retry-all-errors --data-urlencode 'search_text=사업명' --data-urlencode 'search_value=사업명' -d 'currentPage=1&JONG_CD=1' https://eiass.go.kr/partcptn/choan/choanSperssListData.do` → 나온 번호 두 개로 choanSperssView.do에 POST(JONG_CD, BIZ_CD, BIZ_SEQ) → 첨부는 /common/file/downloadFileByFileSeq.do?FILE_SEQ=번호&SYSTEM_NAME=PERSS. 자주 끊기고 큰 파일은 수십 MB라 필요한 장만 받음.
 - 2026-12-27 한국은행 이전 글: www.joongang.co.kr은 web-fetch 거부, news.nate.com은 web-fetch에서 글자 깨짐 → SBS·경향·세계일보로 대체. naacc.go.kr(행복청)은 curl에 83바이트 빈 화면.
 - 2026-12-27 성남역 위치 글: gtx-a.com(GTX-A 운영사)은 curl에 차단 페이지가 내려옴 → 출구 안내도 미확인, 출구 좌표는 api.openstreetmap.org map.json(bbox)으로 대체. 보행 거리는 valhalla1.openstreetmap.de·routing.openstreetmap.de로 열림.
+- 2026-12-28 북아현3구역 글: 서대문구의회 회의록(*.sdmcouncil.go.kr)은 curl 206바이트·web-fetch 503 → 확인 못 함. 정보몽땅 조감도·배치도(12MB)는 25초로 끊기니 -m 400으로 백그라운드로 받음.
