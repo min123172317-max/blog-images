@@ -112,3 +112,5 @@
 - 2026-12-27 한국은행 이전 글: www.joongang.co.kr은 web-fetch 거부, news.nate.com은 web-fetch에서 글자 깨짐 → SBS·경향·세계일보로 대체. naacc.go.kr(행복청)은 curl에 83바이트 빈 화면.
 - 2026-12-27 성남역 위치 글: gtx-a.com(GTX-A 운영사)은 curl에 차단 페이지가 내려옴 → 출구 안내도 미확인, 출구 좌표는 api.openstreetmap.org map.json(bbox)으로 대체. 보행 거리는 valhalla1.openstreetmap.de·routing.openstreetmap.de로 열림.
 - 2026-12-28 병점 홈플러스 글: eum.go.kr 고시 상세·첨부는 재시도로 열리나 필지별 토지이용계획(luLandDet)은 빈 화면 → 용도지역 미확인. localdata.go.kr·corporate.homeplus.co.kr·my.homeplus.co.kr은 안 열림. dart.fss.or.kr은 curl로 본문·PDF 모두 열림. 화성시 고시공고(eminwon)는 검색 화면에 따라 같은 낱말 건수가 50/64로 달라 건수를 본문에 쓰지 않음.
+- 2026-12-28 롯데백화점 분당점 글(열리는 길): 성남시청은 www.seongnam.go.kr이 재시도(--retry 4 --retry-all-errors)로 열림. 게시판 첨부는 `게시판/atchFileDetail?pstSn=번호`(목록 JSON) → `게시판/getFile?bbsCrtSn=…&pstSn=…&fileNo=…`. 분기별 건축허가·착공 명단은 ct-bbs040102, 지구단위계획은 ct-bbs020101. 성남시의회는 https가 아니라 http://www.sncouncil.go.kr 로 열림. 이지스자산운용 보도자료 목록은 화면이 비어 원문 미확인.
+- 2026-12-28 북아현3구역 글: 서대문구의회 회의록(*.sdmcouncil.go.kr)은 curl 206바이트·web-fetch 503 → 확인 못 함. 정보몽땅 조감도·배치도(12MB)는 25초로 끊기니 -m 400으로 백그라운드로 받음.
