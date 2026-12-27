@@ -38,6 +38,8 @@
  * v16: 형광펜 번짐이 v15에도 그대로 → 대표 사진에서 나눠 붙이기를 끔(본문 통째, 네이버가 사진을 다시 올리면 그 사진을 대표로).
  *      관련 글은 '함께 읽으면' 줄까지 → 카드 → 유의사항, 나누는 곳 끝에 빈칸(\u00A0). 카테고리는 리액트 처리기 직접 호출 추가. 목록에 '지난 진단 복사'.
  * v17: 카테고리 아래 칸을 칸 전체 글자로 찾기, 링크 창 '확인' 단추를 창 전체에서 찾아 누르기(12/10 진단).
+ * v53: 12/27 민국 — 연말결산 ⑮~⑳(12/20 폴더)이 목록·한꺼번에 예약에 안 보임: 그 블로그 최근 40편까지만 훑고 20편만 보여 줘서, 하루 10편씩 쌓이자 밀려남.
+ *      날짜·개수 제한 없이 안 올린 글을 모두 보여 줌. 올린 글을 가려내려고 블로그 글 목록도 150편 → 11월 10일까지 전부 읽음. 다 못 읽으면 맨 위에 ⚠️. 받은 글은 저장해 두 번째부터 빠름.
  * v52: 12/26 민국 — v51의 백그라운드 시험 단추를 뺌(번거로워 그만하기로 함, 결과는 rules/archive/handoff_tests.md 7-27).
  * v50: 12/26 민국 — 여러 편 한꺼번에 예약: 하루 첫·마지막 시각(07~22시) 제한을 없애 자정을 넘어 새벽까지 그대로 이어짐. 글마다 '내일 5시 뒤' 단추(그 글만
  *      다음 날 새벽 5시 이후로). 1시간 간격이면 앞뒤 10분만 섞여 분이 50·00·10뿐이던 것 → 앞뒤 30분까지. 날짜별 편수 ＋－는 이 단추로 대신함.
@@ -106,9 +108,8 @@
   var REPO = 'min123172317-max/blog-images';
   var RAW = 'https://raw.githubusercontent.com/' + REPO + '/main/';
   var API = 'https://api.github.com/repos/' + REPO + '/contents/?ref=main';
-  var LIST_MAX = 20;  // 안 올린 글을 이만큼 보여 줌(v32: 하루 5편씩이라 8 → 12, v48: 하루 10편까지 20)
-  var SCAN_MAX = 40;  // v29: 발행한 글이 섞여도 안 올린 글 8개가 차도록 최근 폴더를 더 훑음
-  var VER = 'v52';
+  var SCAN_MAX = 40;  // Scriptable 무인 모드만: 최근 이만큼(대기열 글은 따로 불러옴). 사람이 보는 목록은 v53부터 전부 훑음
+  var VER = 'v53';
   var REP_UPLOAD = false;  // B안 스위치(나눠 붙이기 + 앞부분 끝 줄바꿈 없는 빈칸). 기본은 끔
   var REP_REPLACE = true;  // v18 A안: 통째 붙인 뒤 첫 사진 칸 선택 → 위 도구줄 '교체' → 파일칸에 00.jpg → 그 자리에서 네이버 사진 → '대표'. 형광펜에 손대지 않음
   var REP_UPLOAD_NOTE = '';  // v16: 끔. 대표 사진에서 본문을 나눠 붙이면 커서가 형광펜을 이어받아 번짐(12/9·12/10 위례) → 통째 붙여넣고, 네이버가 사진을 스스로 다시 올린 뒤 대표 지정
@@ -986,7 +987,8 @@
   // v13: 글 재료를 받아 두고(src), 고른 옵션(본문 끝 태그 빼기·관련 글 링크)에 맞춰 다시 만듭니다
   async function loadPost(folder) {
     var r = await fetch(RAW + folder + '/index.html?t=' + Date.now(), { cache: 'no-store' });
-    if (!r.ok) return null;
+    if (r.status === 404) return null;
+    if (!r.ok) throw new Error('글 응답 ' + r.status);
     var src = await r.text();
     // v31: 썸네일 00.jpg가 폴더에는 있는데 본문에 없으면(재개발·재건축 조감도 썸네일 등) 서문 썸네일 자리에 넣어 대표 사진이 되게 함
     if (!/\/00\.(jpe?g|png|webp)["'?]/i.test(src)) {
@@ -1106,7 +1108,7 @@
       var m = pubDoneMap(), w = opt && opt.when;
       m[post.folder] = { t: Date.now(), title: post.title, when: w ? w.mo + '/' + w.d + ' ' + pad2(w.h) + ':' + pad2(w.m) : '', at: w ? whenMs(w) : 0, blog: post.seoul ? 'seoul' : 'minsom' };  // v48: at·blog = 다음 예약을 이어 붙일 기준
       var ks = Object.keys(m).sort(function (a, b) { return m[b].t - m[a].t; });
-      ks.slice(80).forEach(function (k) { delete m[k]; });  // 오래된 기록은 80개까지만
+      ks.slice(400).forEach(function (k) { delete m[k]; });  // v53: 옛 글도 목록에 뜨므로 80 → 400개
       localStorage.setItem('msPubDone', JSON.stringify(m));
     } catch (e) {}
   }
@@ -1168,19 +1170,43 @@
     return { on: false, label: '' };
   }
 
-  // v30: kind = 'seoul'(서울 아이디 화면) / 'minsom' / ''(아이디 모름: 전부). 서울 글은 드문드문 있어 맞는 글이 SCAN_MAX편 찰 때까지 20개씩 더 훑음(최대 100개)
+  // v53: 받아 둔 글(폴더 내용 번호 sha가 같을 때만 다시 씀). 전부 훑어도 두 번째부터 빠르게. 최근 3일 글은 늘 새로 받음
+  async function loadCached(x, box) {
+    var fd = folderDay(x.name), old = box && fd != null && todayNum() - fd > 3;
+    var key = 'https://blog.naver.com/__ms/' + x.name + '/' + x.sha;
+    if (old) { try { var c = await box.match(key); if (c) return makePost(x.name, await c.text(), {}); } catch (e) {} }
+    var p = await loadPost(x.name).catch(function () { return undefined; });
+    if (p === undefined) { await sleep(700); p = await loadPost(x.name); }  // 끊기면 한 번 더. 그래도 안 되면 오류로 셈
+    if (old && p) { try { await box.put(key, new Response(p.src)); } catch (e) {} }
+    return p;
+  }
+  // kind = 'seoul'(서울 아이디 화면) / 'minsom' / ''(아이디 모름: 전부)
+  // v53: 날짜·개수 제한 없이 모든 글 폴더를 훑음(전에는 그 블로그 최근 40편까지만 봐서 그보다 오래된 안 올린 글이 안 보였음)
+  var loadMiss = 0, WARN_AT = '<!--warn-->';
   async function listPosts(kind) {
     var r = await fetch(API, { cache: 'no-store' });
     if (!r.ok) throw new Error('GitHub 목록 응답 ' + r.status);
     var items = await r.json();
     var dirs = items.filter(function (x) { return x.type === 'dir' && /^\d{6}-/.test(x.name) && !/-test$/.test(x.name); })
-      .map(function (x) { return x.name; }).sort().reverse().slice(0, kind ? 100 : SCAN_MAX);
-    var out = [];
-    for (var i = 0; i < dirs.length && out.length < SCAN_MAX; i += 20) {
-      var got = await Promise.all(dirs.slice(i, i + 20).map(function (f) { return loadPost(f).catch(function () { return null; }); }));
-      got.forEach(function (p) { if (p && (!kind || (kind === 'seoul') === !!p.seoul)) out.push(p); });
-    }
-    return out;
+      .sort(function (a, b) { return a.name < b.name ? 1 : -1; });
+    var fit = function (p) { return p && (!kind || (kind === 'seoul') === !!p.seoul); };
+    var got = [], next = 0, n = 0, box = null;
+    loadMiss = 0;
+    try { box = await caches.open('ms-posts'); } catch (e) {}
+    var work = async function () {
+      while (next < dirs.length && !(AUTO && got.filter(fit).length >= SCAN_MAX)) {
+        var i = next++;
+        try { got[i] = await loadCached(dirs[i], box); } catch (e) { loadMiss++; }
+        if (++n % 20 === 0 && !AUTO) say('⏳ 글 불러오는 중… ' + n + '/' + dirs.length);
+      }
+    };
+    var ws = []; for (var k = 0; k < 16; k++) ws.push(work());
+    await Promise.all(ws);
+    if (box) try {  // 고쳐져서 안 쓰는 옛 내용 지우기
+      var live = {}; dirs.forEach(function (x) { live['/__ms/' + x.name + '/' + x.sha] = 1; });
+      (await box.keys()).forEach(function (q) { if (!live[new URL(q.url).pathname]) box.delete(q); });
+    } catch (e) {}
+    return got.filter(fit);
   }
 
   // ---------- 대표 사진(v8) ----------
@@ -2522,6 +2548,7 @@
   }
 
   // ---------- v13: 글 고를 때 함께 받는 칸(카테고리·예약·관련 글) ----------
+  var FIRST_DAY = dayNum(2026, 11, 10);  // 저장소 첫 글 폴더(261113)보다 조금 앞
   var ctx = { cats: [], mine: [], pop: [], catErr: '', listErr: '' };
   function unhtml(s) { var t = document.createElement('textarea'); t.innerHTML = s; return t.value; }
   async function loadCtx(id) {
@@ -2535,23 +2562,39 @@
       ctx.pop = String(t || '').split('\n').slice(1).map(function (l) { var c = l.split('\t'); return { blog: c[0], no: c[1], views: +c[2] || 0, title: c[3] || '' }; })
         .filter(function (x) { return x.blog === id && /^\d{9,}$/.test(x.no); }).sort(function (a, b) { return b.views - a.views; });
     }).catch(function () { ctx.pop = []; }));
-    for (var p = 1; p <= 5; p++) {
-      (function (p) {
-        jobs.push(fetch('/PostTitleListAsync.naver?blogId=' + id + '&viewdate=&currentPage=' + p + '&categoryNo=0&parentCategoryNo=0&countPerPage=30', { credentials: 'include' }).then(function (r) { return r.text(); }).then(function (t) {
-          var j = JSON.parse(t.replace(/\\'/g, "'"));
-          (j.postList || []).forEach(function (x) {
-            var title = unhtml(decodeURIComponent(String(x.title).replace(/\+/g, ' ')));
-            ctx.mine.push({ no: x.logNo, title: title, cat: String(x.categoryNo), date: x.addDate });
+    // v53: 최근 150편 → 저장소의 가장 오래된 글 날짜까지 전부(옛 글을 다 보여 주므로 그때 올린 글도 알아야 '올린 글'로 걸러짐)
+    var page = async function (p) {
+      for (var k = 0; k < 2; k++) {
+        try {
+          var t = await (await fetch('/PostTitleListAsync.naver?blogId=' + id + '&viewdate=&currentPage=' + p + '&categoryNo=0&parentCategoryNo=0&countPerPage=30', { credentials: 'include' })).text();
+          return (JSON.parse(t.replace(/\\'/g, "'")).postList || []).map(function (x) {
+            return { no: x.logNo, title: unhtml(decodeURIComponent(String(x.title).replace(/\+/g, ' '))), cat: String(x.categoryNo), date: x.addDate };
           });
-        }).catch(function (e) { ctx.listErr = String(e && e.message || e); }));
-      })(p);
-    }
+        } catch (e) { if (k) { ctx.listErr = String(e && e.message || e); return []; } await sleep(500); }
+      }
+    };
+    jobs.push((async function () {
+      for (var p = 1; p <= 60; p += 5) {
+        var got = await Promise.all([p, p + 1, p + 2, p + 3, p + 4].map(page)), known = {}, fresh = 0;
+        ctx.mine.forEach(function (x) { known[x.no] = 1; });
+        got.forEach(function (l) { l.forEach(function (x) { if (!known[x.no]) { known[x.no] = 1; fresh++; ctx.mine.push(x); } }); });  // 끝을 넘으면 마지막 쪽이 되풀이됨
+        var tail = got[4][got[4].length - 1];
+        if (AUTO || !fresh || !tail || blogDay(tail.date) < FIRST_DAY) break;
+      }
+      ctx.listDone = true;
+    })());
     await Promise.all(jobs);
     var seen = {};
     ctx.mine = ctx.mine.filter(function (x) { if (seen[x.no]) return false; seen[x.no] = 1; return true; });
     ctx.id = id;
   }
-  function grams(s) { s = nz(s).replace(/[^가-힣A-Za-z0-9]/g, ''); var g = {}; for (var i = 0; i < s.length - 1; i++) g[s.substr(i, 2)] = 1; return g; }
+  var gramMemo = {};  // v53: 글 수백 편 × 블로그 글 수백 편을 비교하므로 한 번 센 제목은 기억(돌려준 값은 고치지 않음)
+  function grams(s) {
+    if (gramMemo[s]) return gramMemo[s];
+    var q = nz(s).replace(/[^가-힣A-Za-z0-9]/g, ''), g = {};
+    for (var i = 0; i < q.length - 1; i++) g[q.substr(i, 2)] = 1;
+    return (gramMemo[s] = g);
+  }
   var STOPG = { '노선': 1, '철도': 1, '국가': 1, '가철': 1, '5차': 1, '차국': 1, '계획': 1, '공개': 1, '정리': 1 };
   function related(post) {
     var tg = grams(post.title), tn = nz(post.title);
@@ -3292,11 +3335,11 @@
       var seoul = !!id && id.toLowerCase() !== 'minsoaa';
       var posts = postsCache || await listPosts(id ? (seoul ? 'seoul' : 'minsom') : '');
       postsCache = posts;
-      await Promise.race([ctxP, sleep(autoMode() ? 20000 : 6000)]);
+      await Promise.race([ctxP, sleep(20000)]);
       if (!posts.length) throw new Error('저장소에서 글(index.html)을 찾지 못했습니다');
       if (autoMode()) { await runQueue(seoul, posts); return; }  // v37: 무인 예약 발행
-      var h = '<div>올릴 글을 누르세요 (' + VER + (seoul ? ' · 서울 ' + id : id ? ' · 민솜' : '') + ')</div>';
-      var last = ''; try { last = localStorage.getItem('msPasteLast') || ''; } catch (e) {}
+      var h = '<div>올릴 글을 누르세요 (' + VER + (seoul ? ' · 서울 ' + id : id ? ' · 민솜' : '') + ')</div>' + WARN_AT;
+      var warn = '', last = ''; try { last = localStorage.getItem('msPasteLast') || ''; } catch (e) {}
       var lastPop = ''; try { lastPop = localStorage.getItem('msPopLast') || ''; } catch (e) {}
       var lastPub = ''; try { lastPub = localStorage.getItem('msPubLast') || ''; } catch (e) {}
       if (lastPub) h += '<div style="font-weight:400;font-size:2.8vw;color:#888;margin-top:1vw">지난 발행 준비: ' + lastPub.replace(/</g, '&lt;') + '</div>';
@@ -3308,7 +3351,7 @@
       try { await loadQueue(); } catch (e) {}  // v47: 대기열의 '예약됨' 표시를 목록에도 반영
       pubHits = null; pubMatch(posts);
       posts.forEach(function (p) { p.pub = pubState(p); });
-      var fresh = posts.filter(function (p) { return !p.pub.on; }).slice(0, LIST_MAX);
+      var fresh = posts.filter(function (p) { return !p.pub.on; });
       var olds = posts.filter(function (p) { return p.pub.on; }).slice(0, 12);
       // v32: 날짜별 색(오늘 초록 · 어제 노랑 · 그제 파랑 · 그 전 보라)과 날짜 표시
       var DAYC = [['#e5f8cd', '#2e7d32', '오늘'], ['#fff3bf', '#a66b00', '어제'], ['#dbeafe', '#1d4ed8', '그제'], ['#efe3ff', '#6b21a8', '']];
@@ -3348,7 +3391,11 @@
         h += '<button id="ms-oldtog" style="display:block;width:100%;font:700 3.4vw sans-serif;margin-top:3vw;padding:2vw;border:0.3vw dashed #999;border-radius:1.5vw;background:#fafafa;color:#666;">발행한 글 ' + olds.length + '개 보기 ▾</button>' +
           '<div id="ms-olds" style="display:none">' + olds.map(function (p) { return btnOf(p, posts.indexOf(p)); }).join('') + '</div>';
       }
-      if (ctx.listErr && !ctx.mine.length) h += '<div style="font-weight:400;font-size:2.8vw;color:#b35c00;margin-top:1vw">블로그 글 목록을 못 읽어 이 도구로 발행한 글만 표시했습니다(' + String(ctx.listErr).replace(/</g, '&lt;') + ')</div>';
+      // v53: 옛 글까지 다 보여 주므로 블로그 목록을 일부만 읽었으면 '이미 올린 글'이 안 올린 글로 보일 수 있음 → 맨 위에 알림
+      var W = '<div style="font-weight:400;font-size:3.4vw;background:#fff4e0;color:#7a4b00;border-radius:1.5vw;padding:2vw;margin-top:2vw">⚠️ ';
+      if (ctx.listErr || !ctx.listDone) warn += W + '블로그 글 목록을 다 읽지 못해 이미 올린 글이 섞여 있을 수 있습니다. 단축어를 다시 눌러 주세요.</div>';
+      if (loadMiss) warn += W + '글 ' + loadMiss + '편을 불러오지 못했습니다. 안 보이는 글이 있으면 단축어를 다시 눌러 주세요.</div>';
+      h = h.replace(WARN_AT, warn);
       say(h + closeBtn());
       bindClose();
       var ldb = document.getElementById('ms-lastdiag');
