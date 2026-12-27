@@ -1,4 +1,4 @@
-# 오늘 통계를 볼 글 (2026-12-26, tools/post_feedback.py pick이 씀)
+# 오늘 통계를 볼 글 (2026-12-27, tools/post_feedback.py pick이 씀)
 
 1. [서울 12-13] 동부간선 지하화 개통시기, 지하도로는 2029년인데 버스와 중랑천 공원은 2034년 뒤
    https://m.blog.naver.com/minsadong17/224514204279  (검색에 잘 보임 — 정말 눌리는지 확인)
