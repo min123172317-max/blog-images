@@ -107,4 +107,5 @@
 - 2026-12-25 용산역 환승센터 글: kr.or.kr(국가철도공단) curl 빈 응답 5회. korea.kr 보도자료·download.do와 urban.seoul.go.kr 고시 PDF는 `curl --http1.1 --retry 4 --retry-all-errors`로 열림.
 - 2026-12-25 목록 화면 재점검(휴대폰 UA, 3번씩): 3번 다 열림 = www.seoul.go.kr 보도자료·seongnam.go.kr·hanam.go.kr / 됐다 안 됐다 = suwon.go.kr(2/3)·eum.go.kr(1/3) / 3번 다 끊김 = molit.go.kr·www.anyang.go.kr. gunpo.go.kr은 438바이트만 와서 내용은 미확인. 첨부는 안 재 봄. 뮤즈·피클이 원문 발췌를 붙이는 방식으로 메움(rules/stock.md)
 - 2026-12-26 전체 재점검(첫 화면, curl 3번씩, 185곳): 결과는 data/access/목록.tsv, 뮤즈·피클이 이어서 엽니다(data/access/결과.md). 기록이 틀렸던 것: molit.go.kr 보도자료는 차단이 아니라 쿠키를 주고 다시 보내는 방식이라 쿠키를 받으면 열림, president.go.kr은 주소가 /briefings로 바뀜, 기획재정부는 재정경제부 mofe.go.kr로 바뀜, gnews.gg.go.kr은 다시 열면 열림.
+- 2026-12-27 한국은행 이전 글: www.joongang.co.kr은 web-fetch 거부, news.nate.com은 web-fetch에서 글자 깨짐 → SBS·경향·세계일보로 대체. naacc.go.kr(행복청)은 curl에 83바이트 빈 화면.
 - 2026-12-27 성남역 위치 글: gtx-a.com(GTX-A 운영사)은 curl에 차단 페이지가 내려옴 → 출구 안내도 미확인, 출구 좌표는 api.openstreetmap.org map.json(bbox)으로 대체. 보행 거리는 valhalla1.openstreetmap.de·routing.openstreetmap.de로 열림.
