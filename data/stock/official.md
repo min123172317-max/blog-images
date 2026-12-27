@@ -1,4 +1,4 @@
-# 공식 보도자료 (2026-12-27 12:48 기준, 최근 3일. 여기 제목은 공식 자료라 글감의 '원문'으로 바로 씁니다)
+# 공식 보도자료 (2026-12-27 18:48 기준, 최근 3일. 여기 제목은 공식 자료라 글감의 '원문'으로 바로 씁니다)
 
 ## 국토교통부 — 열림
 - 2026-12-27 | 전국 7개 지역 4개 국도사업, 29일부터 순차 개통 | https://www.molit.go.kr/USR/NEWS/m_71/dtl.jsp?lcmspage=1&id=95092796
@@ -10,6 +10,8 @@
 - 2026-12-24 | ’26년 3분기 건설공사 계약액 | https://www.molit.go.kr/USR/NEWS/m_71/dtl.jsp?lcmspage=1&id=95092789
 
 ## 경기도 뉴스 — 열림
+- 2026-12-27 | 26.12.27.~28. 대설 대처 상황보고서(17시 기준) | https://gnews.gg.go.kr/briefing/brief_gongbo_view.do?BS_CODE=s017&number=72392&period_1=&period_2=&search=0&keyword=&subject_Code=BO01&page=1
+- 2026-12-27 | 경기도, 대설 대비 재난안전대책본부 비상 1단계로 격상…제설·안전관리 총력 | https://gnews.gg.go.kr/briefing/brief_gongbo_view.do?BS_CODE=s017&number=72391&period_1=&period_2=&search=0&keyword=&subject_Code=BO01&page=1
 - 2026-12-27 | 2027년 새해, 경기도 생활정책 이렇게 달라집니다 | https://gnews.gg.go.kr/briefing/brief_gongbo_view.do?BS_CODE=s017&number=72384&period_1=&period_2=&search=0&keyword=&subject_Code=BO01&page=1
 - 2026-12-27 | 경기도, 수백 년 세월 품은 소나무 보호수에 ‘재선충병 맞춤 처방’ | https://gnews.gg.go.kr/briefing/brief_gongbo_view.do?BS_CODE=s017&number=72376&period_1=&period_2=&search=0&keyword=&subject_Code=BO01&page=1
 - 2026-12-27 | 경기도서관 방문객 120만 명 돌파…이용자 만족도 90점 | https://gnews.gg.go.kr/briefing/brief_gongbo_view.do?BS_CODE=s017&number=72373&period_1=&period_2=&search=0&keyword=&subject_Code=BO01&page=1
@@ -18,8 +20,6 @@
 - 2026-12-26 | 경기도, 한파특보 발표에 26일 오전 9시부터 비상1단계 가동 | https://gnews.gg.go.kr/briefing/brief_gongbo_view.do?BS_CODE=s017&number=72388&period_1=&period_2=&search=0&keyword=&subject_Code=BO01&page=1
 - 2026-12-25 | 경기도, 어려운 이웃 발굴·지원에 기여한 33명과 3개 시군 표창 | https://gnews.gg.go.kr/briefing/brief_gongbo_view.do?BS_CODE=s017&number=72386&period_1=&period_2=&search=0&keyword=&subject_Code=BO01&page=1
 - 2026-12-25 | 경기도, 수원역 인근에 24시간 이동노동자 쉼터 마련 | https://gnews.gg.go.kr/briefing/brief_gongbo_view.do?BS_CODE=s017&number=72377&period_1=&period_2=&search=0&keyword=&subject_Code=BO01&page=1
-- 2026-12-24 | 하종목 경기도 행정1부지사, 연말 맞아 장애인거주시설 위문 | https://gnews.gg.go.kr/briefing/brief_gongbo_view.do?BS_CODE=s017&number=72387&period_1=&period_2=&search=0&keyword=&subject_Code=BO01&page=1
-- 2026-12-24 | 경기도, 안전관리위원회 열고 2027년 관계기관 합동 재난안전 종합대책 추진 나서 | https://gnews.gg.go.kr/briefing/brief_gongbo_view.do?BS_CODE=s017&number=72385&period_1=&period_2=&search=0&keyword=&subject_Code=BO01&page=1
 
 ## 청와대 — 열림
 - 2026-12-25 | 이재명 대통령 부부, 명동대성당 성탄 미사 및 새문안교회 성탄 예배 관련 김성완 대변인 서면브리핑 | https://www.president.go.kr/briefings/XNmktZbh
