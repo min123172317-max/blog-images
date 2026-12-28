@@ -1,6 +1,8 @@
-# 공식 보도자료 (2026-12-29 05:05 기준, 최근 3일. 여기 제목은 공식 자료라 글감의 '원문'으로 바로 씁니다)
+# 공식 보도자료 (2026-12-29 06:48 기준, 최근 3일. 여기 제목은 공식 자료라 글감의 '원문'으로 바로 씁니다)
 
 ## 국토교통부 — 열림
+- 2026-12-29 | 아파트와 빌라 사이, 새로운 도심주택 대안 찾는다 저층주거지 대안개발을 위한 토론회 개최 | https://www.molit.go.kr/USR/NEWS/m_71/dtl.jsp?lcmspage=1&id=95092807
+- 2026-12-29 | 건물 사이 보행통로와 건물 앞 공간, 계획단계부터 활용·관리방안 모색 | https://www.molit.go.kr/USR/NEWS/m_71/dtl.jsp?lcmspage=1&id=95092806
 - 2026-12-28 | 3기 신도시 인천계양·부천대장 광역교통 개선대책 추진방안 발표 | https://www.molit.go.kr/USR/NEWS/m_71/dtl.jsp?lcmspage=1&id=95092800
 - 2026-12-28 | 청년의 목소리, 국토교통 정책을 바꾸다 | https://www.molit.go.kr/USR/NEWS/m_71/dtl.jsp?lcmspage=1&id=95092804
 - 2026-12-28 | 주택 공급 · 고속철도 서비스 혁신 등 국민 체감 성과 16건 특별 포상 | https://www.molit.go.kr/USR/NEWS/m_71/dtl.jsp?lcmspage=1&id=95092803
@@ -9,8 +11,6 @@
 - 2026-12-28 | 자율주행 실증 무대 전국으로… 교통취약지역 이동도 더 편리하게 | https://www.molit.go.kr/USR/NEWS/m_71/dtl.jsp?lcmspage=1&id=95092797
 - 2026-12-27 | 전국 7개 지역 4개 국도사업, 29일부터 순차 개통 | https://www.molit.go.kr/USR/NEWS/m_71/dtl.jsp?lcmspage=1&id=95092796
 - 2026-12-27 | ‘26년 대한민국 최우수 건축행정 지방정부“경상남도·대구광역시” | https://www.molit.go.kr/USR/NEWS/m_71/dtl.jsp?lcmspage=1&id=95092795
-- 2026-12-27 | 서울~홍성 40분대… 서해안 고속철도 시대 열린다 | https://www.molit.go.kr/USR/NEWS/m_71/dtl.jsp?lcmspage=1&id=95092794
-- 2026-12-27 | 경의중앙선, 출퇴근길 기다림 줄이고 이용은 더 편리하게 | https://www.molit.go.kr/USR/NEWS/m_71/dtl.jsp?lcmspage=1&id=95092793
 
 ## 경기도 뉴스 — 열림
 - 2026-12-28 | 추미애, 전국체전 5연패 일군 경기체육인 격려 “경기도 명예를 걸고 땀 흘린 체육인 지원 위해 노력하겠다” | https://gnews.gg.go.kr/briefing/brief_gongbo_view.do?BS_CODE=s017&number=72403&period_1=&period_2=&search=0&keyword=&subject_Code=BO01&page=1
