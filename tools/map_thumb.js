@@ -17,6 +17,7 @@
       "lines": [{"path": [[37.51,127.07],[37.22,126.94]], "status": "확정 전"}],   // 확정 전(역 자리 미정)·착공 전·공사 중 = 점선, 운행 중 = 실선
       "points": [{"at":[37.51,127.07], "name":"종합운동장", "side":"left", "end":true}],   // 역·나들목 6개까지. end = 시작·끝(크고 노란 칸). points만 써도 됨(여러 곳의 위치 지도)
       "zones": [ map_zone.py가 만든 구역.json 내용 ],                     // path·name·area_m2·src가 다 있어야 함
+                                                                        // 도면이 아니라 법령·기준의 거리로 계산한 범위(공항 반경 등)면 "calc": true → 맨 아래 설명이 그렇게 바뀜
       "marks": [{"at":[37.532,127.053], "name":"한강", "water":true}],  // 위치를 알려 줄 강·다리·큰길 3개까지. --ref 그림으로 자리를 확인
       "note": "노선과 길이는 지자체 건의안",          // 확정이 아닌 숫자를 썼을 때 맨 아래에 덧붙임
       "padding": {"left":330}                      // 이름이 겹칠 때만. side(left·right·top·bottom), dx, dy로도 옮김
@@ -131,7 +132,7 @@ $('g').textContent = c.tag; $('h').textContent = c.title;
 c.sub.split('*').forEach((v,i) => { const e = document.createElement(i%2 ? 'b' : 'span'); e.textContent = v; e.style.whiteSpace = 'pre'; $('x').append(e); });
 let f = 138; while ($('h').offsetWidth > 968 && f > 84) $('h').style.fontSize = --f + 'px'; if ($('h').offsetWidth > 968) bad.push('제목이 너무 김');
 f = 50; while ($('x').offsetWidth > 850 && f > 40) $('s').style.fontSize = --f + 'px'; if ($('x').offsetWidth > 850) bad.push('설명이 너무 김');
-const why = [c.note, zones.length ? (zones.every(z => /고시/.test(z.src)) ? '구역 테두리는 고시 도면을 옮긴 대략적인 모양' : '구역 테두리는 공식 도면을 옮긴 대략적인 모양') : '', lines.length ? (lines.some(l => l.status === '확정 전') ? '선은 대략적인 방향, 역 자리 미정' : '선은 대략적인 방향') : '', !lines.length && !zones.length ? '점은 대략적인 위치' : ''].filter(Boolean);
+const why = [c.note, zones.length ? (zones.every(z => z.calc) ? '테두리는 규정에 적힌 거리로 계산한 대략적인 범위' : zones.every(z => /고시/.test(z.src)) ? '구역 테두리는 고시 도면을 옮긴 대략적인 모양' : '구역 테두리는 공식 도면을 옮긴 대략적인 모양') : '', lines.length ? (lines.some(l => l.status === '확정 전') ? '선은 대략적인 방향, 역 자리 미정' : '선은 대략적인 방향') : '', !lines.length && !zones.length ? '점은 대략적인 위치' : ''].filter(Boolean);
 const cr = document.createElement('div'); cr.id = 'c'; cr.innerHTML = '<span></span>'; cr.firstChild.textContent = why.concat('지도 © OpenStreetMap · OpenMapTiles').join(' · '); document.body.append(cr);
 if (cr.firstChild.offsetWidth > 1050) { cr.style.fontSize = 19*1040/cr.firstChild.offsetWidth + 'px'; if (19*1040/cr.firstChild.offsetWidth < 15) bad.push('note가 너무 김'); }
 boxes.forEach((a,i) => { if (a.x<8 || a.x+a.w>1072 || a.y<8 || a.y+a.h>H-48) bad.push(a.n+' 이름이 지도 밖으로 나감');
