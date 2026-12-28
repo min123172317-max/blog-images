@@ -1,6 +1,10 @@
-# 공식 보도자료 (2026-12-28 06:48 기준, 최근 3일. 여기 제목은 공식 자료라 글감의 '원문'으로 바로 씁니다)
+# 공식 보도자료 (2026-12-28 12:48 기준, 최근 3일. 여기 제목은 공식 자료라 글감의 '원문'으로 바로 씁니다)
 
 ## 국토교통부 — 열림
+- 2026-12-28 | 청년의 목소리, 국토교통 정책을 바꾸다 | https://www.molit.go.kr/USR/NEWS/m_71/dtl.jsp?lcmspage=1&id=95092804
+- 2026-12-28 | 주택 공급 · 고속철도 서비스 혁신 등 국민 체감 성과 16건 특별 포상 | https://www.molit.go.kr/USR/NEWS/m_71/dtl.jsp?lcmspage=1&id=95092803
+- 2026-12-28 | 국제선 항공편 지속가능항공유(SAF) 의무화... 세부 청사진 마련 | https://www.molit.go.kr/USR/NEWS/m_71/dtl.jsp?lcmspage=1&id=95092802
+- 2026-12-28 | 강원 양구·횡성, 전북 전주 투자선도지구 3곳 지정 | https://www.molit.go.kr/USR/NEWS/m_71/dtl.jsp?lcmspage=1&id=95092801
 - 2026-12-28 | 자율주행 실증 무대 전국으로… 교통취약지역 이동도 더 편리하게 | https://www.molit.go.kr/USR/NEWS/m_71/dtl.jsp?lcmspage=1&id=95092797
 - 2026-12-27 | 전국 7개 지역 4개 국도사업, 29일부터 순차 개통 | https://www.molit.go.kr/USR/NEWS/m_71/dtl.jsp?lcmspage=1&id=95092796
 - 2026-12-27 | ‘26년 대한민국 최우수 건축행정 지방정부“경상남도·대구광역시” | https://www.molit.go.kr/USR/NEWS/m_71/dtl.jsp?lcmspage=1&id=95092795
@@ -9,19 +13,22 @@
 - 2026-12-27 | 새로 제작한 세계지도·대한민국전도, 국내외 교육 현장으로 보급 확대 | https://www.molit.go.kr/USR/NEWS/m_71/dtl.jsp?lcmspage=1&id=95092792
 
 ## 경기도 뉴스 — 열림
+- 2026-12-28 | 경기도, 올해 정부 등으로부터 69건 수상…행정 역량 입증 | https://gnews.gg.go.kr/briefing/brief_gongbo_view.do?BS_CODE=s017&number=72395&period_1=&period_2=&search=0&keyword=&subject_Code=BO01&page=1
+- 2026-12-28 | 26.12.27.~28. 대설 대처 상황보고서(28일 07시 기준) | https://gnews.gg.go.kr/briefing/brief_gongbo_view.do?BS_CODE=s017&number=72394&period_1=&period_2=&search=0&keyword=&subject_Code=BO01&page=1
+- 2026-12-28 | 경기도서관, 겨울방학 맞아 한국은행과 어린이 경제교육 프로그램 운영 | https://gnews.gg.go.kr/briefing/brief_gongbo_view.do?BS_CODE=s017&number=72383&period_1=&period_2=&search=0&keyword=&subject_Code=BO01&page=1
+- 2026-12-28 | 경기북부 119구조견 ‘남풍’·‘대찬’, 산악·재난 분야 1급 인증 취득 | https://gnews.gg.go.kr/briefing/brief_gongbo_view.do?BS_CODE=s017&number=72382&period_1=&period_2=&search=0&keyword=&subject_Code=BO01&page=1
+- 2026-12-28 | 경기도주식회사, 도내 중소기업 홈쇼핑·라이브커머스 방송 지원. 23억 원 거래액 달성 | https://gnews.gg.go.kr/briefing/brief_gongbo_view.do?BS_CODE=s017&number=72380&period_1=&period_2=&search=0&keyword=&subject_Code=BO01&page=1
+- 2026-12-28 | 지역에서 배우고 일하고 정착까지… 경기도일자리재단 추진한 ‘청년 엔지니어 육성 사업’ 행안부 장관상 수상! | https://gnews.gg.go.kr/briefing/brief_gongbo_view.do?BS_CODE=s017&number=72379&period_1=&period_2=&search=0&keyword=&subject_Code=BO01&page=1
+- 2026-12-28 | 경기도, 고병원성조류인플루엔자 백신 전문가 특강…방역 역량 강화 | https://gnews.gg.go.kr/briefing/brief_gongbo_view.do?BS_CODE=s017&number=72371&period_1=&period_2=&search=0&keyword=&subject_Code=BO01&page=1
 - 2026-12-27 | 26.12.27.~28. 대설 대처 상황보고서(22시 기준) | https://gnews.gg.go.kr/briefing/brief_gongbo_view.do?BS_CODE=s017&number=72393&period_1=&period_2=&search=0&keyword=&subject_Code=BO01&page=1
 - 2026-12-27 | 26.12.27.~28. 대설 대처 상황보고서(17시 기준) | https://gnews.gg.go.kr/briefing/brief_gongbo_view.do?BS_CODE=s017&number=72392&period_1=&period_2=&search=0&keyword=&subject_Code=BO01&page=1
 - 2026-12-27 | 경기도, 대설 대비 재난안전대책본부 비상 1단계로 격상…제설·안전관리 총력 | https://gnews.gg.go.kr/briefing/brief_gongbo_view.do?BS_CODE=s017&number=72391&period_1=&period_2=&search=0&keyword=&subject_Code=BO01&page=1
 - 2026-12-27 | 2027년 새해, 경기도 생활정책 이렇게 달라집니다 | https://gnews.gg.go.kr/briefing/brief_gongbo_view.do?BS_CODE=s017&number=72384&period_1=&period_2=&search=0&keyword=&subject_Code=BO01&page=1
-- 2026-12-27 | 경기도, 수백 년 세월 품은 소나무 보호수에 ‘재선충병 맞춤 처방’ | https://gnews.gg.go.kr/briefing/brief_gongbo_view.do?BS_CODE=s017&number=72376&period_1=&period_2=&search=0&keyword=&subject_Code=BO01&page=1
-- 2026-12-27 | 경기도서관 방문객 120만 명 돌파…이용자 만족도 90점 | https://gnews.gg.go.kr/briefing/brief_gongbo_view.do?BS_CODE=s017&number=72373&period_1=&period_2=&search=0&keyword=&subject_Code=BO01&page=1
-- 2026-12-26 | 12.26. 한파 대처 상황보고(18시 기준) 입니다. | https://gnews.gg.go.kr/briefing/brief_gongbo_view.do?BS_CODE=s017&number=72390&period_1=&period_2=&search=0&keyword=&subject_Code=BO01&page=1
-- 2026-12-26 | 12.25. 한파 대처 상황보고(18시 기준) 입니다. | https://gnews.gg.go.kr/briefing/brief_gongbo_view.do?BS_CODE=s017&number=72389&period_1=&period_2=&search=0&keyword=&subject_Code=BO01&page=1
-- 2026-12-26 | 경기도, 한파특보 발표에 26일 오전 9시부터 비상1단계 가동 | https://gnews.gg.go.kr/briefing/brief_gongbo_view.do?BS_CODE=s017&number=72388&period_1=&period_2=&search=0&keyword=&subject_Code=BO01&page=1
-- 2026-12-25 | 경기도, 어려운 이웃 발굴·지원에 기여한 33명과 3개 시군 표창 | https://gnews.gg.go.kr/briefing/brief_gongbo_view.do?BS_CODE=s017&number=72386&period_1=&period_2=&search=0&keyword=&subject_Code=BO01&page=1
 
 ## 청와대 — 열림
 - 2026-12-25 | 이재명 대통령 부부, 명동대성당 성탄 미사 및 새문안교회 성탄 예배 관련 김성완 대변인 서면브리핑 | https://www.president.go.kr/briefings/XNmktZbh
 
 ## 재정경제부 — 열림
+- 2026-12-28 | [보도참고] 한국은행 세종 이전에 대한 오해와 진실, 상세히 설명드립니다 | https://mofe.go.kr/nw/nes/detailNesDtaView.do?searchBbsId1=MOSFBBS_000000000028&menuNo=4010100&searchNttId1=MOSF_000000000080370
+- 2026-12-28 | 주가 누르기 방지 제도를 우회하지 못하도록 적용 제외요건, 납세자 반증 인정 사유 등을 엄격하고 객관적으로 정하겠습니다. | https://mofe.go.kr/nw/nes/detailNesDtaView.do?searchBbsId1=MOSFBBS_000000000028&menuNo=4010100&searchNttId1=MOSF_000000000080361
 - 2026-12-27 | 경제현안간담회 개최 | https://mofe.go.kr/nw/nes/detailNesDtaView.do?searchBbsId1=MOSFBBS_000000000028&menuNo=4010100&searchNttId1=MOSF_000000000080357
