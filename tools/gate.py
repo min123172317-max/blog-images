@@ -4,6 +4,7 @@
 
     python3 tools/gate.py 글폴더                 # 사진·서식까지 끝난 글
     python3 tools/gate.py --text drafts/글폴더   # 원고 단계(1·2·6·7번만)
+    python3 tools/gate.py --review drafts/글폴더 11 2   # 검토자가 채점 뒤 직접 기록(총점, '사실' 점수) → 검토.txt
 
 막는 것(하나라도 걸리면 끝 줄 '멈춤', 종료 코드 1):
   1. 뼈대: 제목, 요약(민솜 '본문 3줄 요약' 3줄 / 서울 '한눈에 보기' 5줄, 리뉴얼은 6줄까지), 소제목 2개 이상
@@ -16,6 +17,7 @@
   5-1. 형광펜: 서문·소제목의 모든 문단에 1개 이상(표·링크 줄 제외. 2026-12-25 민국 확정, 민국이 직접 말하기 전에는 빼거나 느슨하게 하지 않음)
   6. 근거.txt에 '사실 | 문서 | 쪽·주소' 줄이 3줄 이상
   7. 태그: 있고, 한글·영문·숫자만(네이버가 '-'·'·'를 거부)
+  8. 독립 검토: 검토.txt의 총점 10 이상·'사실' 2점, 채점 뒤 원고의 숫자가 안 바뀜(2026-12-28 민국 확정, 12월 29일 폴더부터 막음. 허브글 제외)
 문체·길이의 좋고 나쁨은 여기서 보지 않는다(rules/rubric.md로 검토 에이전트가 봄).
 """
 import hashlib, json, os, re, subprocess, sys, tempfile
@@ -42,7 +44,44 @@ def conf_key(conf):
     return b"MAPKEY:" + hashlib.sha1(s.encode("utf-8")).hexdigest().encode()
 
 
+def review_keys(text):
+    """채점한 원고의 표시: (숫자만, 글자 전체)."""
+    h = lambda s: hashlib.sha1(s.encode("utf-8")).hexdigest()[:16]
+    return h("|".join(re.findall(r"\d+(?:[.,]\d+)*", text))), h(re.sub(r"\s", "", text))
+
+
+def write_review(args):
+    if len(args) != 3 or not re.fullmatch(r"\d|1[0-2]", args[1]) or not re.fullmatch(r"[0-2]", args[2]):
+        sys.exit("사용법: python3 tools/gate.py --review 글폴더 총점(0~12) 사실점수(0~2)")
+    fdir = args[0] if os.path.isdir(args[0]) else os.path.join(ROOT, args[0])
+    nums, whole = review_keys(open(os.path.join(fdir, "원고.txt"), encoding="utf-8").read())
+    with open(os.path.join(fdir, "검토.txt"), "w", encoding="utf-8") as f:
+        f.write("총점: %s\n사실: %s\n숫자표시: %s\n원고표시: %s\n" % (args[1], args[2], nums, whole))
+    print("검토.txt 기록: 총점 %s, 사실 %s" % (args[1], args[2]))
+
+
+def check_review(path, text):
+    """독립 검토 기록의 문제를 (멈춤, 참고)로 돌려준다."""
+    if not os.path.exists(path):
+        return ["검토.txt 없음: 새 에이전트의 독립 검토를 받고 --review로 기록할 것(rules/rubric.md)"], []
+    rec = dict(re.findall(r"^(\S+):\s*(\S+)", open(path, encoding="utf-8").read(), re.M))
+    num = lambda k: int(rec[k]) if rec.get(k, "").isdigit() else -1
+    stops, notes = [], []
+    if num("사실") != 2:
+        stops.append("독립 검토 '사실'이 2점이 아님(%s): 고친 뒤 재채점" % rec.get("사실", "없음"))
+    if num("총점") < 10:
+        stops.append("독립 검토 총점이 10점 미만(%s)" % rec.get("총점", "없음"))
+    nums, whole = review_keys(text)
+    if rec.get("숫자표시") != nums:
+        stops.append("채점 뒤 원고의 숫자가 바뀜: 재채점할 것")
+    elif rec.get("원고표시") != whole:
+        notes.append("채점 뒤 문장이 바뀜: 조건·예외가 달라졌으면 재채점")
+    return stops, notes
+
+
 def main():
+    if "--review" in sys.argv:
+        return write_review([a for a in sys.argv[1:] if a != "--review"])
     args = [a for a in sys.argv[1:] if a != "--text"]
     text_only = "--text" in sys.argv
     if len(args) != 1:
@@ -181,6 +220,14 @@ def main():
         n = sum(1 for l in open(p("근거.txt"), encoding="utf-8") if l.count("|") >= 2)
         if n < 3:
             stops.append("근거.txt에 '사실 | 문서 | 쪽·주소' 줄이 3줄 미만(%d줄)" % n)
+
+    # 8. 독립 검토
+    if not text_only and not ms["hub"] and not (day and day.group(1) < "261228"):
+        bad, info = check_review(p("검토.txt"), text)
+        if day and day.group(1) == "261228":  # 규칙이 생긴 날 이미 올린 글은 알리기만
+            bad, info = [], bad + info
+        stops += bad
+        notes += info
 
     body = "".join("".join(s["paras"]) for s in ms["sections"]) + "".join(ms["intro"])
     print("%s: 소제목 %d개, 본문 약 %d자, 사진 %d장" % (name, len(ms["sections"]), len(re.sub(r"\s", "", body)), len(jpgs)))
