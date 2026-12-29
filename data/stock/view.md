@@ -1,9 +1,9 @@
 # 시선 레이더 (전문가·연구기관·중앙은행·언론. 제목은 물음을 찾는 용도이고 옮기지 않습니다. 쓰는 법은 rules/view.md)
 
-2026-12-29 16:41 기준. 65곳 가운데 65곳을 읽어 157건을 남김. ★는 지난 회차에 없던 것
+2026-12-29 18:49 기준. 65곳 가운데 65곳을 읽어 159건을 남김. ★는 지난 회차에 없던 것
 
 ## 큰 흐름 (연구기관·중앙은행·언론이 같은 주제를 몇 곳에서 다뤘나)
-- 금리·대출: 18곳
+- 금리·대출: 17곳
     · 국가데이터처 | 주택 보유 가구 '공시가격·대출액' 함께 본다...데이터처, 통계등록부 3종 신설
     · 국가데이터처 | 고령자 연금부터 집주인 대출액까지…데이터처, 통계등록부 3종 신설
     · 일본은행 | Average Contract Interest Rates on Loans and Discounts (Nov.)
@@ -24,10 +24,10 @@
     · 국회예산정책처 | 국회예산정책처, 인구이동 흐름 분석 및 2045년 전망 보고서 발간
     · 국제통화기금·OECD | Preparing for Demographic Change in Extremadura, Spain
 - 전세·임대: 4곳
+    · 주택산업연구원 | [현장] 주산연 “실거주 1주택 정책, 전월세 영향 평가할 때”
     · 주택산업연구원 | 주산연 "내년 상반기 서울 집값, 0.5% 하락" 전망… 전세는 年 3.7% 상승
     · 주택산업연구원 | 주산연 "내년 서울 집값 0.5% 상승 전망…전월세난 우려"
-    · 한국개발연구원(KDI) | KDI 정책연구 KDI Journal of Economic Policy, November 2026 이번 호에서는 부동산 프로젝트 파이낸싱, 서울
-- 철도·교통: 4곳
+- 철도·교통: 3곳
     · 한국교통연구원 | 기획도서 2026 광역 모빌리티 리포트 : 숫자로 보는 대도시권 광역교통의 오늘
     · 한국교통연구원 | 교통연구 교통연구(제33권제4호)
     · 한국교통연구원 | 우수 교통정책 공유·확산으로 지속가능 교통도시 앞당긴다
@@ -41,16 +41,16 @@
 - 12-18 | 한국개발연구원(KDI) | KDI 정책연구 KDI Journal of Economic Policy, November 2026 이번 호에서는 부동산 프로젝트 파이낸싱, 서울 아파트 전세가율, 에너지 운송 불확실성과 국제유가의  | https://www.kdi.re.kr/research/jep?pub_no=19385
 - 12-15 | 한국건설산업연구원 새 소식 | 제22대 국회 주택공급 법안 164건 전수 분석 결과, 107건(65.2%) 입법 미반영 | https://www.cerik.re.kr/board/press/779
 - 12-14 | KB경영연구소 | KB주택시장리뷰-2026년 12월호 | https://www.kbfg.com/kbresearch/report/reportView.do?reportId=2001382
-- 12-29 | 한국교통연구원 | 기획도서 2026 광역 모빌리티 리포트 : 숫자로 보는 대도시권 광역교통의 오늘 | https://www.koti.re.kr/user/bbs/pBookView.do?bbs_no=74904
 - 12-29 | 대한건설정책연구원 | 지표로 보는 건설시장과 이슈 (제24호) | https://www.ricon.re.kr/board/view.php?no=6228&group=issue&page=market_issue&cate=7
+- 12-29 | 한국교통연구원 | 기획도서 2026 광역 모빌리티 리포트 : 숫자로 보는 대도시권 광역교통의 오늘 | https://www.koti.re.kr/user/bbs/pBookView.do?bbs_no=74904
 
-## 전문가·연구기관 (99건 중 36건)
+## 전문가·연구기관 (97건 중 36건)
 - 12-28 17:39 | 한국금융연구원 | 금융연구원 “금리 0.25%p 오르면 수도권 집값 최대 0.6%↓ | 한국·집값·금리·대출
 - 12-23 14:09 | 주택산업연구원 | 고금리에 눌린 집값, 반등 압력 쌓인다⋯주산연, 2028년 급등 경고 | 집값·금리·대출
 - 12-29 14:00 | 국가데이터처 | 주택 보유 가구 '공시가격·대출액' 함께 본다...데이터처, 통계등록부 3종 신설 | 집값·금리·대출
 - 12-17 22:00 | 레드핀 연구 | Home Prices, Monthly Mortgage Payments Keep Ticking Down | 집값·금리·대출 | https://www.redfin.com/news/housing-market-update-home-prices-monthly-mortgage-tick-down/
-- ★12-28 16:39 | 주택산업연구원 | 내년 집값 하락 vs 상승?... 주산연·건산연 2027년 부동산 전망 | 집값
-- ★12-25 19:12 | 케이스실러 지수 | US Home Prices: Really Falling? Case-Shiller, 29 Dec 2026 | 미국·집값
+- ★12-29 04:05 | 케이스실러 지수 | S&P/Case-Shiller home prices and Treasury auction among key data due Tuesday | 미국·집값
+- ★12-28 14:51 | 주택산업연구원 | 내년 집값 엇갈린 전망…건산연 3% 상승 vs 주산연 0.7% 하락 | 집값
 - 12-29 14:09 | 케이스실러 지수 | Case-Shiller Home Price Index Scheduled for Tuesday at 9 a.m. ET | 미국·집값
 - 12-29 14:00 | 국가데이터처 | 고령자 연금부터 집주인 대출액까지…데이터처, 통계등록부 3종 신설 | 금리·대출·인구·빈집
 - 12-29 09:02 | 실러·글레이저·잰디 | Today’s Key Economic and Crypto Events: Fed Balance Sheet, S&P/Case-Shiller Home Price Index | 미국·집값
@@ -77,50 +77,53 @@
 - 12-14 00:00 | KB경영연구소 | KB주택시장리뷰-2026년 12월호 | https://www.kbfg.com/kbresearch/report/reportView.do?reportId=2001382
 - 12-11 17:00 | 토지주택연구원 | [작은 집의 기준] ④ [인터뷰] 백혜선 토지주택연구원 연구위원 “최소 아닌 ‘적정’ 관점으로”
 - 11-30 17:00 | 하버드 주택연구센터 | Harvard, Clemson, FAU researchers using AI to identify abandoned and dilapidated homes
-- ★12-29 00:00 | 국토연구원 새 소식 | [브리프 1094호] AI 시대 스마트도시의 개편 과제, ‘구축’보다 ‘선.. | https://www.krihs.re.kr/board.es?mid=a10607000000&bid=0008&act=view&list_no=398998&tag=&nPage=1
-- ★12-28 00:00 | 국토연구원 브리프 | [국토정책Brief 제1094호] AI 시대 스마트도시 정책·사업 개편 방향 | https://library.krihs.re.kr/library/10120/contents/8073912
-- ★12-24 00:00 | 한국교통연구원 | GTX·지하화, 인프라 확충 넘어 이용자 체감 효과로 이어져야 | 철도·교통 | https://www.koti.re.kr/user/bbs/pmediaView.do?bbs_no=75158
-- ★12-24 00:00 | 한국건설산업연구원 | 건설동향브리핑 1089호 | https://www.cerik.re.kr/report/briefing/3163
+- ★12-29 04:25 | 캘큘레이티드 리스크 | Lawler: Update on the GSEs: Freddie’s Agency MBS Holdings Up, Fannie’s Flat in October; Interest Rate Risk Mea | 금리·대출 | https://calculatedrisk.substack.com/p/lawler-update-on-the-gses-freddies-506
+- ★12-23 00:00 | 대한건설정책연구원 | 2026년 12월 RICON 건설경기실사지수(SC-BSI) | 공급 | https://www.ricon.re.kr/board/view.php?no=6225&group=issue&page=economic_index&cate=9
+- ★12-22 00:00 | 한국교통연구원 | 화이트스캔-한국교통연구원 R&D 결실…‘WhiteOS’ CES 혁신상 | 한국·철도·교통 | https://www.koti.re.kr/user/bbs/pmediaView.do?bbs_no=75084
+- ★12-22 00:00 | 한국건설산업연구원 새 소식 | AI가 작성해도 최종 판단과 책임은 건설기술인의 몫, 건설기업 현장 관리 업무 10개 중 8개는 AI와 협업 | https://www.cerik.re.kr/board/press/780
 
 ## 중앙은행·국제기구 원문 (22건 중 12건)
 - 12-17 17:00 | 국제통화기금·OECD | National and regional house price indices | 집값
 - 12-04 17:00 | 국제통화기금·OECD | Crossing the Threshold: Borrower-Based Measures and Mortgage Risk | 금리·대출
-- ★12-09 17:00 | 국제통화기금·OECD | Greece’s economic turnaround can be sustained with continued fiscal prudence and reforms to boost skills, heal | 세계·공급
+- ★12-22 00:03 | 국제통화기금·OECD | Youth prospects: Employment, housing and trust in government
 - 12-29 08:50 | 일본은행 | Average Contract Interest Rates on Loans and Discounts (Nov.) | 금리·대출 | http://www.boj.or.jp/en/statistics/dl/loan/yaku/yaku2611.pdf
 - 12-22 12:00 | 한국은행 이슈노트 | [제2026-40호] 기업 대차대조표를 통한 금리상승의 파급효과: 재무영향과 실물·금융 반응을 중심으로 | 금리·대출 | https://www.bok.or.kr/portal/bbs/P0002353/view.do?nttId=11068063&menuNo=200433
 - 12-02 09:00 | 국제결제은행 연구 | Monetary policy in a world of high debt: the role of the central bank’s balance sheet | 세계·금리·대출 | https://www.bis.org/publications/working-paper-1403-monetary-policy-world-high-debt-role-central-banks-balance-sheet
-- ★12-12 03:00 | 미국 연준 연구노트 | FEDS Note: Residual Seasonality in Core Consumer Price Inflation: An Update | https://www.federalreserve.gov/econres/notes/feds-notes/residual-seasonality-in-core-consumer-price-inflation-an-update-20261211.html
-- ★12-12 03:00 | 미국 연준 연구노트 | FEDS Note: Slipping Through the Cracks: How Much Do Higher Refined Product Prices Add to Core Inflation? | https://www.federalreserve.gov/econres/notes/feds-notes/slipping-through-the-cracks-how-much-do-higher-refined-product-prices-add-to-core-inflation-20261211.html
+- ★12-01 12:00 | 한국은행 이슈노트 | [제2026-32호] 최근 북한 시장의 물가·환율 급등 배경과 시사점 | https://www.bok.or.kr/portal/bbs/P0002353/view.do?nttId=11067249&menuNo=200433
+- ★11-30 09:00 | 국제결제은행 연구 | When China buys, not when it sells: the divergent global inflation effects of Chinese shocks | 중국·홍콩·세계 | https://www.bis.org/publications/working-paper-1401-when-china-buys-not-when-it-sells-divergent-global-inflation-effects-chinese-shocks
 - 12-28 08:50 | 일본은행 | Summary of Opinions at the Monetary Policy Meeting on December 17 and 18, 2026 | http://www.boj.or.jp/en/mopo/mpmsche_minu/opinion_2026/opi261218.pdf
 - 12-24 05:35 | 미국 연준 연구노트 | FEDS Note: Cushion, Not Spree? Stock Market Wealth and Household Spending | https://www.federalreserve.gov/econres/notes/feds-notes/cushion-not-spree-stock-market-wealth-and-household-spending-20261223.html
 - 12-23 11:00 | 한국은행 블로그 | FSI와 FVI 흐름으로 살펴본 최근의 금융안정상황 | https://www.bok.or.kr/portal/bbs/B0000347/view.do?nttId=11068100&menuNo=201106
 - 12-15 09:00 | 국제결제은행 연구 | Inflation, households, and central banks around the world | 세계 | https://www.bis.org/publications/working-paper-1407-inflation-households-and-central-banks-around-world
 
-## 해외 언론 (16건 중 8건)
+## 해외 언론 (17건 중 8건)
 - 12-28 14:00 | 파이낸셜타임스 부동산 | London house prices set to fall further in 2027, according to FT poll | 영국·집값 | https://www.ft.com/content/9038969f-1aec-44cf-a1e8-52c6a3c5db9b?syn-25a6b1a6=1
 - 12-26 23:00 | 파이낸셜타임스 부동산 | Global real house prices suffer longest losing streak since 2008 | 세계·집값 | https://www.ft.com/content/0ab543a7-7afb-4aa5-b743-95408def1759?syn-25a6b1a6=1
+- ★12-29 12:14 | The Korea Times | Seoul residents gain more living space as housing conditions improve: survey | 한국
 - 12-28 19:30 | 월스트리트저널 부동산 | Americans Are Commuting Longer for Far-Flung Houses They Can Afford | 미국 | https://www.wsj.com/real-estate/americans-are-commuting-longer-for-far-flung-houses-they-can-afford-45a31fd8?mod=LatestNewsRealEstate
 - 12-28 13:56 | The Korea Herald | Seoul's housing market cools under Lee's crackdown, but only at top | 한국
-- ★12-28 10:31 | 파이낸셜타임스 부동산 | HSBC cracks down on property loans in Hong Kong | 중국·홍콩 | https://www.ft.com/content/4cc65452-7b63-4437-a2aa-cdaa52fc8145?syn-25a6b1a6=1
+- ★12-26 14:00 | 파이낸셜타임스 부동산 | The best niche property sites to surf on Boxing Day | https://www.ft.com/content/49082246-2d82-4b8a-a06d-a1198691cccc
 - 12-29 16:10 | BBC 비즈니스 | Man who sofa surfed for two years calls for housing action | https://www.bbc.co.uk/news/articles/c34gnz0z52jko?at_medium=RSS&amp;at_campaign=rss
-- ★12-28 06:00 | 닛케이아시아 | Strong dollar, rising rates, AI concerns set to shape Asian markets in 2027 | 금리·대출
-- 12-24 16:40 | 닛케이아시아 | Japan's central bank chief flags AI as key factor in rate hike decisions | 일본·금리·대출
+- 12-28 06:00 | 닛케이아시아 | Strong dollar, rising rates, AI concerns set to shape Asian markets in 2027 | 금리·대출
 
-## 국내 경제지 (8건 중 8건)
+## 국내 경제지 (7건 중 7건)
 - 12-28 13:59 | 한국경제 부동산 | 세금과 금리가 끌어내린 집값…'똘똘한 한 채'도 내다판다 | 집값·금리·대출 | https://www.hankyung.com/article/2026120983911
 - 12-29 14:12 | 매일경제 부동산 | “그래서 지금 사, 말아?”…내년 집값 전망 놓고 전문가들도 갈렸다는데 | 집값 | https://www.mk.co.kr/news/realestate/12244999
 - 12-29 12:00 | 연합뉴스 경제 | 11월 은행 주담대 금리 7개월 만에 하락…고정형 비중 40%대 | 금리·대출 | https://www.yna.co.kr/view/AKR20261229084700002
-- 12-29 16:01 | 조선일보 경제 | '제주에 1조 투자' 중국 1위 부동산업체 퇴출 위기 "정부 대출규제의 나비 효과" | 중국·홍콩·금리·대출 | https://www.chosun.com/economy/realty/realestate_news/2026/12/29/GQ4GCYJTGA4GGY3BGMYTSMBUGE/
 - 12-29 13:13 | 코리아헤럴드 | Banks' household mortgage lending rates fall for 1st time in 7 months in Nov. | 금리·대출 | https://m.koreaherald.com/article/10982960
+- ★12-29 17:56 | 매일경제 부동산 | 세제 개편·재초환·월세 뉴노멀…이런 부동산 시장 세계에 또 있나 [부동산 손품노트] | 세계·전세·임대 | https://www.mk.co.kr/news/realestate/12245370
 - 12-29 05:59 | 매일경제 부동산 | 세제 개편·재초환·월세 뉴노멀 … 이런 부동산 시장 세계에 또 있나 | 세계·전세·임대 | https://www.mk.co.kr/news/realestate/12244164
-- 12-27 22:17 | 매일경제 부동산 | 부동산 상위 1%는 34억 vs 중간은 1억7000만원…1년새 격차 ‘무려 20배로’ | https://www.mk.co.kr/news/economy/12243809
 - 12-27 08:35 | 중앙일보 부동산 | 부동산 34억은 있어야 상위 1%…1년 만에 4억 뛰었다
 
-## 경기 지역신문 (12건 중 9건)
+## 경기 지역신문 (16건 중 13건)
 - 12-28 19:16 | 경인일보 | 경기도 아파트 ‘전월세 전환율’ 5.17%… 36개월만에 최고치 | 전세·임대
-- ★12-28 20:18 | 경인일보 | 반도체에 울고 웃고… 경기도 지역화폐 혜택 ‘빈익빈 부익부’ | 반도체
-- ★12-27 20:24 | 경인일보 | 화성시, 동탄2신도시 나들목 신설… 서남부 마도~송산 민자도로 추진
-- ★12-27 20:18 | 경인일보 | ‘광역교통 거점’ 동탄역 버스 환승체계 하세월… 화성시의회 일침 | 철도·교통
+- ★12-29 17:50 | 인천일보 | 경기도, 국가철도망 반영 29개 사업 신속 추진…노선별 실무협의체 구성 | 철도·교통 | https://www.incheonilbo.com/news/articleView.html?idxno=1340407
+- ★12-29 17:07 | 경기일보 | 경기도, 제5차 국가철도망 도민설명회 개최…신규 29개 신속 추진 | 철도·교통
+- ★12-29 15:12 | 경기일보 | 최기식 “위례-과천선, 경마공원 이전과 연계 안 돼…시민 숙원대로 추진해야”
+- ★12-29 12:11 | 경기일보 | 수원중수청, 수원시 신청사 부지 제안 “수용”…내년 분당 임시 이전 유지
+- ★12-29 11:19 | 경인일보 | 천막만 쓰던 공장 창고…화성시, 강판 사용 규제 푼다
+- ★12-27 19:33 | 경인일보 | “열사 예우 불충분”… ‘국가 관리 묘역 지정’ 힘실린다 [국가 외면 ‘민주화성지’ 모란공원·(하)]
+- ★12-27 19:30 | 경인일보 | 의정부성모병원, 경기북부 첫 지정… 분당차병원도 개원 31년만에 경사
 - 12-29 15:58 | 경인일보 | 화성 철도사업 9개 국가계획안 반영… 실제 사업화까지는 과제 | 철도·교통
 - 12-29 15:07 | 경인일보 | 이천시, 경기대·융기원과 맞손… 반도체 연구단지 조성·인재 양성 박차 | 반도체
 - 12-29 13:06 | 중부일보 | 경기도 철도지도 바뀌나… 철도 소외지역 주민들 ‘조속 추진’ 한목소리 | 철도·교통 | https://www.joongboo.com/news/articleView.html?idxno=363746437
