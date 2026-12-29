@@ -163,7 +163,54 @@ def table(n, rows):
     return wrap(out)
 
 
+YEL, RED = "#fff3a0", "#d3222a"
+INK_POINTS = {1: "형광펜 답", 2: "노란 세로선", 3: "형광펜 머리말", 4: "노란 줄", 5: "붉은 답"}
+
+
+def mark(cell, color=YEL):
+    """글자에만 형광펜(요약 표와 같은 방식: span 배경색)"""
+    return cell.replace('<span style="', '<span style="background-color:%s;' % color, 1)
+
+
+def ink(n, rows, key, head=True, color=YEL):
+    """먹선 바탕 + 포인트 색 1가지(2026-12-29 민국이 먹선을 고른 뒤 2차 시안).
+    head=False면 한눈에 보기. key=(줄, 칸): 그 표에서 답이 되는 칸 하나"""
+    nc, fs = len(rows[0]), 15
+    body = rows[1:] if head else rows
+    if head:
+        ws = col_widths(rows, fs)
+    else:
+        w = label_width([r[0] for r in rows], fs) * TABLE_W / 100
+        ws = [w, TABLE_W - w]
+    al = ["left"] + ["right" if head and all(is_num(r[k]) for r in body) else "left" for k in range(1, nc)]
+    out = []
+    for i, r in enumerate(rows):
+        h, cells = head and i == 0, []
+        for k, c in enumerate(r):
+            hit = (i, k) == key
+            size = 16 if not head and k else fs
+            bold = h or hit or (head and k == 0) or (n == 4 and i == key[0]) or (n == 3 and not head and k == 0)
+            col = GRAY if not head and k == 0 and n != 3 and not (n == 4 and i == key[0]) else INK
+            if n == 5 and hit:
+                col = RED
+            x = tx(c, size, col, bold, ws[k])
+            if (n == 1 and hit) or (n == 3 and (h or (not head and k == 0))):
+                x = mark(x, color)
+            cells.append(td(x, round(ws[k] / TABLE_W * 100, 1), "#fff9d1" if n == 4 and i == key[0] else None, al[k],
+                            t="2px solid #111111" if i == 0 else "1px solid #111111" if head and i == 1 else "1px solid " + LINE,
+                            b="1px solid #111111" if i == len(rows) - 1 else None,
+                            r="3px solid #ffe04a" if n == 2 and k == 0 else None))
+        out.append("".join(cells))
+    return wrap(out)
+
+
 if __name__ == "__main__":
     import json
     data = json.load(sys.stdin)
+    if "keys" in data:    # 먹선 2차 시안
+        g, ts, ks = data["glance"], data["tables"], data["keys"]
+        cs = [YEL, YEL, "#dcf5c4"]    # 형광펜은 본문처럼 노랑·초록을 번갈아
+        print(json.dumps({n: [ink(n, g, tuple(ks[0]), False)] + [ink(n, t, tuple(ks[j + 1]), True, cs[j + 1] if n == 1 else YEL)
+                                                                for j, t in enumerate(ts)] for n in INK_POINTS}, ensure_ascii=False))
+        sys.exit()
     print(json.dumps({n: [glance(n, data["glance"])] + [table(n, t) for t in data["tables"]] for n in STYLES}, ensure_ascii=False))
