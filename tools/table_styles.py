@@ -172,7 +172,23 @@ def mark(cell, color=YEL):
     return cell.replace('<span style="', '<span style="background-color:%s;' % color, 1)
 
 
-def ink(n, rows, key, head=True, color=YEL):
+def mark_part(cell, phrase, color):
+    """칸 글자 중 phrase만 형광펜. 줄이 나뉜 곳(<br>)을 걸치면 줄마다 따로 칠한다"""
+    pat = "".join("(?: |<br>)" if c == " " else ("(?:<br>)?" if c == "(" else "") + re.escape(html.escape(c)) for c in phrase)
+    new, cnt = re.subn(pat, lambda m: "<br>".join('<span style="background-color:%s;"><b>%s</b></span>' % (color, x)
+                                                  for x in m.group(0).split("<br>")), cell, count=1)
+    if not cnt:
+        raise ValueError("형광펜 문구를 칸에서 못 찾음: " + phrase)
+    return new
+
+
+def ink_final(rows, marks, head=True):
+    """먹선 1번 확정 후보(2026-12-29 민국): 본문 표는 노랑 1곳, 한눈에 보기는 노랑·초록·파랑 2~3곳.
+    marks = [(줄, 칸, 문구, 색)]"""
+    return ink(1, rows, (-1, -1), head, marks=marks)
+
+
+def ink(n, rows, key, head=True, color=YEL, marks=()):
     """먹선 바탕 + 포인트 색 1가지(2026-12-29 민국이 먹선을 고른 뒤 2차 시안).
     head=False면 한눈에 보기. key=(줄, 칸): 그 표에서 답이 되는 칸 하나"""
     nc, fs = len(rows[0]), 15
@@ -196,6 +212,9 @@ def ink(n, rows, key, head=True, color=YEL):
             x = tx(c, size, col, bold, ws[k])
             if (n == 1 and hit) or (n == 3 and (h or (not head and k == 0))):
                 x = mark(x, color)
+            for a, b, phrase, c2 in marks:
+                if (a, b) == (i, k):
+                    x = mark_part(x, phrase, c2)
             cells.append(td(x, round(ws[k] / TABLE_W * 100, 1), "#fff9d1" if n == 4 and i == key[0] else None, al[k],
                             t="2px solid #111111" if i == 0 else "1px solid #111111" if head and i == 1 else "1px solid " + LINE,
                             b="1px solid #111111" if i == len(rows) - 1 else None,
