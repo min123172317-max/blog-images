@@ -7,7 +7,7 @@
 - issue_radar.py(★시험판 12-26: 여러 매체가 한꺼번에 쓴 발표를 매체 수로 묶어 data/stock/issue.md로. 카페 반응 전에 잡는 용도, 정치·경제면 발표 포함)
 - view_radar.py(외신·중앙은행·전문가·경제지·지역신문 49곳 제목 → data/stock/view.md. --list 출처와 이유, --test 검산. 출처는 data/view_sources.tsv, rules/view.md)
 - official_news.py(국토부·경기도 뉴스·청와대·재정경제부 보도자료 목록 → data/stock/official.md) · access_report.py(막힌 사이트 185곳 열어 보기 집계, 12-29에 한 바퀴 끝나 더 돌지 않음, data/access/) · topic_stock.py asked(독자가 실제로 친 물음 ⭐)
-- topic_stock.py(글감 창고 data/stock/: cafe 카페 반응 쌓기, hot 화제인데 창고에 없는 것(--save는 data/stock/hot.md), check 양식·자동완성 검사, list 묶어 보기, use 사용 표시. rules/stock.md)
+- topic_stock.py(글감 창고 data/stock/: cafe 카페 반응 쌓기, hot 화제인데 창고에 없는 것(--save는 data/stock/hot.md), check 양식·자동완성 검사, list 묶어 보기, use 사용 표시, kw 관련 키워드 재기, tidy·drop 창고 비우기. rules/stock.md)
 - blog_stats.py·views_compare.py(통계) · popular_posts.py → data/popular_posts.tsv(인기 글 목록, 통계 반영 때 갱신)
 - post_feedback.py(발행한 글의 검색 노출 재기·통계 볼 글 고르기·원인 진단, rules/stats.md 9-9)
 - gate.py(올리기 전 관문. 원고만 볼 때 --text, 사실 검토자가 기록을 남길 때 --review) · claim_check.py(근거보다 센 말 고르기, --diff는 다시 검토할 바뀐 문장) · minsom_format.py(서식. 옛 문체 점검은 --old-check) · overlap_check.py(민솜판 원본 겹침 검사)

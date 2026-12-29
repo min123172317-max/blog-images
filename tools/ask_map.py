@@ -113,19 +113,24 @@ def gather(names, seen=None):
     return dict(sorted(asks.items(), key=lambda x: -len(x[1]))), plain, odd, star, sum(g is None for g in got)
 
 
+def size(asks, plain):
+    """관련 키워드 수. 물음을 모르는 말(직접 묶을 것)은 맛집·산책 코스처럼 딴 검색어일 때가 많아 세지 않는다"""
+    return sum(map(len, asks.values())) + len(plain)
+
+
 def grade(n):
     return "◎" if n >= GOOD else "○" if n >= MIN else "△"
 
 
 def text_of(names, asks, plain, odd):
-    n = sum(map(len, asks.values())) + len(plain) + len(odd)
+    n = size(asks, plain)
     L = ["# 물음 지도: " + " · ".join(names),
          "# 관련 키워드 %d개 %s · 물음 %d개 (자동완성 %s, ⭐ = 독자가 실제로 치고 들어온 말)" % (n, grade(n), len(asks), dt.date.today()),
          "# 끝 칸에 답할 곳을 적음: 소제목 N / 요약 / 한눈에 / 서문 / 다음 글 / 뺌: 이유. 소제목 3개쯤은 물음에, 1~2개는 인사이트에.",
          "# 같은 물음인데 갈라졌으면 한 줄로 합치고, 다른 물음이 섞였으면 나눔."]
     L += ["물음: %s | %s | " % (a, ", ".join(w)) for a, w in asks.items()]
     L += ["이름만: " + ", ".join(plain)] if plain else []
-    L += ["직접 묶을 것: " + ", ".join(odd)] if odd else []
+    L += ["직접 묶을 것(물음이나 이름만 줄로 옮겨야 셈에 들어감): " + ", ".join(odd)] if odd else []
     return "\n".join(L + ["인사이트: (독자가 몰랐고 읽고 나서 다르게 할 것 한 문장) | "]) + "\n"
 
 
@@ -133,7 +138,7 @@ def read_map(text):
     """gate.py가 읽는다. (키워드 수, [(물음, 답할 곳)], [(인사이트, 답할 곳)], 예외 이유)"""
     words, asks, ins, why = set(), [], [], ""
     for line in text.splitlines():
-        m = re.match(r"(물음|이름만|직접 묶을 것|인사이트|예외):\s*(.*)$", line.strip())
+        m = re.match(r"(물음|이름만|인사이트|예외):\s*(.*)$", line.strip())
         if not m:
             continue
         cells = [c.strip() for c in m.group(2).split("|")]
@@ -186,7 +191,7 @@ def main():
             names = [x.strip() for x in item.split(",") if x.strip()]
             asks, plain, odd, star, miss = gather(names, seen)
             fails += miss
-            n = sum(map(len, asks.values())) + len(plain) + len(odd)
+            n = size(asks, plain)
             rows.append((n, len(asks), "%s | %d | %d | %s%s | %s" % (grade(n), n, len(asks), "⭐ " if star else "", " · ".join(names),
                          ", ".join("%s(%d)" % (k, len(v)) for k, v in list(asks.items())[:3]) + ("" if len(asks) > 2 else "  ※ 물음 적음"))))
         print("\n".join(r[2] for r in sorted(rows, key=lambda r: (-r[0], -r[1]))))
