@@ -2,6 +2,7 @@
 읽는 법: 처음부터 다 읽지 않습니다. 필요한 도구·파일 이름으로 grep합니다. 저장소: min123172317-max/blog-images.
 
 ## 도구 (tools/)
+- ask_map.py(물음 지도: 관련 키워드를 모아 물음으로 묶기, --out 글폴더, --count 글감 여러 개 견주기)
 - topic_scan.py(연관어·중복 확인, --kw·--check·--seoul) · source_scan.py(외부 반응, --seoul) · topic_memory.py(터진 주제 기억, --week·--month·--offline)
 - issue_radar.py(★시험판 12-26: 여러 매체가 한꺼번에 쓴 발표를 매체 수로 묶어 data/stock/issue.md로. 카페 반응 전에 잡는 용도, 정치·경제면 발표 포함)
 - official_news.py(국토부·경기도 뉴스·청와대·재정경제부 보도자료 목록 → data/stock/official.md) · access_report.py(막힌 사이트 185곳 열어 보기 집계, 12-29에 한 바퀴 끝나 더 돌지 않음, data/access/) · topic_stock.py asked(독자가 실제로 친 물음 ⭐)

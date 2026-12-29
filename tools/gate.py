@@ -19,6 +19,7 @@
   6. 근거.txt에 '사실 | 문서 | 쪽·주소' 줄이 3줄 이상
   7. 태그: 있고, 한글·영문·숫자만(네이버가 '-'·'·'를 거부)
   8. 독립 검토: 틀린 문장 0·센 문장 0·새로 알게 된 것 2개 이상, 검토 뒤 원고의 숫자가 안 바뀜(12-28 민국 확정, 12-29에 점수를 목록으로 바꿈. 옛 점수 기록은 총점 10·'사실' 2점으로 봄. 허브글 제외)
+  9. 물음 지도(12월 30일 글부터, 2026-12-29 민국 확정): 물음지도.txt에 관련 키워드 10개 이상, 물음마다 답할 곳, 물음 소제목 3개쯤, 인사이트 소제목 1~2개
 문체·길이의 좋고 나쁨은 여기서 보지 않는다(rules/rubric.md로 검토 에이전트가 봄).
 """
 import hashlib, json, os, re, subprocess, sys, tempfile
@@ -26,6 +27,7 @@ import hashlib, json, os, re, subprocess, sys, tempfile
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 import minsom_format as mf  # noqa: E402
+import ask_map  # noqa: E402
 
 PERSONAL = [
     (r"(제가|저는|저희가?|우리 ?가족이?) (사는|살고 있는|거주하는)", "사는 곳"),
@@ -234,6 +236,13 @@ def main():
         n = sum(1 for l in open(p("근거.txt"), encoding="utf-8") if l.count("|") >= 2)
         if n < 3:
             stops.append("근거.txt에 '사실 | 문서 | 쪽·주소' 줄이 3줄 미만(%d줄)" % n)
+
+    # 9. 물음 지도
+    if not ms["hub"] and not (day and day.group(1) < "261230"):
+        if not os.path.exists(p("물음지도.txt")):
+            stops.append("물음지도.txt 없음: python3 -I tools/ask_map.py 이름 별명 --out drafts/글폴더 (rules/renewal.md '물음 지도')")
+        else:
+            stops += ask_map.map_problems(open(p("물음지도.txt"), encoding="utf-8").read(), len(ms["sections"]))
 
     # 8. 독립 검토
     if not text_only and not ms["hub"] and not (day and day.group(1) < "261228"):

@@ -33,7 +33,7 @@
 그림 꺼내기는 tools/hwp_images.py(한글), pdftoppm(PDF), 마무리는 tools/cap.py를 씁니다. 못 구한 그림은 없는 대로 두고 한 줄로 알립니다. 관계없는 그림으로 채우는 것보다 낫습니다.
 
 ## 서식
-글 폴더(저장소 맨 위 YYMMDD-영문이름/)에 원고.txt, 근거.txt, 검토.txt(셋 다 drafts에서 복사), 지시.txt, 사진을 두고 만듭니다. HTML은 손으로 고치지 않습니다. 12월 24일 전에 쓴 원고라 근거.txt가 없으면 addressbook.tsv의 그 글 줄을 옮겨 만듭니다.
+글 폴더(저장소 맨 위 YYMMDD-영문이름/)에 원고.txt, 근거.txt, 검토.txt, 물음지도.txt(넷 다 drafts에서 복사), 지시.txt, 사진을 두고 만듭니다. HTML은 손으로 고치지 않습니다. 12월 24일 전에 쓴 원고라 근거.txt가 없으면 addressbook.tsv의 그 글 줄을 옮겨 만듭니다.
 
     python3 tools/minsom_format.py 폴더/원고.txt 폴더/지시.txt -o 폴더/index.html
     python3 tools/gate.py 폴더

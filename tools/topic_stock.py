@@ -322,7 +322,7 @@ def cmd_hot(a):
 
 
 def cmd_check(a):
-    bad = 0
+    bad, few = 0, []
     for path in a.files:
         cards, done = parse(path)
         print("== %s: 글감 %d개" % (os.path.basename(path), len(cards)))
@@ -359,6 +359,8 @@ def cmd_check(a):
             if BANNED.search(c["제목안"]):
                 err.append("세금·청약은 쓰지 않는 주제")
             bad += len(err)
+            if len(words(c)) < 10:
+                few.append("%s번 %d개" % (c["번호"], len(words(c))))
             print("  %s. %s%s" % (c["번호"], " ".join("%s(%s)" % (w, sug[w]) for w in words(c)) or "검색어 없음",
                                   "  ← 고칠 것: " + " / ".join(err) if err else "") + ("  ◇요즘 씀: " + ", ".join(hot) if hot else ""))
     try:
@@ -366,6 +368,8 @@ def cmd_check(a):
               + " — `hot`으로 무엇인지 봅니다")
     except Exception:
         pass
+    if few:
+        print("\n보완(막지 않음): 관련 키워드 10개 미만 — " + ", ".join(few) + ". `python3 -I tools/ask_map.py 이름 별명`으로 더 모으고, 그래도 모자라면 모자란 대로 올립니다")
     print("\n통과" if not bad else "\n고칠 것 %d개" % bad)
     sys.exit(1 if bad else 0)
 
