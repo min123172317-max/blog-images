@@ -15,6 +15,7 @@
   4. 사진 겹침: tools/img_dup.py에 '멈춤'이 없음
   5. 서식: index.html이 지금 원고·지시로 만든 것과 같음
   5-1. 형광펜: 서문·소제목의 모든 문단에 1개 이상(표·링크 줄 제외. 2026-12-25 민국 확정, 민국이 직접 말하기 전에는 빼거나 느슨하게 하지 않음)
+  5-2. 먹선 표(12월 29일 글부터): 본문 표마다 노랑 1곳, '한눈에 보기' 노랑·초록·파랑 1곳씩, 항목 5글자 안(두 줄 항목은 1개까지), 칸 글자가 휴대폰 폭에 들어감
   6. 근거.txt에 '사실 | 문서 | 쪽·주소' 줄이 3줄 이상
   7. 태그: 있고, 한글·영문·숫자만(네이버가 '-'·'·'를 거부)
   8. 독립 검토: 틀린 문장 0·센 문장 0·새로 알게 된 것 2개 이상, 검토 뒤 원고의 숫자가 안 바뀜(12-28 민국 확정, 12-29에 점수를 목록으로 바꿈. 옛 점수 기록은 총점 10·'사실' 2점으로 봄. 허브글 제외)
@@ -221,6 +222,10 @@ def main():
         if os.path.exists(spec_path):
             for where, head in mf.unmarked_paras(ms, mf.parse_spec(open(spec_path, encoding="utf-8").read())):
                 stops.append("형광펜 없는 문단 %s: %s…" % (where, head))
+
+        # 5-2. 먹선 표(2026-12-29 민국 확정)
+        if os.path.exists(spec_path) and not (day and day.group(1) < "261229"):
+            stops += mf.ink_problems(ms, mf.parse_spec(open(spec_path, encoding="utf-8").read()))
 
     # 6. 근거
     if not os.path.exists(p("근거.txt")):

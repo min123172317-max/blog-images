@@ -23,6 +23,8 @@ v3 원고 순서(2026-12-07 민국, 옛 형식 복귀): 제목 → '본문 3줄 
 리뉴얼 버전(2026-12-28 민국 확정, rules/renewal.md): 원고 둘째 줄에 '형식: 리뉴얼'이 있을 때만. '형식: 기존'이거나 줄이 없으면 기존 양식 그대로.
  - 민솜 요약 3줄은 '단계: 머리말 | 설명 두세 문장', '영향: …', '변수: …' → 얇은 표. 서울 '한눈에 보기'는 5~6줄 → 얇은 표(보통 굵기).
  - 목차·소제목 번호·초록 상자 없음, 소제목 20px, 출처 10px 왼쪽 정렬, 요약 문장에도 형광펜을 칠할 수 있음.
+ - 표 모양 '먹선'(2026-12-29 민국 확정): 위 굵은 검은 선·가는 회색 선, 음영 없음. 본문 표는 노랑 1곳(`표노:`), 서울 '한눈에 보기'는
+   노랑·초록·파랑 한 곳씩(`한노:` `한초:` `한파:`). 칸 폭은 글자 수로 잡고 띄어쓰기에서만 줄을 나눈다(네이버는 한글을 단어 중간에서 끊음).
  - 지시 파일 '붉: 글자 조각' = 그 문장을 붉은 글자로(형광펜 아님. 그 문단에 형광펜은 따로 있어야 함).
 
 실행:
@@ -40,6 +42,8 @@ v3 원고 순서(2026-12-07 민국, 옛 형식 복귀): 제목 → '본문 3줄 
     사진: 02.jpg | 3-2                    <- 소제목 3의 2번째 문단 뒤 (0-1 = 서문 1번째 문단)
     사진: 00.jpg | 0-0                    <- 'N-0' = 그 소제목 첫 문단 바로 위(서문이 1문단일 때 썸네일 자리)
     사진: 01.jpg | 1-2 | 출처: 화성시 철도사업 추진현황(2026.11.)  <- 세 번째 칸 = 사진 아래 회색 출처 한 줄(2026-12-11, 없으면 '확인 필요')
+    한노: 11월 30일 착공식                <- 리뉴얼 서울 '한눈에 보기' 내용 속 그 말만 노랑(지금 상황). 한초 = 초록(완공·입주 때), 한파 = 파랑(함께 알 것)
+    표노: 59㎡ | -36                      <- 리뉴얼 본문 표에서 첫 칸이 '59㎡'인 줄의 '-36'만 노랑. 같은 줄이 여러 표에 있으면 '표노: 2 | 59㎡ | -36'(2번째 표)
     링크: 1-2 | ① 과천 경마장 | https://m.blog.naver.com/minsoaa/글번호  <- 소제목 1의 2번째 문단(표 포함) 바로 아래에 글 이름 링크 한 줄(2026-12-24, 여러 줄 가능)
     ※ 마지막 문단 뒤에는 사진을 둘 수 없다(오류로 멈춤, 2026-11-17). 문단과 문단 사이에만 둔다.
 
@@ -47,6 +51,7 @@ v3 원고 순서(2026-12-07 민국, 옛 형식 복귀): 제목 → '본문 3줄 
 """
 import argparse
 import html
+import itertools
 import re
 import sys
 
@@ -252,8 +257,155 @@ def render_table(raw):
     return "".join(out)
 
 
+# ---- 먹선 표(2026-12-29 민국 확정) ----
+# 네이버 휴대폰은 칸 여백을 10px로 고정하고 글자를 키워 보여 준다(15→16px, 16→17px). 폭 360px 휴대폰의 표 폭은 320px.
+INK_W, SHOWN = 320, {15: 16, 16: 17}
+INK_LINE = "2px solid #111"
+GLANCE_KEYS = {"한노": "#fff8b2", "한초": "#c2f4db", "한파": "#b0f1ff"}
+LABEL_MAX = 5.0        # '한눈에 보기' 항목 한 줄의 최대 폭(한글 5글자)
+
+
+def em(t):
+    """글자 폭을 한글 한 글자 = 1로 잰 값(조금 넉넉하게)"""
+    return sum(1.0 if ord(c) > 0x2E80 else 0.32 if c in " .,:·" else 0.62 for c in t)
+
+
+def cell_need(t, fs):
+    return em(t) * SHOWN[fs] + 23
+
+
+def cell_lines(t, limit):
+    """띄어쓰기, 여는 괄호 앞, 한글 사이 가운뎃점 뒤에서만 줄을 나눈다. limit = 한 줄 폭(em)"""
+    out = []
+    for w in re.findall(r"\([^)]*\)\S*\s*|(?:(?<=[가-힣])·(?=[가-힣])|[^\s(·]|·)+?(?:(?<=[가-힣]·)(?=[가-힣])|\s+|(?=\()|$)|\S+\s*", t):
+        if out and em((out[-1] + w).rstrip()) <= limit:
+            out[-1] += w
+        else:
+            out.append(w)
+    return [x.strip() for x in out if x.strip()] or [""]
+
+
+def long_labels(summary):
+    """'한눈에 보기' 항목 중 한 줄에 안 들어가는 것 [(항목, 나눈 줄)]. 2026-12-29 민국: 줄바꿈은 웬만하면 없게"""
+    labels = [re.split(r"[:：]", x, maxsplit=1)[0].strip() for x in summary]
+    return [(a, cell_lines(a, LABEL_MAX)) for a in labels if em(a) > LABEL_MAX]
+
+
+def col_widths(rows, fs=15):
+    """열 폭(px 목록, 다 들어가는지). 단어가 갈라지지 않으면서 줄 수가 가장 적은 조합을 고른다"""
+    cand = []
+    for k in range(len(rows[0])):
+        c = {}
+        for w in range(48, INK_W, 4):
+            ls = [cell_lines(r[k], (w - 23) / SHOWN[fs]) for r in rows]
+            if all(cell_need(x, fs) <= w for l in ls for x in l):
+                c.setdefault(sum(len(l) for l in ls), w)
+        cand.append(list(c.items()) or [(99, INK_W)])
+    ok = [c for c in itertools.product(*cand) if sum(w for _, w in c) <= INK_W]
+    if not ok:
+        return [INK_W / len(cand)] * len(cand), False
+    best = min(ok, key=lambda c: (sum(n for n, _ in c), sum(w for _, w in c)))
+    extra = (INK_W - sum(w for _, w in best)) / len(best)
+    return [w + extra for _, w in best], True
+
+
+def ink_cell(text, px, fs, style, marked=()):
+    """먹선 표 칸 하나. marked = [(문구, 색)]: 문구만 형광펜, 줄이 나뉜 곳을 걸치면 줄마다 칠한다"""
+    t = "<br>".join(esc(x) for x in cell_lines(text, (px - 23) / SHOWN[fs]))
+    for phrase, color in marked:
+        pat = "".join(r"(?: |<br>)" if c == " " else "(?:<br>)?" + re.escape(esc(c)) for c in phrase)
+        t = re.sub(pat, lambda m: "<br>".join('<mark style="background:%s;font-weight:700;">%s</mark>' % (V2_COLORS.get(color, color), x) if x else ""
+                                              for x in m.group(0).split("<br>")), t, count=1)
+    return ('<td style="border:0;%spadding:10px;vertical-align:middle;font-size:%dpx;width:%.1f%%;">%s</td>'
+            % (style, fs, px / INK_W * 100, t))
+
+
+def ink_table(rows, widths, marks, head):
+    """marks = {(줄, 칸): [(문구, 색)]}. head=False면 '한눈에 보기'(머리줄 없음, 왼쪽 항목은 회색)"""
+    body = rows[1:] if head else rows
+    num = re.compile(r"(?=.*\d)[-+−\d.,%억만원채대명년월점배 ]+")
+    right = [head and k > 0 and all(num.fullmatch(r[k]) for r in body) for k in range(len(rows[0]))]
+    out = []
+    for i, r in enumerate(rows):
+        line = INK_LINE if i == 0 else "1px solid #111" if head and i == 1 else "1px solid #d5dbd8"
+        tds = []
+        for k, c in enumerate(r):
+            st = "border-top:%s;" % line + ("border-bottom:1px solid #111;" if i == len(rows) - 1 else "")
+            st += "text-align:%s;" % ("right" if right[k] else "left")
+            if head and (i == 0 or k == 0):
+                st += "font-weight:700;"
+            if not head and k == 0:
+                st += "color:#5c6661;"
+            tds.append(ink_cell(c, widths[k], 15 if head or k == 0 else 16, st, marks.get((i, k), ())))
+        out.append("<tr>%s</tr>" % "".join(tds))
+    return '<table style="border-collapse:collapse;width:100%;line-height:1.6;">' + "".join(out) + "</table>"
+
+
+def glance_table(summary, marks):
+    """서울 '한눈에 보기'. marks = [(문구, 색)]"""
+    rows = [[x.strip() for x in re.split(r"[:：]", s, maxsplit=1)] for s in summary]
+    w = max(cell_need(x, 15) for a, _ in rows for x in cell_lines(a, LABEL_MAX))
+    w = min(max(w, INK_W * 0.24), INK_W * 0.42)
+    at = {}
+    for phrase, color in marks:
+        hit = [i for i, (_, b) in enumerate(rows) if phrase in b]
+        if len(hit) != 1:
+            die("'한눈에 보기' 내용에서 한 곳으로 찾지 못함(항목 이름 말고 내용 속 글자): " + phrase)
+        at.setdefault((hit[0], 1), []).append((phrase, color))
+    return ink_table(rows, [w, INK_W - w], at, False)
+
+
+def table_marks(raws, spec):
+    """'표노:' 지시를 표마다 나눈다 → {표 순서(0부터): {(줄, 칸): [(문구, 색)]}}"""
+    out = {}
+    for val in spec["tmarks"]:
+        ps = [v.strip() for v in val.split("|")]
+        only = int(ps.pop(0)) - 1 if len(ps) == 3 and ps[0].isdigit() else None
+        if len(ps) != 2 or not all(ps):
+            die("'표노: 줄 이름 | 칠할 말' 형식이어야 합니다: " + val)
+        hit = [(n, i, k) for n, raw in enumerate(raws) if only in (None, n) for i, r in enumerate(table_rows(raw))
+               if i and r[0] == ps[0] for k, c in enumerate(r) if (k or len(r) == 1) and ps[1] in c]
+        if len(hit) != 1:
+            die("본문 표에서 %s: '표노: %s'%s" % ("찾지 못함" if not hit else "%d곳에 있음" % len(hit), val,
+                                               "" if not hit else " → 앞에 표 순서를 적기(예: 표노: 2 | %s)" % " | ".join(ps)))
+        n, i, k = hit[0]
+        out.setdefault(n, {}).setdefault((i, k), []).append((ps[1], "#fff8b2"))
+    return out
+
+
+def ink_problems(ms, spec):
+    """먹선 표에서 지켜야 할 것 중 빠진 것(서식 도구는 알리고 gate.py는 멈춘다)"""
+    if not ms.get("v2"):
+        return []
+    bad = []
+    if ms["seoul"]:
+        for key, why in (("한노", "지금 상황"), ("한초", "완공·입주·개통 때"), ("한파", "함께 알 것")):
+            n = sum(1 for k, _ in spec["gmarks"] if k == key)
+            if n != 1:
+                bad.append("'한눈에 보기' 형광펜 '%s:'(%s) %d개 (1개여야 함)" % (key, why, n))
+        long_ = long_labels(ms["summary"])
+        for a, ls in long_:
+            if any(em(x) > LABEL_MAX for x in ls) or len(ls) > 2:
+                bad.append("'한눈에 보기' 항목 '%s'이 너무 김: 5글자 안으로 줄일 것" % a)
+        if len(long_) > 1:
+            bad.append("'한눈에 보기'에서 두 줄이 되는 항목이 %d개(%s): 5글자 안으로 줄일 것(꼭 필요할 때 1개까지)"
+                       % (len(long_), ", ".join(a for a, _ in long_)))
+    raws = [x[len(TABLE_MARK):] for sec in [ms["intro"]] + [y["paras"] for y in ms["sections"]] for x in sec if x.startswith(TABLE_MARK)]
+    tm = table_marks(raws, spec)
+    for n, raw in enumerate(raws):
+        rows = table_rows(raw)
+        if len({len(r) for r in rows}) != 1:
+            bad.append("%d번째 표: 줄마다 칸 수가 다름" % (n + 1))
+        elif not col_widths(rows)[1]:
+            bad.append("%d번째 표(%s): 휴대폰 폭에 안 들어가는 말이 있음, 칸 글자를 줄일 것" % (n + 1, rows[0][0]))
+        cnt = sum(len(v) for v in tm.get(n, {}).values())
+        if cnt != 1:
+            bad.append("%d번째 표(%s): 노랑 '표노:' %d개 (1개여야 함)" % (n + 1, rows[0][0], cnt))
+    return bad
+
+
 def parse_spec(text):
-    spec = {"title": "", "folder": "", "marks": [], "photos": [], "links": []}
+    spec = {"title": "", "folder": "", "marks": [], "photos": [], "links": [], "gmarks": [], "tmarks": []}
     for n, raw in enumerate(text.replace("\r", "").split("\n"), 1):
         line = raw.strip()
         if not line or line.startswith("#"):
@@ -268,6 +420,10 @@ def parse_spec(text):
             spec["folder"] = val.strip("/")
         elif key in ("붉", "붉은글자"):
             spec["marks"].append((RED_TEXT, val))
+        elif key in GLANCE_KEYS:
+            spec["gmarks"].append((key, val))
+        elif key == "표노":
+            spec["tmarks"].append(val)
         elif key in COLORS:
             spec["marks"].append((COLORS[key], val))
         elif key == "사진":
@@ -337,11 +493,15 @@ def build(ms, spec):
     v2 = ms.get("v2")
     if not v2 and any(c == RED_TEXT for c, _ in spec["marks"]):
         die("'붉:'은 원고 둘째 줄에 '형식: 리뉴얼'이 있을 때만 씁니다.")
+    if spec["gmarks"] and not (v2 and ms["seoul"]) or spec["tmarks"] and not v2:
+        die("'한노:·한초:·한파:'는 리뉴얼 서울 글에서만, '표노:'는 리뉴얼 글에서만 씁니다.")
     # '함께 읽으면 좋은 글입니다.' 줄은 원고에 있든 없든 본문 맨 끝에 한 번만, 굵게+밑줄로 넣는다(2026-11-15)
     for sec in ms["sections"]:
         sec["paras"] = [t for t in sec["paras"] if t.replace(" ", "") != READ_MORE.replace(" ", "")]
     # blocks[k] = 서문(k=0) 또는 소제목 k의 문단 목록
     blocks = [ms["intro"]] + [s["paras"] for s in ms["sections"]]
+    tables = [(b, p) for b, paras in enumerate(blocks) for p, t in enumerate(paras) if t.startswith(TABLE_MARK)]
+    tmarks = table_marks([blocks[b][p][len(TABLE_MARK):] for b, p in tables], spec) if v2 else {}
     marks = {}    # (블록, 문단) -> [(문장번호, 색)]
     photos = {}   # (블록, 문단) -> [주소]
     warns = []
@@ -426,7 +586,12 @@ def build(ms, spec):
         out = [img_html(u) for u in photos.get((b, -1), [])]
         for p, text in enumerate(blocks[b]):
             if text.startswith(TABLE_MARK):
-                out.append(render_table(text[len(TABLE_MARK):]))
+                raw = text[len(TABLE_MARK):]
+                rows_ = table_rows(raw)
+                if v2 and len({len(r_) for r_ in rows_}) == 1:
+                    out.append(ink_table(rows_, col_widths(rows_)[0], tmarks.get(tables.index((b, p)), {}), True))
+                else:
+                    out.append(render_table(raw))
                 if (b, p) in links:
                     out.append(link_html((b, p)))
                 # 2026-11-25: 표 뒤로 지정된 사진이 조용히 사라지던 오류 수정(표도 문단 번호를 차지함)
@@ -479,6 +644,7 @@ def build(ms, spec):
         for where, head in unmarked_paras(ms, spec):
             warns.append("형광펜 없는 문단 %s: %s…" % (where, head))
     if v2:
+        warns += ink_problems(ms, spec)
         nred = sum(1 for c, _ in spec["marks"] if c == RED_TEXT)
         if not 2 <= nred <= 5:
             warns.append("붉은 글자 %d곳 (서문 1곳과 가장 중요한 곳, 2~5곳)" % nred)
@@ -531,8 +697,8 @@ def build(ms, spec):
     if v2:   # 2026-12-28 민국 확정: 민솜 = 요약 표 → 서문, 서울 = 서문 → 한눈에 보기 표
         head = '<p style="font-size:18px;font-weight:700;margin:0;">%s</p>'
         if ms["seoul"]:
-            rows = [[x.strip() for x in re.split(r"[:：]", s_, maxsplit=1)] for s_ in ms["summary"]]
-            h += [render_block(0), BL, head % "한눈에 보기", thin_table([(a_, esc(b_)) for a_, b_ in rows], 30)]
+            h += [render_block(0), BL, head % "한눈에 보기",
+                  glance_table(ms["summary"], [(t_, GLANCE_KEYS[k_]) for k_, t_ in spec["gmarks"]])]
         else:
             rows = [V2_LINE.match(s_) for s_ in ms["summary"]]
             h += [head % SUMMARY_TITLE,
@@ -1001,7 +1167,7 @@ def layout_check(page, ms):
     하나라도 빠지면 멈춤(납품 금지)."""
     if ms.get("v2"):
         need = [("요약 표", '<p style="font-size:18px;font-weight:700;margin:0;">%s</p>' % ("한눈에 보기" if ms["seoul"] else SUMMARY_TITLE)),
-                ("얇은 표", "color:#6a736f;width:%d%%;" % (30 if ms["seoul"] else 22))]
+                ("먹선 표", "border-top:%s;" % INK_LINE) if ms["seoul"] else ("얇은 표", "color:#6a736f;width:22%;")]
     elif ms["seoul"]:
         need = [("상자 진한 테두리(4px 검정)", BOX_OPEN)]
     else:
