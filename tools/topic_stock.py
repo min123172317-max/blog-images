@@ -9,7 +9,11 @@
     python3 -I tools/topic_stock.py asked [--days 14]    # 독자가 실제로 쳐서 들어온 물음(⭐ 글감 재료)
     python3 -I tools/topic_stock.py use 파일이름#번호 글폴더   # 방을 열기 전에 '사용' 표시
 
-버리지 않는다: 겹치거나 약한 글감도 창고에 남기고 list에서 표시만 한다.
+    python3 -I tools/topic_stock.py kw [--limit 40]      # 남은 글감의 관련 키워드 개수를 재서 kw.tsv에(이미 잰 것은 14일 동안 다시 안 잼)
+    python3 -I tools/topic_stock.py tidy [--dry]         # 쓴 것·기한 지난 것·민국이 뺀 것을 한 줄만 남기고 창고에서 뺌(archive.tsv)
+    python3 -I tools/topic_stock.py drop 파일이름#번호 이유  # 민국이 '봤·안·멀'이라고 한 글감을 바로 뺌
+
+겹치거나 약하다는 이유로는 빼지 않는다. 빼는 기준은 rules/stock.md '창고 비우기' 네 가지뿐이고, 원문 카드는 git 기록에 남는다.
 """
 import argparse, csv, datetime as dt, glob, json, os, re, sys, urllib.parse
 from concurrent.futures import ThreadPoolExecutor
@@ -17,10 +21,19 @@ from concurrent.futures import ThreadPoolExecutor
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 import source_scan as ss  # noqa: E402
+import ask_map  # noqa: E402
 
 STOCK = os.path.join(ROOT, "data", "stock")
 LOG = os.path.join(STOCK, "cafe_log.tsv")
 USED = os.path.join(STOCK, "used.tsv")
+KW = os.path.join(STOCK, "kw.tsv")
+KW_COLS = ["글감", "잰날", "키워드", "물음", "잰이름"]
+ARCHIVE = os.path.join(STOCK, "archive.tsv")
+ARC_COLS = ["뺀날", "글감", "블로그", "이유", "주제키", "제목안", "원문"]
+KW_AGAIN = 14           # 키워드를 다시 재는 날
+WAIT_DAYS = 3           # 쓴 뒤·기한이 지난 뒤 기다리는 날(글이 엎어지거나 후속이 나올 수 있어서)
+LONG_DAYS = 60          # 관련 키워드가 많은 검색형을 더 두는 날
+ARCHIVE_DAYS = 365      # 한 줄 기록을 남기는 날
 LOG_COLS = ["처음", "최근", "블로그", "출처", "게시판", "제목", "조회", "지난조회", "댓글", "주소"]
 KEEP_DAYS = 14          # 카페 기록을 남기는 날
 ASKING = re.compile(r"위치|출구|노선도|노선 |개통|완공|준공|착공|시기|시간|언제|몇|일정|발표|예정|후보지|부지|정차|요금|시세|가격|분담금|세대수|입주|조감도|진행|현황|연장|호재")
@@ -228,6 +241,151 @@ def deadline(c):
         return None
 
 
+def last_day(c, kw):
+    """창고에 두는 마지막 날. 날짜를 안 타는 검색형(기한 = 올린 날 + 30일쯤)이고 관련 키워드가 15개 이상이면 60일 더 둔다."""
+    end = deadline(c)
+    if end is None:                     # 기한을 못 읽으면 올린 날 + 30일
+        return dt.date.fromisoformat(c["id"][:10]) + dt.timedelta(days=30)
+    made = dt.date.fromisoformat(c["id"][:10])
+    if 28 <= (end - made).days <= 31 and int(kw.get(c["id"], {}).get("키워드") or 0) >= ask_map.GOOD:
+        end += dt.timedelta(days=LONG_DAYS)
+    return end
+
+
+def all_cards():
+    return [c for p in sorted(glob.glob(os.path.join(STOCK, "20*.md"))) for c in parse(p)[0]]
+
+
+def read_kw():
+    return {r["글감"]: r for r in read_tsv(KW)}
+
+
+def write_tsv(path, cols, rows):
+    cell = lambda v: re.sub(r"[\t\r\n]+", " ", "" if v is None else str(v)).strip()
+    with open(path, "w", encoding="utf-8") as f:
+        f.write("\t".join(cols) + "\n" + "".join("\t".join(cell(r.get(k)) for k in cols) + "\n" for r in rows))
+
+
+# 검색어 끝의 물음 말을 떼면 이름이 남는다: '북수원역 위치' → '북수원역'
+TAIL = re.compile(r"\s+(?:위치|출구|노선도|노선|개통 ?시기|개통일?|착공일?|공사|공정률|일정|발표|현황|진행 ?상황|후보지|부지|조감도|시세|실거래가|전세|가격|분양가?|분담금|시공사|입주 ?시기|입주|시간|요금|배차간격?|비교|계획|확정|개발|언제|\d[\d,.]*(?:차|세대|호|가구|년|월|일)?)$")
+
+
+def base_names(c):
+    """키워드를 잴 이름 후보 2개까지. 글감의 검색어에서 뽑은 어림이라, 고를 때는 별명을 넣어 ask_map.py로 다시 잰다"""
+    text = " ".join(words(c))
+    hit = sorted((w for w in names(text) if "·" not in w and w not in ISSUE_NAMES and w in text
+                  and not re.search(r"동$|^\d호선$|^연장선$", w)), key=text.find)
+    if hit:                             # 동 이름은 맛집까지 세어서 뺌. 역·노선·구역 이름이 있으면 그것부터(대장홍대선 계양 → 대장홍대선)
+        return hit[:2]
+    out = []
+    for w in words(c):
+        while TAIL.search(w) and TAIL.sub("", w).strip():
+            w = TAIL.sub("", w).strip()
+        if len(squash(w)) >= 3 and w not in WEAK and squash(w) not in map(squash, out):
+            out.append(w)
+    return sorted(out, key=lambda w: (len(w.split()), len(w)))[:2]
+
+
+def cmd_kw(a):
+    """남은 글감 가운데 아직 안 잰 것부터 --limit개. 같은 이름은 한 번만 잰다"""
+    kw, used, today = read_kw(), {r["글감"] for r in read_tsv(USED)}, now().date()
+    live = [c for c in all_cards() if c["id"] not in used and last_day(c, kw) >= today]
+    old = lambda c: c["id"] not in kw or (today - dt.date.fromisoformat(kw[c["id"]]["잰날"])).days >= KW_AGAIN
+    todo = [c for c in live if old(c)]
+    todo.sort(key=lambda c: (c["id"] in kw, [-ord(x) for x in c["id"][:13]]))      # 새로 올린 것부터
+    seen, memo, fails = ask_map.typed(), {}, 0
+    for c in todo[:a.limit]:
+        best = (0, 0, "")
+        for n in base_names(c):
+            if n not in memo:
+                asks, plain, odd, _, miss = ask_map.gather([n], seen)
+                memo[n] = None if miss else (ask_map.size(asks, plain), len(asks), n)
+                fails += miss
+            if memo[n] and memo[n] > best:
+                best = memo[n]
+            if best[0] >= ask_map.MIN:
+                break
+        if best[2] or not any(memo.get(n, 1) is None for n in base_names(c)):      # 못 읽은 것은 적지 않고 다음에 다시
+            kw[c["id"]] = dict(zip(KW_COLS, [c["id"], str(today), best[0], best[1], best[2]]))
+        if fails > 20:
+            print("멈춤: 자동완성을 자꾸 못 읽어 여기까지만 적습니다. 다음 회차에 이어서 잽니다")
+            break
+    keep = {c["id"] for c in live}
+    write_tsv(KW, KW_COLS, [kw[k] for k in sorted(kw) if k in keep])
+    n = [int(kw[c["id"]]["키워드"]) for c in live if c["id"] in kw]
+    print("키워드 잰 글감 %d/%d개: ◎ 15개 이상 %d, ○ 10~14개 %d, △ 10개 미만 %d" % (
+        len(n), len(live), sum(x >= 15 for x in n), sum(10 <= x < 15 for x in n), sum(x < 10 for x in n)))
+
+
+def take_out(out, dry=False):
+    """{글감 id: 이유}를 카드 파일에서 빼고 archive.tsv에 한 줄로 남긴다"""
+    today, rows = now().date(), []
+    for p in sorted(glob.glob(os.path.join(STOCK, "20*.md"))):
+        cards = parse(p)[0]
+        gone = [c for c in cards if c["id"] in out]
+        if not gone:
+            continue
+        rows += [dict(zip(ARC_COLS, [str(today), c["id"], c.get("블로그"), out[c["id"]], c.get("주제키"), c["제목안"],
+                                    (re.findall(r"https?://\S+", c.get("원문", "")) or [""])[0]])) for c in gone]
+        if dry:
+            continue
+        if len(gone) == len(cards):
+            os.remove(p)
+            continue
+        with open(p, encoding="utf-8") as f:
+            text = f.read()
+        nums = {c["번호"] for c in gone}
+        # 끝의 '상태: 완료'와 '못 채움' 줄은 마지막 카드와 함께 지워지지 않게 남긴다
+        text = re.sub(r"^### +(\d+)\..*?(?=^### |^못 채움:|^상태:|\Z)", lambda m: "" if m.group(1) in nums else m.group(0), text, flags=re.S | re.M)
+        with open(p, "w", encoding="utf-8") as f:
+            f.write(text)
+    if rows and not dry:
+        had = {r["글감"] for r in rows}
+        since = str(today - dt.timedelta(days=ARCHIVE_DAYS))
+        write_tsv(ARCHIVE, ARC_COLS, [r for r in read_tsv(ARCHIVE) if r["글감"] not in had and r["뺀날"] >= since] + rows)
+    return rows
+
+
+def cmd_tidy(a):
+    today, kw, out = now().date(), read_kw(), {}
+    wait = dt.timedelta(days=WAIT_DAYS)
+    used = {r["글감"]: r for r in read_tsv(USED)}
+    passed = {}
+    for r in read_tsv(os.path.join(ROOT, "data", "selection_log.tsv")):
+        if r.get("결정") == "안고름" and "#" in (r.get("출처") or ""):
+            passed.setdefault(r["출처"], []).append(r.get("이유(한 줄)") or "")
+    cards = all_cards()
+    for c in cards:
+        i = c["id"]
+        if dt.date.fromisoformat(i[:10]) + wait > today:        # 막 올린 회차는 확인·고치는 중이라 건드리지 않는다
+            continue
+        if i in used:
+            if dt.date.fromisoformat(used[i]["때"][:10]) + wait <= today:
+                out[i] = "씀: " + used[i]["글폴더"]
+        elif any(re.match(r"봤|안|멀", x) for x in passed.get(i, [])):
+            out[i] = "민국이 뺌: " + next(x for x in passed[i] if x)
+        elif len(passed.get(i, [])) >= 3:
+            out[i] = "세 번 안 고름"
+        elif last_day(c, kw) + wait < today:
+            out[i] = "기한 지남"
+    rows = take_out(out, a.dry)
+    tally = {}
+    for r in rows:
+        k = r["이유"].split(":")[0]
+        tally[k] = tally.get(k, 0) + 1
+    left = len(cards) - len(rows)
+    print("%s %d개(%s) · 남은 글감 %d개" % ("뺄 것" if a.dry else "창고에서 뺌", len(rows), ", ".join("%s %d" % x for x in tally.items()) or "없음", left))
+    if left > 600:
+        print("※ 글감이 600개를 넘음: 하루에 들어오는 수가 너무 많거나 기한이 너무 긺. 민국에게 알릴 것")
+
+
+def cmd_drop(a):
+    if a.card not in {c["id"] for c in all_cards()}:
+        sys.exit("멈춤: 창고에 없는 글감 " + a.card)
+    take_out({a.card: "민국이 뺌: " + a.why})
+    print("뺌:", a.card)
+
+
 def quota_errors(path, cards):
     """민솜 글감에 범위 칸이 있는지만 본다(개수 검사는 2026-12-26에 없앰)."""
     m = re.fullmatch(r"(\d{4}-\d\d-\d\d)-\d\d-(pickle|muse|claude)\.md", os.path.basename(path))
@@ -401,7 +559,9 @@ def cmd_list(a):
         cards += got
     blog = "서울" if a.seoul else "민솜"
     typed = {squash(q["말"]): q for q in asked_words(None)}
-    live = [c for c in cards if c["id"] not in used and c.get("블로그") == blog and (deadline(c) or dt.date.max) >= now().date()]
+    kw = read_kw()
+    size = lambda c: int(kw[c["id"]]["키워드"]) if c["id"] in kw else None
+    live = [c for c in cards if c["id"] not in used and c.get("블로그") == blog and last_day(c, kw) >= now().date()]
     recent = recent_posts()
     heat = {}
     for r in read_tsv(LOG):
@@ -421,14 +581,15 @@ def cmd_list(a):
         g["출처"] = sorted({s for c in g["글감"] for s in SOURCES if s in c.get("출처", "")})
         g["관심"] = max([v for w, v in heat.items() if any(same(w, x) for x in g["이름"])] or [0])
         g["요즘"] = sorted({"%s %s" % (w, recent[r]) for w in g["이름"] for r in recent if same(w, r)})
-    groups.sort(key=lambda g: (g["관심"] < 2000, -g["관심"] if g["관심"] >= 2000 else 0, bool(g["요즘"]), -len(g["출처"]), -g["관심"]))
-    print("# %s 창고: 글감 %d개, 주제 %d묶음 (화제 2,000 이상이 먼저, 요즘 %d일 안에 쓴 이름은 ◇, 독자가 실제로 친 말은 ⭐)" % (blog, len(live), len(groups), RECENT_DAYS))
+    top = lambda g: max([size(c) if size(c) is not None else 10 for c in g["글감"]])      # 아직 안 잰 것은 가운데(○)로 본다
+    groups.sort(key=lambda g: (top(g) < 10, top(g) < 15, g["관심"] < 2000, -g["관심"] if g["관심"] >= 2000 else 0, bool(g["요즘"]), -len(g["출처"]), -g["관심"]))
+    print("# %s 창고: 글감 %d개, 주제 %d묶음 (관련 키워드 ◎ 15개 이상, ○ 10~14개, △ 모자람, ? 아직 안 잼 순서이고 그 안에서 화제 2,000 이상이 먼저, 요즘 %d일 안에 쓴 이름은 ◇, 독자가 실제로 친 말은 ⭐)" % (blog, len(live), len(groups), RECENT_DAYS))
     for g in groups:
         print("\n[%s] 출처 %d곳(%s) · 화제 %d%s" % (", ".join(sorted(g["이름"])[:5]) or "이름 없음", len(g["출처"]), "·".join(g["출처"]),
               g["관심"], " · ◇요즘 씀: " + ", ".join(g["요즘"]) if g["요즘"] else ""))
         for c in g["글감"]:
             star = [q for q in (typed.get(squash(w)) for w in words(c)) if q]
-            print("  %s%s | %s | ~%s | %s" % ("⭐ " if star else "", c["id"], c["제목안"], c.get("기한", "?")[:10],
+            print("  %s%s %s | %s | ~%s | %s" % ("⭐ " if star else "", "?" if size(c) is None else "%s%d" % (ask_map.grade(size(c)), size(c)), c["id"], c["제목안"], c.get("기한", "?")[:10],
                   ", ".join('"%s" %s%%' % (q["말"], q["비중"]) for q in star[:2]) or ", ".join(words(c)[:3])))
     if half:
         print("\n'상태: 완료'가 없는 파일(올리는 중일 수 있음):", ", ".join(half))
@@ -491,8 +652,11 @@ def main():
     l = sp.add_parser("list"); l.add_argument("--seoul", action="store_true")
     q = sp.add_parser("asked"); q.add_argument("--days", type=int, default=14)
     u = sp.add_parser("use"); u.add_argument("card"); u.add_argument("folder")
+    w = sp.add_parser("kw"); w.add_argument("--limit", type=int, default=40)
+    y = sp.add_parser("tidy"); y.add_argument("--dry", action="store_true")
+    d = sp.add_parser("drop"); d.add_argument("card"); d.add_argument("why")
     a = ap.parse_args()
-    {"cafe": cmd_cafe, "hot": cmd_hot, "check": cmd_check, "list": cmd_list, "asked": cmd_asked, "use": cmd_use}[a.cmd](a)
+    {"cafe": cmd_cafe, "hot": cmd_hot, "check": cmd_check, "list": cmd_list, "asked": cmd_asked, "use": cmd_use, "kw": cmd_kw, "tidy": cmd_tidy, "drop": cmd_drop}[a.cmd](a)
 
 
 if __name__ == "__main__":
