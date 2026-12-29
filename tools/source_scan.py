@@ -89,7 +89,52 @@ def cafe_items(src, cutoff_ms):
     return list(out.values())
 
 
+def youtube_page_items(src, cutoff_ms, min_views):
+    """RSS가 503일 때(2026-12-26·27·29) 채널 '동영상' 화면에서 제목·조회수·올린 때를 읽는다. 올린 때는 '3일 전'처럼 어림이다."""
+    req = urllib.request.Request(f"https://www.youtube.com/channel/{src['id']}/videos?hl=ko&gl=KR",
+                                 headers={"User-Agent": "Mozilla/5.0", "Accept-Language": "ko-KR"})   # 휴대폰 UA면 화면 모양이 달라 못 읽는다
+    with urllib.request.urlopen(req, timeout=20) as r:
+        h = r.read().decode("utf-8", "ignore")
+    m = re.search(r"var ytInitialData = (\{.*?\});</script>", h, re.S)
+    if not m:
+        raise ValueError("유튜브 채널 화면 모양이 바뀜")
+    vids, stack = [], [json.loads(m.group(1))]
+    while stack:
+        x = stack.pop()
+        if isinstance(x, dict):
+            if "lockupViewModel" in x:
+                vids.append(x["lockupViewModel"])
+            stack += list(x.values())
+        elif isinstance(x, list):
+            stack += x
+    if not vids:
+        raise ValueError("유튜브 채널 화면에 영상 없음")
+    unit = {"분": 60, "시간": 3600, "일": 86400, "주": 604800, "개월": 2592000, "년": 31536000}
+    out = []
+    for v in vids:
+        meta = v.get("metadata", {}).get("lockupMetadataViewModel", {})
+        title = meta.get("title", {}).get("content", "")
+        words = re.findall(r'"content": "([^"]*)"', json.dumps(meta.get("metadata", {}), ensure_ascii=False))
+        ago = next((re.search(r"(\d+)(분|시간|일|주|개월|년) 전", w) for w in words if re.search(r"\d+(분|시간|일|주|개월|년) 전", w)), None)
+        cnt = next((re.search(r"([\d.,]+)(천|만|억)?(?:회)?$", w) for w in words if re.search(r"^(조회수 )?[\d.,]+(천|만|억)?회?$", w)), None)
+        if not (title and ago and cnt and v.get("contentId")):
+            continue
+        ts = time.time() - int(ago.group(1)) * unit[ago.group(2)]
+        views = int(float(cnt.group(1).replace(",", "")) * {"천": 1e3, "만": 1e4, "억": 1e8}.get(cnt.group(2), 1))
+        if ts * 1000 >= cutoff_ms and views >= min_views:
+            out.append({"src": src["name"], "title": title, "menu": "쇼츠" if "#shorts" in title else "영상", "views": views,
+                        "comments": 0, "ts": ts, "url": "https://www.youtube.com/watch?v=" + v["contentId"]})
+    return out
+
+
 def youtube_items(src, cutoff_ms, min_views):
+    try:
+        return youtube_rss_items(src, cutoff_ms, min_views)
+    except Exception:
+        return youtube_page_items(src, cutoff_ms, min_views)
+
+
+def youtube_rss_items(src, cutoff_ms, min_views):
     ns = {"a": "http://www.w3.org/2005/Atom", "m": "http://search.yahoo.com/mrss/"}
     root = ET.fromstring(get(f"https://www.youtube.com/feeds/videos.xml?channel_id={src['id']}"))
     out = []
