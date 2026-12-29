@@ -35,6 +35,7 @@
 | 창고 보여줘 / 글감 창고 채워줘 | rules/stock.md |
 | 이슈 탐색기 / 서울 이슈 탐색기 | rules/stock.md '이슈 탐색기' + rules/view.md |
 | [시선] 글감으로 글 써줘 | '글 써줘' 파일 + rules/view.md |
+| 출처 목록 보여줘 | `python3 -I tools/view_radar.py --list` |
 | 막힌 사이트 결과 보여줘 | `python3 -I tools/access_report.py` |
 | 서울 글감 찾아줘 | rules/seoul_topic.md |
 | 서울 글 써줘 | **rules/renewal.md** + rules/seoul.md + rules/write.md + rules/research.md |

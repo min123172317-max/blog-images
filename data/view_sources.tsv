@@ -1,19 +1,10 @@
-# 시선 레이더(tools/view_radar.py)가 하루 세 번 읽는 곳. 2026-12-29 민국 요청: 믿을 만한 곳만, 왜 골랐는지와 함께. 주소의 G: 뒤는 구글 뉴스 검색말(그 매체가 직접 안 열릴 때)
+# 시선 레이더(tools/view_radar.py)가 하루 세 번 읽는 곳. 2026-12-29 민국: 믿을 만한 곳만, 왜 골랐는지와 함께. 같은 날 "해외 언론은 5곳, 전문가·연구기관을 많이"로 바꿈
+# 주소 앞: H: 누리집의 보고서 목록을 직접 읽음 / G: 구글 뉴스 검색말 / G!제목에 있어야 할 이름!검색말. '# 쉼' 줄은 앞 표시를 지우면 다시 읽음
 묶음	이름	주소	며칠	본문	왜 골랐나	조심할 점
 해외	월스트리트저널 부동산	https://feeds.content.dowjones.io/public/rss/latestnewsrealestate	4	유료	미국 집·사무실 시장을 가장 촘촘히 다루는 경제지	미국 이야기라 한국에 그대로 옮기지 않음
-해외	월스트리트저널 경제	https://feeds.content.dowjones.io/public/rss/socialeconomyfeed	4	유료	미국 물가·금리·고용 보도	사설·칼럼은 의견
 해외	파이낸셜타임스 부동산	https://www.ft.com/property?format=rss	5	유료	런던·세계 대도시 집값과 전문가 설문	고급주택 기사가 섞임
-해외	파이낸셜타임스 세계경제	https://www.ft.com/global-economy?format=rss	4	유료	각국 중앙은행과 세계 경기	-
-해외	이코노미스트	https://www.economist.com/finance-and-economics/rss.xml	7	유료	나라끼리 견준 집값·금리 분석	논조가 있는 잡지(시장 중시)
 해외	BBC 비즈니스	https://feeds.bbci.co.uk/news/business/rss.xml	4	무료	공영방송, 본문이 무료라 원문 확인이 쉬움	영국 생활경제가 많음
-해외	블룸버그	G:site:bloomberg.com (housing OR "home prices" OR condo OR mortgage)	4	유료	도쿄·홍콩·서울 부동산을 숫자로 보도	제목만 읽힘
-해외	로이터	G:site:reuters.com (housing OR "home prices" OR property OR mortgage)	4	일부	통신사라 사실 위주, 각국 집값 전망 설문을 정기로 함	제목만 읽힘
-해외	뉴욕타임스 경제	https://rss.nytimes.com/services/xml/rss/nyt/Economy.xml	5	유료	미국 경제 정책 심층 보도	-
-해외	가디언 주택	https://www.theguardian.com/money/property/rss	5	무료	세입자·주거비 쪽 시선, 본문 무료	진보 성향
 해외	닛케이아시아	G:site:asia.nikkei.com (property OR condo OR "home prices" OR "land prices" OR housing)	7	유료	일본·아시아 부동산의 1순위 영어 매체	제목만 읽힘
-해외	재팬타임스	https://www.japantimes.co.jp/feed/	4	일부	도쿄 집값·일본 금리를 영어로	-
-해외	도요게이자이	https://toyokeizai.net/list/feed/rss	4	일부	일본 경제 주간지, 빈집·맨션 문제를 깊게 다룸	일본어라 옮길 때 숫자 다시 확인
-해외	사우스차이나모닝포스트 부동산	https://www.scmp.com/rss/96/feed	4	일부	홍콩·중국 본토 부동산	중국 정치 기사는 뺌
 해외	한국을 보는 외신	G:(Seoul OR "South Korea") (housing OR apartment OR "home prices")	7	일부	밖에서 우리 집값을 어떻게 보는지	이름 있는 매체만 남김
 공식	국제결제은행 연구	https://www.bis.org/doclist/wppubls.rss	30	무료	중앙은행들의 은행. 나라별 집값 통계도 냄	연구자 의견이지 기관 입장이 아님
 공식	미국 연준 발표	https://www.federalreserve.gov/feeds/press_all.xml	7	무료	세계 금리의 출발점	-
@@ -30,10 +21,6 @@
 전문가	프로젝트 신디케이트	https://www.project-syndicate.org/rss	7	일부	경제학자·전직 정책 책임자가 직접 쓰는 기고	모두 의견 글
 전문가	유럽경제정책연구센터(VoxEU)	https://cepr.org/rss/vox-content	14	무료	경제학 논문을 쓴 사람이 직접 요약	-
 전문가	레드핀 연구	https://www.redfin.com/news/feed/	14	무료	미국 실제 거래 자료로 매달 집값 발표	중개회사라 거래가 늘면 이익
-전문가	케이스실러 지수	G:"Case-Shiller" home prices	14	일부	로버트 실러가 만든 미국 대표 집값 지수	두 달 늦은 통계
-전문가	한국개발연구원(KDI)	G:KDI 주택 OR 부동산 OR 집값	10	무료	국책연구원. 정부 정책의 근거가 됨	원문은 kdi.re.kr에서 확인
-전문가	국토연구원	G:국토연구원 주택 OR 집값 OR 부동산	10	무료	국책연구원. 소비심리지수를 매달 냄	원문은 krihs.re.kr에서 확인
-전문가	건설산업·주택산업연구원	G:건설산업연구원 OR 주택산업연구원 집값 OR 전망 OR 주택	10	무료	해마다 집값·입주 전망을 냄	건설업계가 돈을 대는 곳이라 꼭 밝힘
 국내	연합뉴스 경제	https://www.yna.co.kr/rss/economy.xml	2	무료	통신사라 사실 위주이고 가장 빠름	-
 국내	매일경제 부동산	https://www.mk.co.kr/rss/50300009/	2	무료	부동산 전담 기자가 많음	분양 광고성 기사 섞임
 국내	한국경제 부동산	https://www.hankyung.com/feed/realestate	2	무료	정비사업·세금 보도	분양 광고성 기사 섞임
@@ -49,3 +36,43 @@
 지역	경인일보	G:site:kyeongin.com	2	무료	경기 남부·인천 심층 취재	-
 지역	중부일보	https://www.joongboo.com/rss/allArticle.xml	1	무료	수원에 본사, 경기 남부 행정·개발	-
 지역	인천일보	https://www.incheonilbo.com/rss/allArticle.xml	1	무료	경기 서남부까지 다룸	인천 소식은 뺌
+전문가	한국개발연구원(KDI)	H:https://www.kdi.re.kr/research/focusList	30	무료	국책연구원. 정부 정책의 근거가 되는 보고서	정부 출연
+전문가	국토연구원 브리프	H:https://www.krihs.re.kr/krihsLibraryReport/briefList.es?mid=a10103050000&pub_kind=BR_1	45	무료	집값·공급·이전 연구를 8쪽 안팎으로 요약	정부 출연. 집필자 의견
+전문가	국토연구원 새 소식	H:https://www.krihs.re.kr/board.es?mid=a10607000000&bid=0008	21	무료	소비심리지수·이슈리포트가 나오는 곳	심리지수는 가격이 아님
+전문가	국토연구원 부동산시장연구센터	H:https://kremap.krihs.re.kr/	21	무료	부동산만 다루는 전담 센터	정책 소식도 섞임
+전문가	한국교통연구원	H:https://www.koti.re.kr/	45	무료	철도 수요·광역교통 국책연구원, 우리 글의 핵심 분야	정부 출연
+전문가	산업연구원	H:https://www.kiet.re.kr/research/reportList	30	무료	반도체·지역산업 국책연구원	정부 출연
+전문가	경기연구원	H:https://www.gri.re.kr/	45	무료	경기도 정책 연구원, 동네와 가장 가까움	경기도 출연
+전문가	한국건설산업연구원	H:https://www.cerik.re.kr/report/briefing	21	무료	해마다 집값 전망, 매주 동향 브리핑	건설업계가 돈을 댐
+전문가	한국건설산업연구원 새 소식	H:https://www.cerik.re.kr/	21	무료	입주전망·경기지수와 전망 발표	건설업계가 돈을 댐
+전문가	대한건설정책연구원	H:https://www.ricon.re.kr/	21	무료	매달 건설 수주·경기 지표, 앞으로의 공급을 보는 자료	전문건설업계가 돈을 댐
+전문가	KB경영연구소	H:https://www.kbfg.com/kbresearch/report/reportList.do	30	무료	매달 주택시장 리뷰, 가장 긴 집값 시계열	주택대출을 파는 은행
+전문가	도쿄칸테이	H:https://www.kantei.ne.jp/report/	30	무료	일본 언론이 기준으로 쓰는 중고 아파트 통계	실거래가가 아니라 호가
+전문가	주택산업연구원	G!주산연|주택산업연구원!주택산업연구원 전망 OR 지수	14	무료	해마다 집값 전망, 매달 분양·입주 전망지수	주택업계가 돈을 댐. 누리집이 안 열려 기사로 봄
+전문가	하나금융연구소	G!하나금융연구소!하나금융연구소 주택 OR 부동산 OR 집값	21	무료	주택시장 전망과 자산가 조사	은행. 누리집이 안 열려 기사로 봄
+전문가	우리금융경영연구소	G!우리금융경영연구소!우리금융경영연구소	30	무료	금리·부동산 금융 분석	은행. 기사로 봄
+전문가	한국금융연구원	G!금융연구원|금융연!한국금융연구원 가계부채 OR 주택 OR 전망 OR 금리	21	무료	가계 빚·금리 전문	은행권 출연. 기사로 봄
+전문가	현대경제연구원	G!현대경제연구원|현대연!현대경제연구원 부동산 OR 주택 OR 전망	21	무료	경제 전망과 주택 경기 분석	대기업 계열. 기사로 봄
+전문가	토지주택연구원	G!토지주택연구원|LH연구원|LHRI!토지주택연구원	30	무료	공공주택·3기 신도시 연구	LH 소속. 기사로 봄
+전문가	서울연구원	G!서울연구원!서울연구원 주택 OR 주거 OR 경제	30	무료	서울 주거 실태 연구	서울시 출연. 기사로 봄
+전문가	한국부동산원	G!부동산원!한국부동산원 아파트 OR 집값 OR 전세	7	무료	정부 공식 가격 통계	표본조사. 기사로 봄
+전문가	국회예산정책처	G!예산정책처|예정처!국회예산정책처 주택 OR 철도 OR 부동산 OR 전망	30	무료	정부 사업의 비용을 따지는 국회 기관	기사로 봄
+전문가	국회입법조사처	G!입법조사처|입조처!국회입법조사처 주택 OR 부동산 OR 재건축 OR 철도	30	무료	제도의 허점을 짚는 국회 기관	기사로 봄
+전문가	국가데이터처	G!데이터처!국가데이터처 주택 OR 가구 OR 인구	14	무료	인구·가구·주택 소유 공식 통계	기사로 봄
+전문가	케이스실러 지수	G!Case-Shiller!"Case-Shiller" home prices	14	일부	미국 대표 집값 지수	두 달쯤 늦음
+전문가	실러·글레이저·잰디	G!Shiller|Glaeser|Zandi!(Shiller OR Glaeser OR "Mark Zandi") housing	30	일부	주택시장 연구로 이름난 경제학자들	발언은 원문과 날짜를 꼭 확인
+전문가	로런스 윤(전미부동산협회)	G!Yun|NAR|Pending Home|Existing-Home!"Lawrence Yun" home sales	14	일부	미국 기존주택 판매 통계	중개인 단체
+전문가	리얼터닷컴 연구	https://www.realtor.com/research/feed/	14	무료	미국 매물·거래 통계를 매주 냄	매물 사이트
+전문가	UBS 버블지수	G!UBS|Bubble Index!UBS "Real Estate Bubble Index"	60	무료	서울을 포함한 23개 도시를 같은 자로 비교	은행. 위험도이지 예측이 아님
+전문가	나이트프랭크·새빌스	G!Knight Frank|Savills!("Knight Frank" OR Savills) house prices	14	일부	세계 도시 집값 순위와 전망	집을 파는 중개회사
+전문가	하버드 주택연구센터	G!Harvard|Joint Center!"Joint Center for Housing Studies" Harvard	60	무료	미국 주거비 연구의 대표 기관	기사로 봄
+# 쉼	해외	월스트리트저널 경제	https://feeds.content.dowjones.io/public/rss/socialeconomyfeed	4	유료	미국 물가·금리·고용 보도	사설·칼럼은 의견
+# 쉼	해외	파이낸셜타임스 세계경제	https://www.ft.com/global-economy?format=rss	4	유료	각국 중앙은행과 세계 경기	-
+# 쉼	해외	이코노미스트	https://www.economist.com/finance-and-economics/rss.xml	7	유료	나라끼리 견준 집값·금리 분석	논조가 있는 잡지(시장 중시)
+# 쉼	해외	블룸버그	G:site:bloomberg.com (housing OR "home prices" OR condo OR mortgage)	4	유료	도쿄·홍콩·서울 부동산을 숫자로 보도	제목만 읽힘
+# 쉼	해외	로이터	G:site:reuters.com (housing OR "home prices" OR property OR mortgage)	4	일부	통신사라 사실 위주, 각국 집값 전망 설문을 정기로 함	제목만 읽힘
+# 쉼	해외	뉴욕타임스 경제	https://rss.nytimes.com/services/xml/rss/nyt/Economy.xml	5	유료	미국 경제 정책 심층 보도	-
+# 쉼	해외	가디언 주택	https://www.theguardian.com/money/property/rss	5	무료	세입자·주거비 쪽 시선, 본문 무료	진보 성향
+# 쉼	해외	재팬타임스	https://www.japantimes.co.jp/feed/	4	일부	도쿄 집값·일본 금리를 영어로	-
+# 쉼	해외	도요게이자이	https://toyokeizai.net/list/feed/rss	4	일부	일본 경제 주간지, 빈집·맨션 문제를 깊게 다룸	일본어라 옮길 때 숫자 다시 확인
+# 쉼	해외	사우스차이나모닝포스트 부동산	https://www.scmp.com/rss/96/feed	4	일부	홍콩·중국 본토 부동산	중국 정치 기사는 뺌
