@@ -4,7 +4,7 @@
 
     python3 tools/gate.py 글폴더                 # 사진·서식까지 끝난 글
     python3 tools/gate.py --text drafts/글폴더   # 원고 단계(1·2·6·7번만)
-    python3 tools/gate.py --review drafts/글폴더 11 2   # 검토자가 채점 뒤 직접 기록(총점, '사실' 점수) → 검토.txt
+    python3 tools/gate.py --review drafts/글폴더 0 0 3   # 사실 검토자가 직접 기록(남은 틀린 문장, 남은 센 문장, 새로 알게 된 것 수) → 검토.txt
 
 막는 것(하나라도 걸리면 끝 줄 '멈춤', 종료 코드 1):
   1. 뼈대: 제목, 요약(민솜 '본문 3줄 요약' 3줄 / 서울 '한눈에 보기' 5줄, 리뉴얼은 6줄까지), 소제목 2개 이상
@@ -17,7 +17,7 @@
   5-1. 형광펜: 서문·소제목의 모든 문단에 1개 이상(표·링크 줄 제외. 2026-12-25 민국 확정, 민국이 직접 말하기 전에는 빼거나 느슨하게 하지 않음)
   6. 근거.txt에 '사실 | 문서 | 쪽·주소' 줄이 3줄 이상
   7. 태그: 있고, 한글·영문·숫자만(네이버가 '-'·'·'를 거부)
-  8. 독립 검토: 검토.txt의 총점 10 이상·'사실' 2점, 채점 뒤 원고의 숫자가 안 바뀜(2026-12-28 민국 확정, 12월 29일 폴더부터 막음. 허브글 제외)
+  8. 독립 검토: 틀린 문장 0·센 문장 0·새로 알게 된 것 2개 이상, 검토 뒤 원고의 숫자가 안 바뀜(12-28 민국 확정, 12-29에 점수를 목록으로 바꿈. 옛 점수 기록은 총점 10·'사실' 2점으로 봄. 허브글 제외)
 문체·길이의 좋고 나쁨은 여기서 보지 않는다(rules/rubric.md로 검토 에이전트가 봄).
 """
 import hashlib, json, os, re, subprocess, sys, tempfile
@@ -51,13 +51,15 @@ def review_keys(text):
 
 
 def write_review(args):
-    if len(args) != 3 or not re.fullmatch(r"\d|1[0-2]", args[1]) or not re.fullmatch(r"[0-2]", args[2]):
-        sys.exit("사용법: python3 tools/gate.py --review 글폴더 총점(0~12) 사실점수(0~2)")
+    old = len(args) == 3 and re.fullmatch(r"\d|1[0-2]", args[1]) and re.fullmatch(r"[0-2]", args[2])  # 12-29 전 방식(총점, 사실)
+    if not old and not (len(args) == 4 and all(re.fullmatch(r"\d{1,2}", a) for a in args[1:])):
+        sys.exit("사용법: python3 tools/gate.py --review 글폴더 남은틀린문장수 남은센문장수 새로알게된것수")
     fdir = args[0] if os.path.isdir(args[0]) else os.path.join(ROOT, args[0])
     nums, whole = review_keys(open(os.path.join(fdir, "원고.txt"), encoding="utf-8").read())
     with open(os.path.join(fdir, "검토.txt"), "w", encoding="utf-8") as f:
-        f.write("총점: %s\n사실: %s\n숫자표시: %s\n원고표시: %s\n" % (args[1], args[2], nums, whole))
-    print("검토.txt 기록: 총점 %s, 사실 %s" % (args[1], args[2]))
+        rec = list(zip(("총점", "사실") if old else ("틀린문장", "센문장", "새로알게된것"), args[1:]))
+        f.write("".join("%s: %s\n" % r for r in rec) + "숫자표시: %s\n원고표시: %s\n" % (nums, whole))
+    print("검토.txt 기록: " + ", ".join("%s %s" % r for r in rec))
 
 
 def check_review(path, text):
@@ -67,15 +69,22 @@ def check_review(path, text):
     rec = dict(re.findall(r"^(\S+):\s*(\S+)", open(path, encoding="utf-8").read(), re.M))
     num = lambda k: int(rec[k]) if rec.get(k, "").isdigit() else -1
     stops, notes = [], []
-    if num("사실") != 2:
-        stops.append("독립 검토 '사실'이 2점이 아님(%s): 고친 뒤 재채점" % rec.get("사실", "없음"))
-    if num("총점") < 10:
-        stops.append("독립 검토 총점이 10점 미만(%s)" % rec.get("총점", "없음"))
+    if "사실" in rec:  # 12-29 전 방식의 기록
+        if num("사실") != 2:
+            stops.append("독립 검토 '사실'이 2점이 아님(%s): 고친 뒤 다시 검토" % rec["사실"])
+        if num("총점") < 10:
+            stops.append("독립 검토 총점이 10점 미만(%s)" % rec.get("총점", "없음"))
+    else:
+        for k in ("틀린문장", "센문장"):
+            if num(k) != 0:
+                stops.append("독립 검토에서 남은 %s %s개: 고친 뒤 바뀐 곳을 다시 검토" % (k, rec.get(k, "기록 없음")))
+        if num("새로알게된것") < 2:
+            stops.append("새로 알게 된 것이 2개 미만(%s): 더 조사" % rec.get("새로알게된것", "기록 없음"))
     nums, whole = review_keys(text)
     if rec.get("숫자표시") != nums:
-        stops.append("채점 뒤 원고의 숫자가 바뀜: 재채점할 것")
+        stops.append("검토 뒤 원고의 숫자가 바뀜: 바뀐 곳을 다시 검토받을 것")
     elif rec.get("원고표시") != whole:
-        notes.append("채점 뒤 문장이 바뀜: 조건·예외가 달라졌으면 재채점")
+        notes.append("검토 뒤 문장이 바뀜: 조건·예외가 달라졌으면 다시 검토")
     return stops, notes
 
 
