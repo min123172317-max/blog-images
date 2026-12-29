@@ -1,4 +1,4 @@
-# 공식 보도자료 (2026-12-30 06:48 기준, 최근 3일. 여기 제목은 공식 자료라 글감의 '원문'으로 바로 씁니다)
+# 공식 보도자료 (2026-12-30 08:27 기준, 최근 3일. 여기 제목은 공식 자료라 글감의 '원문'으로 바로 씁니다)
 
 ## 국토교통부 — 열림
 - 2026-12-30 | 받아 쓰던 지구 자전 정보, 이제 직접 만든다 | https://www.molit.go.kr/USR/NEWS/m_71/dtl.jsp?lcmspage=1&id=95092817
@@ -13,16 +13,16 @@
 - 2026-12-29 | 건물 사이 보행통로와 건물 앞 공간, 계획단계부터 활용·관리방안 모색 | https://www.molit.go.kr/USR/NEWS/m_71/dtl.jsp?lcmspage=1&id=95092806
 
 ## 경기도 뉴스 — 열림
+- 2026-12-30 | 경기도민 삶의 만족도 역대 최고…저출산 원인으로는 ‘일·가정 양립’ 첫 1위 | https://gnews.gg.go.kr/briefing/brief_gongbo_view.do?BS_CODE=s017&number=72410&period_1=&period_2=&search=0&keyword=&subject_Code=BO01&page=1
+- 2026-12-30 | 도민의 삶과 이야기가 책으로…경기도서관 ‘책 만드는 도서관’ 3기, 44권 출간 | https://gnews.gg.go.kr/briefing/brief_gongbo_view.do?BS_CODE=s017&number=72408&period_1=&period_2=&search=0&keyword=&subject_Code=BO01&page=1
+- 2026-12-30 | 경기도-교육청-축산물품질평가원, G마크 우수축산물 학교급식 ‘종이 없는 검수’ 전면 시행 | https://gnews.gg.go.kr/briefing/brief_gongbo_view.do?BS_CODE=s017&number=72407&period_1=&period_2=&search=0&keyword=&subject_Code=BO01&page=1
+- 2026-12-30 | 경기도 이동노동자 쉼터 31곳으로 확대…부천 송내역에 1월4일 개소 | https://gnews.gg.go.kr/briefing/brief_gongbo_view.do?BS_CODE=s017&number=72406&period_1=&period_2=&search=0&keyword=&subject_Code=BO01&page=1
 - 2026-12-29 | 경기도, 남부자치경찰위원장에 배용주 전 경기남부경찰청장 임명 | https://gnews.gg.go.kr/briefing/brief_gongbo_view.do?BS_CODE=s017&number=72412&period_1=&period_2=&search=0&keyword=&subject_Code=BO01&page=1
 - 2026-12-29 | 경기도, 도의회와 가평 재해복구사업장 추진상황 점검 | https://gnews.gg.go.kr/briefing/brief_gongbo_view.do?BS_CODE=s017&number=72411&period_1=&period_2=&search=0&keyword=&subject_Code=BO01&page=1
 - 2026-12-29 | 경기도서관, 7개 대학과 함께한 ‘학교 밖 캠퍼스’ 성과공유회 개최 | https://gnews.gg.go.kr/briefing/brief_gongbo_view.do?BS_CODE=s017&number=72409&period_1=&period_2=&search=0&keyword=&subject_Code=BO01&page=1
 - 2026-12-29 | 포천~철원 고속도로 예타 통과…50분 거리 15분으로 | https://gnews.gg.go.kr/briefing/brief_gongbo_view.do?BS_CODE=s017&number=72405&period_1=&period_2=&search=0&keyword=&subject_Code=BO01&page=1
 - 2026-12-29 | 경기도, 제5차 국가철도망 도민설명회 개최… 신규 철도사업 29개 신속 추진 추미애, “길에서 낭비되는 시간 줄이는 교통 대전환 약속 지킬 것” | https://gnews.gg.go.kr/briefing/brief_gongbo_view.do?BS_CODE=s017&number=72404&period_1=&period_2=&search=0&keyword=&subject_Code=BO01&page=1
 - 2026-12-29 | 인공지능 시대, 일자리의 틀을 바꾸다… 경기도일자리재단, 중장년 직무 발굴 방안 제시 | https://gnews.gg.go.kr/briefing/brief_gongbo_view.do?BS_CODE=s017&number=72401&period_1=&period_2=&search=0&keyword=&subject_Code=BO01&page=1
-- 2026-12-29 | 경기도, ‘2026년 야생동물 생태보전학습’ 성료. 5,125명 참여 | https://gnews.gg.go.kr/briefing/brief_gongbo_view.do?BS_CODE=s017&number=72400&period_1=&period_2=&search=0&keyword=&subject_Code=BO01&page=1
-- 2026-12-29 | 다문화·외국인 가정도 영유아발달지원서비스 쉽게 이용…경기도, 다국어 홍보영상 제작 | https://gnews.gg.go.kr/briefing/brief_gongbo_view.do?BS_CODE=s017&number=72399&period_1=&period_2=&search=0&keyword=&subject_Code=BO01&page=1
-- 2026-12-29 | 경기도, 내년부터 31개 시군에 방문 운동·맞춤형 식사 배달 서비스 | https://gnews.gg.go.kr/briefing/brief_gongbo_view.do?BS_CODE=s017&number=72398&period_1=&period_2=&search=0&keyword=&subject_Code=BO01&page=1
-- 2026-12-29 | 경기도, 노후계획도시 정비 속도 높인다…사전검토 지원 강화 | https://gnews.gg.go.kr/briefing/brief_gongbo_view.do?BS_CODE=s017&number=72397&period_1=&period_2=&search=0&keyword=&subject_Code=BO01&page=1
 
 ## 청와대 — 열림
 - 2026-12-29 | 사이버 안보 관련 송기호 국가안보실 제3차장 브리핑 | https://www.president.go.kr/briefings/C1u1pO1q
