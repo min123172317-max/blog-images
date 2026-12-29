@@ -38,6 +38,8 @@
  * v16: 형광펜 번짐이 v15에도 그대로 → 대표 사진에서 나눠 붙이기를 끔(본문 통째, 네이버가 사진을 다시 올리면 그 사진을 대표로).
  *      관련 글은 '함께 읽으면' 줄까지 → 카드 → 유의사항, 나누는 곳 끝에 빈칸(\u00A0). 카테고리는 리액트 처리기 직접 호출 추가. 목록에 '지난 진단 복사'.
  * v17: 카테고리 아래 칸을 칸 전체 글자로 찾기, 링크 창 '확인' 단추를 창 전체에서 찾아 누르기(12/10 진단).
+ * v54: 12/29 민국 — 목록을 띄울 때마다 '글 불러오는 중… 345'로 몇 초 걸림(v53이 모든 글의 본문을 매번 읽음) → 제목·태그 같은 목록 정보만 폰에 적어 두고(msPubIdx),
+ *      깃허브 폴더 목록의 내용 번호(sha)가 달라진 글과 새 글만 읽음. 폴더 목록은 매번 전부 받으므로 빠지는 글은 없음. 본문은 고른 글만 그때 새로 받음.
  * v53: 12/27 민국 — 연말결산 ⑮~⑳(12/20 폴더)이 목록·한꺼번에 예약에 안 보임: 그 블로그 최근 40편까지만 훑고 20편만 보여 줘서, 하루 10편씩 쌓이자 밀려남.
  *      날짜·개수 제한 없이 안 올린 글을 모두 보여 줌. 올린 글을 가려내려고 블로그 글 목록도 150편 → 11월 10일까지 전부 읽음. 다 못 읽으면 맨 위에 ⚠️. 받은 글은 저장해 두 번째부터 빠름.
  * v52: 12/26 민국 — v51의 백그라운드 시험 단추를 뺌(번거로워 그만하기로 함, 결과는 rules/archive/handoff_tests.md 7-27).
@@ -109,7 +111,7 @@
   var RAW = 'https://raw.githubusercontent.com/' + REPO + '/main/';
   var API = 'https://api.github.com/repos/' + REPO + '/contents/?ref=main';
   var SCAN_MAX = 40;  // Scriptable 무인 모드만: 최근 이만큼(대기열 글은 따로 불러옴). 사람이 보는 목록은 v53부터 전부 훑음
-  var VER = 'v53';
+  var VER = 'v54';
   var REP_UPLOAD = false;  // B안 스위치(나눠 붙이기 + 앞부분 끝 줄바꿈 없는 빈칸). 기본은 끔
   var REP_REPLACE = true;  // v18 A안: 통째 붙인 뒤 첫 사진 칸 선택 → 위 도구줄 '교체' → 파일칸에 00.jpg → 그 자리에서 네이버 사진 → '대표'. 형광펜에 손대지 않음
   var REP_UPLOAD_NOTE = '';  // v16: 끔. 대표 사진에서 본문을 나눠 붙이면 커서가 형광펜을 이어받아 번짐(12/9·12/10 위례) → 통째 붙여넣고, 네이버가 사진을 스스로 다시 올린 뒤 대표 지정
@@ -1182,6 +1184,27 @@
   }
   // kind = 'seoul'(서울 아이디 화면) / 'minsom' / ''(아이디 모름: 전부)
   // v53: 날짜·개수 제한 없이 모든 글 폴더를 훑음(전에는 그 블로그 최근 40편까지만 봐서 그보다 오래된 안 올린 글이 안 보였음)
+  // v54: 목록에 필요한 것만 적어 둔 표. 폴더 → { s 내용 번호, a 그 번호를 처음 본 때, ok 믿어도 됨, t 제목, b 서울, i 사진 수, g 태그, r '함께 읽으면' 줄, x 글 아님 }
+  //   깃허브 본문 주소는 고친 뒤 5분쯤 옛 내용을 줄 수 있어, 최근 글은 번호를 처음 본 지 10분 뒤에 다시 읽은 것부터 믿음. 이름은 msPub…이라야 청소(OWN_RE)에서 안 지워짐
+  function idxLoad() { try { return JSON.parse(localStorage.getItem('msPubIdx') || '{}') || {}; } catch (e) { return {}; } }
+  function idxPost(name, e) { return e.x ? null : { folder: name, title: e.t, seoul: !!e.b, imgs: e.i, tags: e.g || [], hasRelLine: !!e.r }; }  // src 없음 → 쓰기 전에 fillPost
+  function idxEntry(x, p, was) {
+    var a = was && was.s === x.sha ? was.a : Date.now(), fd = folderDay(x.name);
+    var e = { s: x.sha, a: a, ok: (fd != null && todayNum() - fd > 3) || Date.now() - a > 600000 ? 1 : 0 };
+    if (!p) e.x = 1; else { e.t = p.title; e.b = p.seoul ? 1 : 0; e.i = p.imgs; e.g = p.tags.slice(0, 15); e.r = p.hasRelLine ? 1 : 0; }
+    return e;
+  }
+  // 고른 글의 본문을 새로 받아 채움(목록에서 온 글은 본문이 없음)
+  async function fillPost(p) {
+    if (p.src) return p;
+    for (var k = 0; ; k++) {
+      try {
+        var q = await loadPost(p.folder);
+        if (!q) throw new Error('글을 찾지 못함: ' + p.folder);
+        return Object.assign(p, q);
+      } catch (e) { if (k >= 2) throw e; await sleep(700); }
+    }
+  }
   var loadMiss = 0, WARN_AT = '<!--warn-->';
   async function listPosts(kind) {
     var r = await fetch(API, { cache: 'no-store' });
@@ -1190,19 +1213,23 @@
     var dirs = items.filter(function (x) { return x.type === 'dir' && /^\d{6}-/.test(x.name) && !/-test$/.test(x.name); })
       .sort(function (a, b) { return a.name < b.name ? 1 : -1; });
     var fit = function (p) { return p && (!kind || (kind === 'seoul') === !!p.seoul); };
-    var got = [], next = 0, n = 0, box = null;
+    var got = [], next = 0, n = 0, box = null, idx = idxLoad(), keep = {}, need = 0;
     loadMiss = 0;
+    var hit = function (x) { var e = idx[x.name]; return e && e.ok && e.s === x.sha ? e : null; };
+    dirs.forEach(function (x) { if (hit(x)) keep[x.name] = idx[x.name]; else { need++; if (idx[x.name] && idx[x.name].s === x.sha) keep[x.name] = idx[x.name]; } });
     try { box = await caches.open('ms-posts'); } catch (e) {}
     var work = async function () {
       while (next < dirs.length && !(AUTO && got.filter(fit).length >= SCAN_MAX)) {
-        var i = next++;
-        try { got[i] = await loadCached(dirs[i], box); } catch (e) { loadMiss++; }
-        if (++n % 20 === 0 && !AUTO) say('⏳ 글 불러오는 중… ' + n + '/' + dirs.length);
+        var i = next++, x = dirs[i], e0 = hit(x);
+        if (e0) { got[i] = idxPost(x.name, e0); continue; }
+        try { got[i] = await loadCached(x, box); keep[x.name] = idxEntry(x, got[i], idx[x.name]); } catch (e) { loadMiss++; }
+        if (++n % 20 === 0 && !AUTO) say('⏳ 새 글 읽는 중… ' + n + '/' + need);
       }
     };
     var ws = []; for (var k = 0; k < 16; k++) ws.push(work());
     await Promise.all(ws);
-    if (box) try {  // 고쳐져서 안 쓰는 옛 내용 지우기
+    if (need) try { localStorage.setItem('msPubIdx', JSON.stringify(keep)); } catch (e) {}  // 못 적으면 다음에 다시 읽을 뿐
+    if (box && need) try {  // 고쳐져서 안 쓰는 옛 내용 지우기
       var live = {}; dirs.forEach(function (x) { live['/__ms/' + x.name + '/' + x.sha] = 1; });
       (await box.keys()).forEach(function (q) { if (!live[new URL(q.url).pathname]) box.delete(q); });
     } catch (e) {}
@@ -3096,7 +3123,7 @@
     return out;
   }
   function queueOpt(post0, it) {
-    var post = makePost(post0.folder, post0.src, {});
+    var post = post0.src ? makePost(post0.folder, post0.src, {}) : post0;  // v54: 시간표의 카테고리는 목록 정보(제목·태그)로 충분
     var rel = related(post), gc = guessCat(post, rel);
     rel = relOrPopular(post, rel);
     var relUrl = post.hasRelLine && rel.length ? 'https://m.blog.naver.com/' + (ctx.id || blogId() || 'minsoaa') + '/' + rel[0].x.no : '';
@@ -3307,7 +3334,8 @@
       bindClose();
       return;
     }
-    var c = qt.list[0], o = queueOpt(c.p, c.it), w = c.it.when;
+    var c = qt.list[0]; await fillPost(c.p);
+    var o = queueOpt(c.p, c.it), w = c.it.when;
     say('🤖 무인 예약 발행 (' + VER + ')<div style="font-weight:400;font-size:3.4vw;margin-top:1vw">' + c.p.title.replace(/</g, '&lt;') + '<br>' + w.mo + '/' + w.d + ' ' + pad2(w.h) + ':' + pad2(w.m) + ' · ' + (o.cat || '카테고리 자동') + (plan ? ' · ' + (qt.done.length + qt.skipped.length + 1) + '/' + (qt.done.length + qt.skipped.length + qt.list.length) + '편째' : ' · 남은 글 ' + qt.list.length + '편') + '</div>');
     await sleep(800);
     run(makePost(c.p.folder, c.p.src, o), o);
@@ -3408,7 +3436,12 @@
       var tog = document.getElementById('ms-oldtog');
       if (tog) tog.onclick = function () { var o = document.getElementById('ms-olds'), open = o.style.display !== 'none'; o.style.display = open ? 'none' : 'block'; tog.textContent = '발행한 글 ' + olds.length + '개 ' + (open ? '보기 ▾' : '접기 ▴'); };
       ui().querySelectorAll('button[data-i]').forEach(function (b) {
-        b.onclick = function () { var p = posts[+b.getAttribute('data-i')]; showOptions(p, function () { start(true); }); };
+        b.onclick = async function () {
+          var p = posts[+b.getAttribute('data-i')];
+          if (!p.src) { b.disabled = true; b.style.opacity = '0.5'; }
+          try { await fillPost(p); } catch (e) { fail('글 불러오기 실패', e); return; }
+          showOptions(p, function () { start(true); });
+        };
       });
       done('목록 표시됨: 화면에서 글을 고르세요');
     } catch (e) {
@@ -3418,7 +3451,7 @@
     }
   }
 
-  if (window.__msTest) { window.__msTest({ buildPlan: buildPlan, lateFrom: lateFrom, planStart: planStart, takenTimes: takenTimes, planTodo: planTodo, showPlanner: showPlanner, runQueue: runQueue, stallWatch: stallWatch, setLoop: function (v) { QUEUE_LOOP = v; }, pubState: pubState, insertCard: insertCard, allDocs: allDocs, ensureBlank: ensureBlank, blankInfo: blankInfo, editorDoc: editorDoc, loadQueue: loadQueue, queueTodo: queueTodo, queueSkip: queueSkip, say: say, autoPublish: autoPublish, publishPrep: publishPrep, makePost: makePost, related: related, guessCat: guessCat, ctx: ctx, showOptions: showOptions, watchReopen: watchReopen, replaceRep: replaceRep, uploadInPlace: uploadInPlace, setRep: setRep, hlDiag: hlDiag, readState: readState, pubDiag: function () { return pubDiag; }, pubState: pubState, markPubDone: markPubDone, setNowTime: setNowTime, judge: judge, listPosts: listPosts, optKey: optKey, injectThumb: injectThumb, insertCard: insertCard, loadPost: loadPost, stripUrlText: stripUrlText, cardCount: cardCount, pubMatch: pubMatch, setPosts: function (ps) { pubHits = null; pubMatch(ps); } }); return; }  // 시험용(평소엔 없음)
+  if (window.__msTest) { window.__msTest({ buildPlan: buildPlan, lateFrom: lateFrom, planStart: planStart, takenTimes: takenTimes, planTodo: planTodo, showPlanner: showPlanner, runQueue: runQueue, stallWatch: stallWatch, setLoop: function (v) { QUEUE_LOOP = v; }, pubState: pubState, insertCard: insertCard, allDocs: allDocs, ensureBlank: ensureBlank, blankInfo: blankInfo, editorDoc: editorDoc, loadQueue: loadQueue, queueTodo: queueTodo, queueSkip: queueSkip, say: say, autoPublish: autoPublish, publishPrep: publishPrep, makePost: makePost, related: related, guessCat: guessCat, ctx: ctx, showOptions: showOptions, watchReopen: watchReopen, replaceRep: replaceRep, uploadInPlace: uploadInPlace, setRep: setRep, hlDiag: hlDiag, readState: readState, pubDiag: function () { return pubDiag; }, pubState: pubState, markPubDone: markPubDone, setNowTime: setNowTime, judge: judge, listPosts: listPosts, fillPost: fillPost, optKey: optKey, injectThumb: injectThumb, insertCard: insertCard, loadPost: loadPost, stripUrlText: stripUrlText, cardCount: cardCount, pubMatch: pubMatch, setPosts: function (ps) { pubHits = null; pubMatch(ps); } }); return; }  // 시험용(평소엔 없음)
   start();
   setTimeout(function () { done('실행됨'); }, 8000);
 })();
