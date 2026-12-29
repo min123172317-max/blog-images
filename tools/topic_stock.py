@@ -6,6 +6,7 @@
     python3 -I tools/topic_stock.py hot [--save]         # 지금 화제인데 창고에 글감이 없는 것부터 보여 주기(--save: data/stock/hot.md로 남김)
     python3 -I tools/topic_stock.py check 파일.md [...]  # 올리기 전 양식 검사 + 검색어 자동완성 O/X
     python3 -I tools/topic_stock.py list [--seoul]       # 지금 쓸 수 있는 글감을 한 표로(겹친 출처·요즘 쓴 주제 표시)
+    python3 -I tools/topic_stock.py asked [--days 14]    # 독자가 실제로 쳐서 들어온 물음(⭐ 글감 재료)
     python3 -I tools/topic_stock.py use 파일이름#번호 글폴더   # 방을 열기 전에 '사용' 표시
 
 버리지 않는다: 겹치거나 약한 글감도 창고에 남기고 list에서 표시만 한다.
@@ -22,6 +23,7 @@ LOG = os.path.join(STOCK, "cafe_log.tsv")
 USED = os.path.join(STOCK, "used.tsv")
 LOG_COLS = ["처음", "최근", "블로그", "출처", "게시판", "제목", "조회", "지난조회", "댓글", "주소"]
 KEEP_DAYS = 14          # 카페 기록을 남기는 날
+ASKING = re.compile(r"위치|출구|노선도|노선 |개통|완공|준공|착공|시기|시간|언제|몇|일정|발표|예정|후보지|부지|정차|요금|시세|가격|분담금|세대수|입주|조감도|진행|현황|연장|호재")
 RECENT_DAYS = 7         # '요즘 씀'으로 보는 날
 NEED = ["블로그", "주제키", "출처", "검색어", "질문", "기한"]
 SOURCES = ("홈판", "고시", "보도자료", "정책브리핑", "카페", "호갱노노", "검색어", "뉴스", "유튜브")
@@ -358,7 +360,7 @@ def cmd_check(a):
                 err.append("세금·청약은 쓰지 않는 주제")
             bad += len(err)
             print("  %s. %s%s" % (c["번호"], " ".join("%s(%s)" % (w, sug[w]) for w in words(c)) or "검색어 없음",
-                                  "  ← 고칠 것: " + " / ".join(err) if err else "") + ("  ★요즘 씀: " + ", ".join(hot) if hot else ""))
+                                  "  ← 고칠 것: " + " / ".join(err) if err else "") + ("  ◇요즘 씀: " + ", ".join(hot) if hot else ""))
     try:
         print("\n참고(막지 않음): 화제 상위 10개 중 창고에 글감이 없는 것 " + ", ".join("%s %d/%d" % (b, m, n) for b, (m, n) in missing(hot_rows(10)).items())
               + " — `hot`으로 무엇인지 봅니다")
@@ -394,6 +396,7 @@ def cmd_list(a):
             half.append(os.path.basename(p))
         cards += got
     blog = "서울" if a.seoul else "민솜"
+    typed = {squash(q["말"]): q for q in asked_words(None)}
     live = [c for c in cards if c["id"] not in used and c.get("블로그") == blog and (deadline(c) or dt.date.max) >= now().date()]
     recent = recent_posts()
     heat = {}
@@ -415,14 +418,48 @@ def cmd_list(a):
         g["관심"] = max([v for w, v in heat.items() if any(same(w, x) for x in g["이름"])] or [0])
         g["요즘"] = sorted({"%s %s" % (w, recent[r]) for w in g["이름"] for r in recent if same(w, r)})
     groups.sort(key=lambda g: (g["관심"] < 2000, -g["관심"] if g["관심"] >= 2000 else 0, bool(g["요즘"]), -len(g["출처"]), -g["관심"]))
-    print("# %s 창고: 글감 %d개, 주제 %d묶음 (화제 2,000 이상이 먼저, 요즘 %d일 안에 쓴 이름은 ★)" % (blog, len(live), len(groups), RECENT_DAYS))
+    print("# %s 창고: 글감 %d개, 주제 %d묶음 (화제 2,000 이상이 먼저, 요즘 %d일 안에 쓴 이름은 ◇, 독자가 실제로 친 말은 ⭐)" % (blog, len(live), len(groups), RECENT_DAYS))
     for g in groups:
         print("\n[%s] 출처 %d곳(%s) · 화제 %d%s" % (", ".join(sorted(g["이름"])[:5]) or "이름 없음", len(g["출처"]), "·".join(g["출처"]),
-              g["관심"], " · ★요즘 씀: " + ", ".join(g["요즘"]) if g["요즘"] else ""))
+              g["관심"], " · ◇요즘 씀: " + ", ".join(g["요즘"]) if g["요즘"] else ""))
         for c in g["글감"]:
-            print("  %s | %s | ~%s | %s" % (c["id"], c["제목안"], c.get("기한", "?")[:10], ", ".join(words(c)[:3])))
+            star = [q for q in (typed.get(squash(w)) for w in words(c)) if q]
+            print("  %s%s | %s | ~%s | %s" % ("⭐ " if star else "", c["id"], c["제목안"], c.get("기한", "?")[:10],
+                  ", ".join('"%s" %s%%' % (q["말"], q["비중"]) for q in star[:2]) or ", ".join(words(c)[:3])))
     if half:
         print("\n'상태: 완료'가 없는 파일(올리는 중일 수 있음):", ", ".join(half))
+
+
+squash = lambda s: re.sub(r"\s", "", s).lower()
+
+
+def asked_words(days):
+    """독자가 실제로 쳐서 들어온 말 가운데 물음이 든 것(data/post_stats/의 유입 검색어). 이름만 친 말은 무엇이 궁금한지 몰라서 뺀다"""
+    best = {}
+    for p in sorted(glob.glob(os.path.join(ROOT, "data", "post_stats", "2*.tsv"))):
+        for r in read_tsv(p):
+            try:
+                if days and (now().date() - dt.date.fromisoformat(r.get("checked") or "")).days > days:
+                    continue
+            except ValueError:
+                continue
+            for part in (r.get("keywords") or "").split(";"):
+                m = re.match(r"\s*(.+?)\s+([\d.]+)\s*%?\s*$", part)
+                if m and ASKING.search(m.group(1)):
+                    q = {"말": m.group(1), "비중": m.group(2), "블로그": "서울" if r.get("blog") == "minsadong17" else "민솜",
+                         "글": r.get("title") or "", "조회": r.get("views") or "?"}
+                    k = squash(q["말"])
+                    if k not in best or float(q["비중"]) > float(best[k]["비중"]):
+                        best[k] = q
+    return sorted(best.values(), key=lambda q: -float(q["비중"]))
+
+
+def cmd_asked(a):
+    """⭐ 글감 재료: 이 말로 들어온 글을 열어 답이 있는지 보고, 없거나 늦으면 새 글감으로 낸다"""
+    got = asked_words(a.days)
+    print("# 독자가 실제로 친 물음 %d개 (최근 %d일 통계, 비중은 그 글 유입 가운데 몫)" % (len(got), a.days))
+    for q in got:
+        print('⭐ [%s] "%s" %s%% ← %s (조회 %s)' % (q["블로그"], q["말"], q["비중"], q["글"][:45], q["조회"]))
 
 
 def cmd_use(a):
@@ -448,9 +485,10 @@ def main():
     h = sp.add_parser("hot"); h.add_argument("--top", type=int, default=25); h.add_argument("--save", action="store_true")
     k = sp.add_parser("check"); k.add_argument("files", nargs="+")
     l = sp.add_parser("list"); l.add_argument("--seoul", action="store_true")
+    q = sp.add_parser("asked"); q.add_argument("--days", type=int, default=14)
     u = sp.add_parser("use"); u.add_argument("card"); u.add_argument("folder")
     a = ap.parse_args()
-    {"cafe": cmd_cafe, "hot": cmd_hot, "check": cmd_check, "list": cmd_list, "use": cmd_use}[a.cmd](a)
+    {"cafe": cmd_cafe, "hot": cmd_hot, "check": cmd_check, "list": cmd_list, "asked": cmd_asked, "use": cmd_use}[a.cmd](a)
 
 
 if __name__ == "__main__":

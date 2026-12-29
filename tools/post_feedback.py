@@ -5,7 +5,7 @@
 실행(저장소 맨 위에서)
   python3 -I tools/post_feedback.py exposure          # 발행 7일·30일 된 글이 검색에 나오는지 재서 data/exposure.tsv에 추가(약 1분, 남으면 다시 실행)
   python3 -I tools/post_feedback.py exposure --find "브레인시티"   # 제목에 이 말이 든 글만 지금 바로
-  python3 -I tools/post_feedback.py pick              # 통계 화면을 열어 볼 글 15편까지 고르기
+  python3 -I tools/post_feedback.py pick              # 통계 화면을 열어 볼 글 25편까지 고르기(새 글 먼저, 남는 자리는 한 번도 안 본 옛 글)
   python3 -I tools/post_feedback.py report            # 노출 + 조회수로 글마다 원인 진단
   python3 -I tools/post_feedback.py report --day 2026-12-26   # 그날 노출이나 통계가 새로 들어온 글만(중앙값은 전체 기준)
 
@@ -36,6 +36,7 @@ EXPO = os.path.join(ROOT, "data", "exposure.tsv")
 EXPO_FIELDS = ["checked", "blog", "logNo", "date", "point", "keyword", "suggest", "briefing", "rank", "total", "above", "title"]
 STAT_FIELDS = ["checked", "blog", "logNo", "title", "views", "search_pct", "keywords", "source"]
 POINTS = {7: range(7, 14), 30: range(30, 38)}   # 며칠째 잴지: 이 기간 안에 한 번
+PICK = 25       # 하루에 통계를 볼 글 수. 하루 20편을 내도 새 글이 밀리지 않게
 norm = lambda s: re.sub(r"[^0-9A-Za-z가-힣]", "", s or "")
 
 
@@ -265,13 +266,31 @@ def seen_well(rs):
     return any(r["suggest"] == "O" and (r["briefing"] == "인용" or 1 <= int(r["rank"]) <= 3) for r in rs)
 
 
+def unseen_old(st):
+    """발행 15일이 넘었는데 조회수를 한 번도 안 본 글, 최근 것부터 (2026-12-29 민국: 쓴 글을 모두 본다)"""
+    posts = {r["logNo"]: (r["date"], r["blog"], r["logNo"], r["title"]) for r in read(EXPO)}
+    for r in read(os.path.join(ROOT, "data", "blog_stats.tsv")):
+        posts.setdefault(r["logNo"], (r["date"], "minsoaa", r["logNo"], r["title"]))
+    out = []
+    for n, p in posts.items():
+        try:
+            age = (today() - dt.date.fromisoformat(p[0])).days
+        except ValueError:
+            continue
+        if age > 14 and not st.get(n, {}).get("views"):
+            out.append(p)
+    return sorted(out, reverse=True)
+
+
 def cmd_pick(a):
     ex, st = exposure_at(7), stats()
     cand = {n: rs for n, rs in ex.items() if views_of(st.get(n, {}), rs[0]["date"]) is None and 7 <= (today() - dt.date.fromisoformat(rs[0]["date"])).days <= 14}
     well = [n for n in cand if seen_well(cand[n])]
     key = lambda n: cand[n][0]["date"]
-    chosen = sorted(cand, key=key)[:15]     # 고르지 않고 오래된 글부터 모두: 잘 보이는 글만 보면 중앙값이 틀어짐
-    if not chosen:
+    chosen = sorted(cand, key=key)[:PICK]     # 고르지 않고 오래된 글부터 모두: 잘 보이는 글만 보면 중앙값이 틀어짐
+    old = unseen_old(st)
+    chosen_old = old[:PICK - len(chosen)]
+    if not chosen and not chosen_old:
         sys.exit("볼 글이 없습니다(exposure를 먼저 실행하거나 이미 다 채움)")
     lines = []
     for i, n in enumerate(chosen, 1):
@@ -279,6 +298,9 @@ def cmd_pick(a):
         lines.append("%d. [%s %s] %s\n   https://m.blog.naver.com/%s/%s  (%s)" % (
             i, BLOGS[r["blog"]], r["date"][5:], r["title"], r["blog"], n,
             "검색에 잘 보임 — 정말 눌리는지 확인" if n in well else "검색에 안 보임 — 어디서 들어오는지 확인"))
+    for i, (d, blog, n, title) in enumerate(chosen_old, len(chosen) + 1):
+        lines.append("%d. [%s %s] %s\n   https://m.blog.naver.com/%s/%s  (옛 글, 통계를 처음 봄 — 조회수와 유입 검색어)" % (i, BLOGS[blog], d, title, blog, n))
+    lines.append("\n새 글 %d편 가운데 %d편, 한 번도 안 본 옛 글 %d편 가운데 %d편" % (len(cand), len(chosen), len(old), len(chosen_old)))
     text = "\n".join(lines)
     print(text)
     with open(os.path.join(ROOT, "data", "post_stats", "todo.md"), "w", encoding="utf-8") as f:
