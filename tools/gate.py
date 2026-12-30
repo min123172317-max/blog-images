@@ -13,6 +13,7 @@
   3. 사진: 지시.txt의 사진마다 출처와 파일이 있음, 폴더의 사진이 모두 쓰임, 00.jpg 있음
   3-0. 민솜 글에 검은 지도 썸네일이 있으면 멈춤(서울 전용)
   3-1. 지도 썸네일(지도.json): 제목 숫자와 구역 이름이 원고에 있음, 00.jpg가 지금 지도.json으로 만든 것임, 출처에 OpenStreetMap
+  3-2. 민솜 썸네일(썸네일.json): 그림에 쓴 금액이 원고에 있음, 00.jpg가 지금 설정으로 만든 것임, 출처가 맞음, 서울 글이면 멈춤
   4. 사진 겹침: tools/img_dup.py에 '멈춤'이 없음
   5. 서식: index.html이 지금 원고·지시로 만든 것과 같음
   5-1. 형광펜: 서문·소제목의 모든 문단에 1개 이상(표·링크 줄 제외. 2026-12-25 민국 확정, 민국이 직접 말하기 전에는 빼거나 느슨하게 하지 않음)
@@ -48,6 +49,15 @@ def conf_key(conf):
     s = "|".join([conf["tag"], conf["title"], conf["sub"], conf.get("note", "")] + [x["name"] for x in named]
                  + [x["status"] for x in conf.get("lines", [])] + ["%.5f,%.5f" % tuple(q) for q in pts])
     return b"MAPKEY:" + hashlib.sha1(s.encode("utf-8")).hexdigest().encode()
+
+
+def thumb_key(folder):
+    """minsom_thumb.js가 그림 끝에 붙이는 표시. 설정이나 실거래 자료가 바뀌면 달라진다."""
+    raw = open(os.path.join(folder, "썸네일.json"), "rb").read()
+    deals = json.loads(raw).get("deals")
+    if deals:
+        raw += open(os.path.join(folder, deals), "rb").read()
+    return b"MTKEY:" + hashlib.sha1(raw).hexdigest().encode()
 
 
 def review_keys(text):
@@ -205,6 +215,27 @@ def main():
                 stops.append("00.jpg가 지금 지도.json으로 만든 그림이 아님(map_thumb.js를 다시 돌릴 것)")
         elif ms["seoul"]:
             notes.append("서울 글인데 지도 썸네일이 아님: 고시 도면을 못 구했거나 구역·노선이 없는 글일 때만(image.md)")
+
+        # 3-2. 민솜 썸네일(점도표, 역 옆 단지, 노선)
+        has_mt = os.path.exists(p("00.jpg")) and b"MTKEY:" in open(p("00.jpg"), "rb").read()[-64:]
+        if ms["seoul"] and (has_mt or os.path.exists(p("썸네일.json"))):
+            stops.append("서울 글에 민솜 블로그의 흰 썸네일을 씀: 검은 지도(map_thumb.js)로 바꿀 것")
+        elif has_mt and not os.path.exists(p("썸네일.json")):
+            stops.append("00.jpg는 minsom_thumb.js로 만든 그림인데 썸네일.json이 없음")
+        elif os.path.exists(p("썸네일.json")):
+            conf = json.load(open(p("썸네일.json"), encoding="utf-8"))
+            flat = re.sub(r"[\s,]", "", text)
+            for v in conf.get("shown", []):
+                if not re.search(r"(?<![\d억])" + re.escape(re.sub(r"[\s,]", "", v)), flat):
+                    stops.append("썸네일의 금액이 원고에 없음: " + v)
+            if os.path.exists(p("00.jpg")) and (conf.get("deals") and not os.path.exists(p(conf["deals"])) or thumb_key(p("")) not in open(p("00.jpg"), "rb").read()[-64:]):
+                stops.append("00.jpg가 지금 썸네일.json으로 만든 그림이 아님(minsom_thumb.js를 다시 돌릴 것)")
+            cap = [l for l in open(spec_path, encoding="utf-8") if re.match(r"사진:\s*00\.jpg", l)] if os.path.exists(spec_path) else []
+            need = "실거래" if conf.get("deals") else "OpenStreetMap"
+            if cap and need not in cap[0]:
+                stops.append("썸네일 출처에 '%s'가 없음" % need)
+            if conf.get("kind") == "line":
+                notes.append("노선 지도 썸네일: 공식 문서 그림도 문서 표지도 없을 때만 씀(renewal.md '썸네일')")
 
         # 4. 겹침
         r = subprocess.run([sys.executable, "-I", os.path.join(ROOT, "tools", "img_dup.py"), name],
