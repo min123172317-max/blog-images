@@ -3434,3 +3434,8 @@ JTX 민자적격성조사,내년 상반기쯤 마무리 예상,경강선 연장 
 반월도서관 10월 개관,봉담 독서문화공간 4월 개관,다올공원도서관 2031년	화성특례시의회	제256회 제3일 문화체육위원회 행정사무감사 회의록(2026-11-23)	https://council.hscity.go.kr/cnts/mnt/mntsViewer.php?schSn=7875	-	공정률·계약 해지는 7968(12-01)	261230-hwaseong-budget(본문)
 동탄트램 591억 LH 부담금,차량 선급금 501억,8월 본공사	화성특례시의회	제256회 제1차 도시건설위원회 회의록(2026-11-26)	https://council.hscity.go.kr/cnts/mnt/mntsViewer.php?schSn=7933	-	본공사 시기는 7919(11-23 행감)	261230-hwaseong-budget(본문)
 5차 국가철도망 확정 고시,경기남부광역철도 52.8km 49878억,수도권 20개 표	국토교통부	고시 제2026-905호(2026-12-30) 고시문 PDF 6쪽	https://www.molit.go.kr/USR/BORD0201/m_69/DTL.jsp?id=N01_B&mode=view&idx=271085	4쪽	보도자료 표와 값 같음. curl --http1.1 쿠키 저장·Referer로 여러 번 되풀이하면 받아짐	261230-gg-south-rail-final/01b.jpg
+화성교육지원청,양주교육지원청,하남교육지원청,2027년 9월 개청	경기도교육청	교육지원청 분리 보도자료·기자회견문(2026-10-29) hwpx 2개	https://www.goe.go.kr/goe/na/ntt/selectNttInfo.do?nttSn=2379492	-	발표문에 화성 없음. 비용 양주 19억·하남 13.6억	261230-hwaseong-edu-office(본문)
+교육지원청 위치,별표 9,관할구역,의견 수렴 제3조의3	경기도교육청	행정기구 설치조례 전부개정조례안 입법예고문(2026-09-23) hwpx	https://www.goe.go.kr/goe/na/ntt/selectNttInfo.do?nttSn=2375333&mi=10529	-	첨부는 /resource/goe/na/bbs_2081 주소로 curl, doc_text.py로 읽음	261230-hwaseong-edu-office(본문)
+화성교육지원청 동탄 건의,청사 위치 확정된 바 없으며	화성시	시민소통광장 P-00017542 답변(2026-03-24)	https://www.hscity.go.kr/mayor/mlrdSqare/BD_selectMlrdSqare.do?propseNo=P-00017542	-	답변 표만 캡처	261230-hwaseong-edu-office/01.jpg
+화성교육지원센터,향남,오산시 북삼미로 119	화성오산교육지원청	찾아오시는길·업무분장 mi=18196(2026-12-30 열람)	https://www.goehs.kr/goehs/lm/location/locationMapView.do?mi=18206	-	업무표에 분리 추진·임시청사 운영 계획	261230-hwaseong-edu-office/02.jpg
+동탄구 만세구 효행구 병점구 7~18세 인구,연령별 읍면동	행정안전부	주민등록 연령별 인구통계 2026.11 전국 1세별 csv	https://jumin.mois.go.kr/ageStatMonth.do	-	쿠키 받고 downloadCsvAge.do?xlsStats=3 에 POST(sltArgTypes=1), curl 재시도	261230-hwaseong-edu-office(본문)
