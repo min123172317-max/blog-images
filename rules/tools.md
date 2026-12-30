@@ -4,7 +4,7 @@
 ## 도구 (tools/)
 - ask_map.py(물음 지도: 관련 키워드를 모아 물음으로 묶기, --out 글폴더, --count 글감 여러 개 견주기)
 - topic_scan.py(연관어·중복 확인, --kw·--check·--seoul) · source_scan.py(외부 반응, --seoul) · topic_memory.py(터진 주제 기억, --week·--month·--offline)
-- issue_radar.py(★시험판 12-26: 여러 매체가 한꺼번에 쓴 발표를 매체 수로 묶어 data/stock/issue.md로. 카페 반응 전에 잡는 용도, 정치·경제면 발표 포함)
+- issue_radar.py(★시험판 12-26: 여러 매체가 한꺼번에 쓴 발표를 매체 수로 묶어 data/stock/issue.md로. 카페 반응 전에 잡는 용도, 정치·경제면 발표 포함. `--conflict`는 주민·조합 다툼과 댓글 많은 카페 글을 issue_conflict.md로)
 - view_radar.py(전문가·연구기관 34곳과 중앙은행·언론, 모두 65곳 제목 → data/stock/view.md. --list 출처와 이유, --test 검산. 출처는 data/view_sources.tsv, rules/view.md)
 - official_news.py(국토부·경기도 뉴스·청와대·재정경제부 보도자료 목록 → data/stock/official.md) · access_report.py(막힌 사이트 185곳 열어 보기 집계, 12-29에 한 바퀴 끝나 더 돌지 않음, data/access/) · topic_stock.py asked(독자가 실제로 친 물음 ⭐)
 - topic_stock.py(글감 창고 data/stock/: cafe 카페 반응 쌓기, hot 화제인데 창고에 없는 것(--save는 data/stock/hot.md), check 양식·자동완성 검사, list 묶어 보기, use 사용 표시, kw 관련 키워드 재기, tidy·drop 창고 비우기. rules/stock.md)
