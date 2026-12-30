@@ -1,0 +1,75 @@
+<!doctype html><meta charset=utf-8><style>
+@font-face{font-family:P;font-weight:600;src:url(/pretendard/dist/web/static/woff2/Pretendard-SemiBold.woff2)}
+@font-face{font-family:P;font-weight:800;src:url(/pretendard/dist/web/static/woff2/Pretendard-ExtraBold.woff2)}
+*{box-sizing:border-box;margin:0}
+body{width:1080px;height:1080px;position:relative;overflow:hidden;white-space:nowrap;text-align:center}
+#m{position:absolute!important;left:0;top:0;width:1080px;height:1080px}
+#m{overflow:hidden}.a{position:absolute}.c{left:0;right:0;text-align:center}
+#cr{position:absolute;left:0;right:0;bottom:12px;font:600 19px/1 P;color:#53606e}
+.halo{-webkit-text-stroke:26px #fff;paint-order:stroke fill;stroke-linejoin:round}
+</style><div id=m></div><div id=o></div><script type=module>
+import * as M from '/maplibre-gl/dist/maplibre-gl.mjs';
+const [d,k]=location.search.slice(1).split('-'),G=await(await fetch('/geo.json')).json(),line=k==='line',$=i=>document.getElementById(i);
+const FONT={1:'Do Hyeon',2:'P',3:'Noto Serif KR',4:'Jua',5:'Black Han Sans'}[d],W={1:400,2:800,3:900,4:400,5:400}[d];
+await Promise.all([document.fonts.load(`${W} 50px "${FONT}"`,'인덕원동탄선언제열릴까역롯데캐슬영통'),document.fonts.load('600 20px P','지도 가'),document.fonts.load('800 20px P','인덕원동탄선')]);
+const C={1:{bg:line?'#f5f1e3':'#e3f1d9',park:'#c3e6b8',water:'#9fd6f2',road:'#fff',big:'#ffe3b0',bld:'#fff6e2',line:'#ef4b3a'},
+2:{bg:'#f6f8f7',park:'#eaf3ec',water:'#dcecf2',road:'#dfe5e2',big:'#d3dbd7',bld:'#edf0ee',line:'#00835a'},
+3:{bg:'#efe9df',park:'#d9e2c8',water:'#b9d5de',road:'#fff',big:'#fff',bld:'#fbf8f2',line:'#d9541e'},
+4:{bg:'#fff',park:'#d8f0d4',water:'#a8d8f5',road:'#dfe6ee',big:'#c9d5e2',bld:'#eef2f6',line:'#7a4be0'},
+5:{road:'#fff',big:'#fff',line:line?'#14284b':'#fff'}}[d];
+const s=await(await fetch('https://tiles.openfreemap.org/styles/positron')).json();
+s.layers=s.layers.filter(l=>l.type!=='symbol'&&l['source-layer']!=='aeroway'&&!/boundary|path|hatching|shaded/.test(l.id)&&(!line||!/building|service|minor/.test(l.id))&&(d!=5||l.type==='line'&&l['source-layer']!=='waterway'&&!/casing/.test(l.id))&&!(d==3&&!line&&/building/.test(l.id))).map(l=>{const x=l['source-layer'],p=l.paint={...l.paint};
+ if(l.type==='background')p['background-color']=C.bg;
+ else if(l.type==='fill'){p['fill-color']=x==='water'?C.water:x==='building'?C.bld:/park|landcover/.test(x)?C.park:C.bg;delete p['fill-pattern'];delete p['fill-outline-color'];p['fill-opacity']=1}
+ else if(l.type==='line'){const b=/motorway|major/.test(l.id);p['line-color']=x==='waterway'?C.water:/casing/.test(l.id)?C.bg:/rail/.test(l.id)?(d==5?'#fff':'#c9ced2'):b?C.big:C.road;p['line-opacity']=d==5?.2:1}
+ return l});
+const V=line?{1:{p:[75,365,200,200]},2:null,3:{p:[20,420,130,280],pitch:42},4:{p:[70,165,95,95]},5:{p:[60,60,60,60]}}[d]
+ :{1:{c:[127.0968,37.19985],z:16.55},2:{c:[127.0968,37.1998],z:16.2},3:{c:[127.0967,37.2003],z:16.3,pitch:56,b:40},4:{c:[127.0967,37.1997],z:16.4},5:{c:[127.0967,37.19992],z:16.6}}[d];
+if(d==4)Object.assign($('m').style,line?{left:'170px',top:'50px',width:'740px',height:'740px',borderRadius:'50%'}:{left:'260px',top:'262px',width:'560px',height:'560px',borderRadius:'50%'});
+let map;if(V){const opt={container:'m',style:s,interactive:false,attributionControl:false,fadeDuration:0,pitch:V.pitch||0,bearing:V.b||0,canvasContextAttributes:{preserveDrawingBuffer:true,antialias:true}};
+ if(V.p){const b=new M.LngLatBounds();G.route.forEach(q=>b.extend(q));opt.bounds=b;opt.fitBoundsOptions={padding:{top:V.p[0],bottom:V.p[1],left:V.p[2],right:V.p[3]},pitch:V.pitch||0}}else{opt.center=V.c;opt.zoom=V.z}
+ map=new M.Map(opt);window.fail=0;map.on('error',e=>{window.fail++;console.error(String(e.error))});
+ await new Promise(r=>map.once('load',r));
+ const F=(g)=>({type:'geojson',data:{type:'Feature',properties:{},geometry:g}});
+ if(line){map.addSource('r',F({type:'LineString',coordinates:G.route}));const L=(id,c,w)=>map.addLayer({id,type:'line',source:'r',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':c,'line-width':w}});
+  if(d!=5)L('r1','#fff',d==3?44:46);L('r2',C.line,d==5?34:28);if(d==5)map.setPaintProperty('r2','line-opacity',.3)}
+ else{map.addSource('z',F({type:'Polygon',coordinates:[G.site]}));
+  if(d==3){const v=Object.keys(s.sources).find(x=>s.sources[x].type==='vector');
+   map.setLight({anchor:'viewport',color:'#fff',intensity:.35,position:[1.3,220,35]});
+   map.addLayer({id:'zf',type:'fill',source:'z',paint:{'fill-color':'#f6c7ac'}});
+   map.addLayer({id:'b3',type:'fill-extrusion',source:v,'source-layer':'building',paint:{'fill-extrusion-color':C.bld,'fill-extrusion-height':['*',.75,['coalesce',['get','render_height'],10]],'fill-extrusion-opacity':1}});
+   map.addSource('t',F({type:'MultiPolygon',coordinates:G.towers.map(t=>[t.map(p=>{const m=t.slice(0,-1).reduce((a,q)=>[a[0]+q[0]/(t.length-1),a[1]+q[1]/(t.length-1)],[0,0]);return[m[0]+(p[0]-m[0])*1.06,m[1]+(p[1]-m[1])*1.06]})])}));
+   map.addLayer({id:'t3',type:'fill-extrusion',source:'t',paint:{'fill-extrusion-color':C.line,'fill-extrusion-height':125,'fill-extrusion-opacity':1}})}
+  else{map.addLayer({id:'zf',type:'fill',source:'z',paint:{'fill-color':d==2?'#1d3557':C.line,'fill-opacity':d==5?.95:.25}});
+   map.addSource('t',F({type:'MultiPolygon',coordinates:G.towers.map(t=>[t])}));map.addLayer({id:'tf',type:'fill',source:'t',paint:{'fill-color':d==2?'#1d3557':d==5?'#ff6f4e':C.line,'fill-opacity':d==2?.35:1}});
+   map.addLayer({id:'zl',type:'line',source:'z',layout:{'line-join':'round'},paint:{'line-color':d==2?'#1d3557':C.line,'line-width':d==2?5:9,'line-opacity':d==2?.5:1}})}}
+ await new Promise(r=>map.once('idle',r));if(window.fail)throw Error('지도 조각 실패')}
+const o=$('o'),off=d==4?[$('m').offsetLeft,$('m').offsetTop]:[0,0],P=q=>{const r=map.project(q);return{x:r.x+off[0],y:r.y+off[1]}};
+const T=(t,x,y,size,css='',cls='')=>{const e=document.createElement('div');e.className='a '+cls;e.textContent=t;e.style.cssText=`left:${x}px;top:${y}px;font:${W} ${size}px/1 "${FONT}";transform:translate(-50%,-50%);${css}`;o.append(e);return e};
+const H=h=>o.insertAdjacentHTML('beforeend',h);
+const dot=(q,r,c,w='#fff')=>H(`<div class=a style="left:${q.x-r}px;top:${q.y-r}px;width:${2*r}px;height:${2*r}px;border-radius:50%;background:${w};border:${r*.42}px solid ${c}"></div>`);
+const I=G.st['인덕원'],Y=G.st['영통'],D=G.st['동탄'],ctr=[127.0973,37.19925];let credit='지도 © OpenStreetMap · OpenMapTiles · OpenFreeMap';
+const N='#14284b';
+if(d==1){if(line){H('<div class="a c" style="bottom:0;height:400px;background:linear-gradient(#fff0,#fff 38%)"></div>');for(const q of[I,Y,D])dot(P(q),27,N);
+  let p=P(I);T('인덕원',p.x+190,p.y,112,'color:'+N,'halo');p=P(Y);T('영통',p.x-150,p.y+10,96,'color:'+N,'halo');p=P(D);T('동탄',p.x+145,p.y-8,112,'color:'+N,'halo');
+  T('인덕원동탄선',540,895,186,'color:'+C.line);T('언제 열릴까',540,1010,66,'color:'+N)}
+ else{const p=P(D),q=P(ctr);dot(p,46,N);T('동탄역',540,190,250,'color:'+N,'halo');T('롯데캐슬',540,895,250,'color:'+C.line,'halo')}}
+if(d==2){const plate=(t,y,w,h,fs,c)=>H(`<div class="a c" style="top:${y}px"><div style="display:inline-flex;align-items:center;justify-content:center;width:${w}px;height:${h}px;background:#fff;border:16px solid ${c};border-radius:${h/2}px;font:800 ${fs}px/1 P;letter-spacing:-.03em;color:${N}">${t}</div></div>`);
+ if(line){document.body.style.background='#eef7f2';H('<div class=a style="left:520px;top:100px;width:40px;height:600px;background:#00835a"></div>');plate('인덕원',50,620,206,142,C.line);plate('영통',298,470,170,112,C.line);plate('동탄',510,620,206,142,C.line);
+  H(`<div class="a c" style="bottom:0;height:310px;background:${C.line}"></div>`);T('인덕원동탄선',540,872,172,'color:#fff;letter-spacing:-.05em');T('언제 열릴까',540,990,62,'color:#d5f3e6');credit='역 순서만 나타낸 그림 · 중간 역 생략'}
+ else{H('<div class=a style="left:512px;top:300px;width:56px;height:480px;background:#00835a"></div>');plate('동탄역',150,860,320,226,C.line);
+  H(`<div class="a c" style="top:600px"><div style="display:inline-flex;align-items:center;justify-content:center;width:940px;height:320px;background:${N};border-radius:36px;font:800 220px/1 P;letter-spacing:-.05em;color:#fff">롯데캐슬</div></div>`)}}
+if(d==3){ if(line){H('<div class="a c" style="bottom:0;height:380px;background:linear-gradient(#fffaf100,#fffaf1 36%)"></div>');T('인덕원동탄선',540,860,172,'color:#2b2520;letter-spacing:-.07em');T('언제 열릴까',540,1000,66,'color:'+C.line);
+  for(const[q,t,dy]of[[I,'인덕원',0],[Y,'영통',-36],[D,'동탄',26]]){const p=P(q);dot(p,24,'#2b2520');const e=T(t,p.x+50,p.y+dy,100,'color:#fff;background:#2b2520;padding:8px 22px 18px;letter-spacing:-.04em');e.style.transform='translate(0,-50%)'}}
+ else{H('<div class="a c" style="top:0;height:330px;background:linear-gradient(#fffaf1 40%,#fffaf100)"></div>');T('동탄역',540,150,236,'color:#2b2520;letter-spacing:-.06em');H('<div class="a c" style="bottom:0;height:380px;background:linear-gradient(#fffaf100,#fffaf1 45%)"></div>');T('롯데캐슬',540,905,236,'color:'+C.line+';letter-spacing:-.06em');dot(P(D),30,'#2b2520')}}
+if(d==4){document.body.style.background=line?'#d9ccff':'#d9ccff';$('m').style.boxShadow='0 0 0 20px #fff';
+ if(line){for(const q of[I,Y,D])dot(P(q),25,'#2d1b66');let p=P(I);T('인덕원',p.x+190,p.y+14,112,'color:#2d1b66','halo');p=P(Y);T('영통',p.x-145,p.y,102,'color:#2d1b66','halo');p=P(D);T('동탄',p.x-40,p.y+86,112,'color:#2d1b66','halo');
+  T('인덕원동탄선',540,915,176,'color:#2d1b66')}
+ else{dot(P(D),30,'#2d1b66');T('동탄역',540,130,222,'color:#2d1b66');T('롯데캐슬',540,944,204,'color:#5b2fc4')}}
+if(d==5){document.body.style.background='linear-gradient(#1f7ae0 50%,#ff6f4e 50%)';
+ if(line){T('인덕원',540,235,330,'color:#fff');T('동탄',540,835,350,'color:#fff');H('<div class="a c" style="top:446px;height:188px;background:#fff"></div>');T('인덕원동탄선',540,540,146,`color:${N}`)}
+ else{dot(P(D),34,N);T('동탄역',540,225,340,'color:#fff');T('롯데캐슬',540,922,262,'color:#fff')}}
+H('<div id=cr></div>');$('cr').textContent=credit;if(d==5||d==2&&line)$('cr').style.color='#fff';if(d==1)$('cr').style.cssText+=';-webkit-text-stroke:5px #fff;paint-order:stroke fill';
+if(d==5)$('cr').style.color='#3a1208';
+window.done=1;
+</script>
