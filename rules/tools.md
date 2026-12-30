@@ -14,6 +14,7 @@
 - map_thumb.js(지도 썸네일, image.md) · map_zone.py(고시 도면의 구역 테두리를 좌표로 옮기기)
 - img_dup.py(사진 중복 검사, gate.py가 부름) · img_sheet.py(사진 확인판, 요청 때만) · cap.py(캡처 마무리, 문서 표지 썸네일은 --cover) · hwp_images.py(한글 그림 꺼내기) · klist.py(korea.kr 날짜별 목록)
 - doc_check.py(공식 문서를 정말 읽었는지 원문과 대조해 도장 찍기, --skim은 읽기 전 훑기, --new는 빈 틀. research.md '문서 확인')
+- `tools/doc_mark.py` — 공식 문서 쪽에 형광펜을 칠함(문장을 원문에서 찾아 칠하고, 없는 문장이면 멈춤). 2026-12-31 시안 단계(sian-docmark/). 민국이 모양을 고르기 전에는 글에 쓰지 않음
 - naver_paste.js(단축어 발행, 여러 편 한꺼번에 예약과 '함께 읽을 글' 고르는 법은 handoff_queue.md 7-26·7-27) · scriptable_publish.js(Scriptable '민솜 발행', 대기열 무인 예약) · publish_time.py(서울 발행 시각, handoff_queue.md 7-24)
 - doc_text.py(한글 HWP·HWPX·PDF 공문서를 글자와 표로 읽기, `--tables 3-5`는 PDF 표만. 오픈소스 kordoc·pdfplumber) · secrets.sh(비밀번호·키 검사, 도구나 설정을 고친 날 git add 뒤에. 오픈소스 gitleaks)
 - ai_tell.py(AI 티로 읽히는 버릇을 세어 리뉴얼 견본과 비교, 참고용. 오픈소스 im-not-ai의 신호)
