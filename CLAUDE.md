@@ -41,7 +41,7 @@
 | 서울 글 써줘 | **rules/renewal.md** + rules/seoul.md + rules/write.md + rules/research.md |
 | 서울 이미지 찾아줘 | rules/renewal.md + rules/seoul_image.md + rules/image.md |
 | 민솜 버전으로 만들어줘 | rules/handoff_minsompan.md |
-| 단지 시리즈 글 써줘(장점7·단점3) | rules/renewal.md + rules/complex_series.md + rules/write.md + rules/research.md |
+| 아파트 글·단지 시리즈 글 써줘 | rules/renewal.md + rules/complex_series.md + rules/write.md + rules/research.md |
 | 연말 특집·연말결산 N번 | rules/renewal.md + rules/yearend.md + rules/write.md + rules/research.md |
 | 허브글 써줘: [노선] | rules/hub.md + rules/format.md 5-10 + rules/image.md |
 | 자동서식 적용해줘 | rules/format.md |
