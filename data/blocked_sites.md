@@ -128,3 +128,4 @@
 - 2026-12-30 용산공원 글(열리는 길): opinion.lawmaking.go.kr 국회입법현황은 User-Agent를 브라우저로 꾸미면 빈 화면, 꾸미지 않은 curl이면 열림. 이름 검색은 out?scBlNm=scBlNm_blNm&scBlNmSct=낱말. 상세 페이지에 소위 회의 결과까지 있고 fnDownload(번호)는 쿠키+Referer로 /better/atchFile/download/번호. petitions.assembly.go.kr(국민동의청원)은 400·502로 안 열려 보도로 대체.
 - 2026-12-30 방배13구역 글: dart.fss.or.kr 거래소 공시 본문은 main.do의 openPdfDownload 안 dcmNo를 report/viewer.do에 넣으면 열리고 글자는 cp949(열리는 길). 정보몽땅 총회·분양(조합원) 문서는 목록만 보이고 본문은 로그인 필요. housing.seocho.go.kr은 curl TLS 오류(35).
 - 2026-12-30 GTX-D 글(열리는 길): molit.go.kr 정책자료(USR/policyData/m_34681/lst.jsp?search=낱말, 상세 dtl.jsp?id=번호)도 휴대폰 UA·--http1.1·쿠키로 되풀이하면 열림. 5차 국가철도망 전문은 id=4943, PDF는 curl -C - 로 이어받아야 끝까지 받아짐
+- 2026-12-31 용인 상현동 글: council.yongin.go.kr(용인시의회) curl 연결 끊김. law.go.kr 별표는 LSW/lsInfoR.do에 lsiSeq·efYd POST → 답 안의 flSeq로 flDownload.do 받기가 1회에 됨.
