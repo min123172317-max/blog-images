@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-/* 지도 썸네일: 검은 실제 지도 위에 철도·도로 노선이나 재개발·재건축 구역을 노랑으로 그린다 (2026-12-25 민국 확정)
+/* [서울 블로그 전용, 민솜 글이면 멈춤] 지도 썸네일: 검은 실제 지도 위에 철도·도로 노선이나 재개발·재건축 구역을 노랑으로 그린다 (2026-12-25 민국 확정)
 
   바탕 지도: OpenFreeMap(상업 이용 허용) = OpenStreetMap 자료(ODbL, 출처를 적으면 상업 이용 가능).
   출처 글자는 이용 조건이라 항상 들어간다. 네이버·카카오·구글 지도 캡처는 쓰지 않는다.
@@ -148,7 +148,14 @@ async function main() {
   if (!a || !out) die('실행: node tools/map_thumb.js 설정.json 나올그림.jpg');
   let conf, b = out;
   if (a === '--ref') { const [la, lo] = b.split(',').map(Number); conf = { ref: [la, lo, +z] }; b = refOut; if (!(la && lo && +z && b)) die('실행: --ref 위도,경도 15.6 ref.jpg'); }
-  else { conf = JSON.parse(fs.readFileSync(a, 'utf8')); check(conf); }
+  else {
+    // 서울 블로그 전용(2026-12-31 민국). 같은 폴더의 원고가 민솜이면 그리지 않는다
+    for (const d of new Set([path.dirname(a), path.dirname(b)])) {
+      const w = path.join(d, '원고.txt');
+      if (fs.existsSync(w) && !/^한눈에 보기/m.test(fs.readFileSync(w, 'utf8'))) die('민솜 글에는 검은 지도 썸네일을 쓰지 않음(서울 전용). 공식 그림이나 문서 표지, 아파트 글은 실거래 도표');
+    }
+    conf = JSON.parse(fs.readFileSync(a, 'utf8')); check(conf);
+  }
   const root = libs(), { chromium } = require('playwright');
   const TYPES = { '.mjs': 'text/javascript', '.woff2': 'font/woff2', '.css': 'text/css' };
   const srv = http.createServer((q, r) => {

@@ -1,0 +1,2 @@
+const {chromium}=require('playwright');const fs=require('fs');(async()=>{const H=JSON.parse(fs.readFileSync('cards.json'));const b=await chromium.launch();const p=await b.newPage({viewport:{width:1080,height:1080}});
+for(const k in H){fs.writeFileSync('c_'+k+'.html',H[k]);await p.goto('file://'+process.cwd()+'/c_'+k+'.html');await p.evaluate(()=>document.fonts.ready);await p.waitForTimeout(150);const h=await p.evaluate(()=>document.body.offsetHeight);await p.screenshot({path:k+'.jpg',type:'jpeg',quality:88,clip:{x:0,y:0,width:1080,height:h}})}await b.close()})()
