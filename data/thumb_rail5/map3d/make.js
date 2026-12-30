@@ -24,7 +24,7 @@ const K = {
   seoul: { big: '서울 전체', area: '확정 노선 한눈에', a: '#ffe06a', b: '#f7a900', c: '#9a5b00', d: '#241600', t: '#a86400' },
   gtxd: { big: 'GTX-D', area: '강남·송파·강동', a: '#ff9a8a', b: '#f23a55', c: '#8f0f35', d: '#33050f' },
   southwest: { big: '2호선 연장', area: '양천·구로·강서', a: '#6fe8b0', b: '#0fa86c', c: '#046041', d: '#03281b' },
-  northeast: { big: '6호선 연장', area: '중랑·동대문·성동', a: '#ffc07a', b: '#ee7414', c: '#8a3d00', d: '#301400', t: '#c95200' },
+  northeast: { big: '6호선·청량리', area: '확정 노선 한눈에', a: '#ffc07a', b: '#ee7414', c: '#8a3d00', d: '#301400', t: '#c95200' },
   gtxe: { big: 'GTX-E', area: '은평·마포·성북', a: '#7fc0ff', b: '#2272ff', c: '#0b37a8', d: '#061238' },
 };
 const MK = ['all', 'dongtan', 'suwon', 'ggsouth'], SK = ['seoul', 'gtxd', 'southwest', 'northeast', 'gtxe'];
