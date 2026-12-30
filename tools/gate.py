@@ -4,7 +4,7 @@
 
     python3 tools/gate.py 글폴더                 # 사진·서식까지 끝난 글
     python3 tools/gate.py --text drafts/글폴더   # 원고 단계(1·2·6·7번만)
-    python3 tools/gate.py --review drafts/글폴더 0 0 3   # 사실 검토자가 직접 기록(남은 틀린 문장, 남은 센 문장, 새로 알게 된 것 수) → 검토.txt
+    python3 tools/gate.py --review drafts/글폴더 0 0 3 0   # 사실 검토자가 직접 기록(남은 틀린 문장, 남은 센 문장, 새로 알게 된 것, 놓친 것 수) → 검토.txt
 
 막는 것(하나라도 걸리면 끝 줄 '멈춤', 종료 코드 1):
   1. 뼈대: 제목, 요약(민솜 '본문 3줄 요약' 3줄 / 서울 '한눈에 보기' 5줄, 리뉴얼은 6줄까지), 소제목 2개 이상
@@ -21,6 +21,7 @@
   7. 태그: 있고, 한글·영문·숫자만(네이버가 '-'·'·'를 거부)
   8. 독립 검토: 틀린 문장 0·센 문장 0·새로 알게 된 것 2개 이상, 검토 뒤 원고의 숫자가 안 바뀜(12-28 민국 확정, 12-29에 점수를 목록으로 바꿈. 옛 점수 기록은 총점 10·'사실' 2점으로 봄. 허브글 제외)
   9. 물음 지도(12월 30일 글부터, 2026-12-29 민국 확정): 물음지도.txt에 관련 키워드 10개 이상, 물음마다 답할 곳, 물음 소제목 3개쯤, 인사이트 소제목 1~2개
+  10. 문서 확인(1월 1일 글부터, 2026-12-31 민국 요청): 문서확인.txt에 원문과 맞대어 본 도장(tools/doc_check.py), 문서에서 새로 찾은 것 2줄 이상, 인사이트 소제목마다 근거가 된 쪽, 사실 담당이 문서에서 찾은 '놓친 것' 0
 문체·길이의 좋고 나쁨은 여기서 보지 않는다(rules/rubric.md로 검토 에이전트가 봄).
 """
 import hashlib, json, os, re, subprocess, sys, tempfile
@@ -29,6 +30,7 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 import minsom_format as mf  # noqa: E402
 import ask_map  # noqa: E402
+import doc_check  # noqa: E402
 
 PERSONAL = [
     (r"(제가|저는|저희가?|우리 ?가족이?) (사는|살고 있는|거주하는)", "사는 곳"),
@@ -56,17 +58,17 @@ def review_keys(text):
 
 def write_review(args):
     old = len(args) == 3 and re.fullmatch(r"\d|1[0-2]", args[1]) and re.fullmatch(r"[0-2]", args[2])  # 12-29 전 방식(총점, 사실)
-    if not old and not (len(args) == 4 and all(re.fullmatch(r"\d{1,2}", a) for a in args[1:])):
-        sys.exit("사용법: python3 tools/gate.py --review 글폴더 남은틀린문장수 남은센문장수 새로알게된것수")
+    if not old and not (len(args) in (4, 5) and all(re.fullmatch(r"\d{1,2}", a) for a in args[1:])):
+        sys.exit("사용법: python3 tools/gate.py --review 글폴더 남은틀린문장수 남은센문장수 새로알게된것수 놓친것수")
     fdir = args[0] if os.path.isdir(args[0]) else os.path.join(ROOT, args[0])
     nums, whole = review_keys(open(os.path.join(fdir, "원고.txt"), encoding="utf-8").read())
     with open(os.path.join(fdir, "검토.txt"), "w", encoding="utf-8") as f:
-        rec = list(zip(("총점", "사실") if old else ("틀린문장", "센문장", "새로알게된것"), args[1:]))
+        rec = list(zip(("총점", "사실") if old else ("틀린문장", "센문장", "새로알게된것", "놓친것"), args[1:]))
         f.write("".join("%s: %s\n" % r for r in rec) + "숫자표시: %s\n원고표시: %s\n" % (nums, whole))
     print("검토.txt 기록: " + ", ".join("%s %s" % r for r in rec))
 
 
-def check_review(path, text):
+def check_review(path, text, docs=False):
     """독립 검토 기록의 문제를 (멈춤, 참고)로 돌려준다."""
     if not os.path.exists(path):
         return ["검토.txt 없음: 새 에이전트의 독립 검토를 받고 --review로 기록할 것(rules/rubric.md)"], []
@@ -84,6 +86,8 @@ def check_review(path, text):
                 stops.append("독립 검토에서 남은 %s %s개: 고친 뒤 바뀐 곳을 다시 검토" % (k, rec.get(k, "기록 없음")))
         if num("새로알게된것") < 2:
             stops.append("새로 알게 된 것이 2개 미만(%s): 더 조사" % rec.get("새로알게된것", "기록 없음"))
+        if docs and num("놓친것") != 0:
+            stops.append("문서에 있는데 글이 놓친 것 %s개: 글에 넣거나, 사실 담당이 문서를 열어 다시 볼 것(rubric.md)" % rec.get("놓친것", "기록 없음"))
     nums, whole = review_keys(text)
     if rec.get("숫자표시") != nums:
         stops.append("검토 뒤 원고의 숫자가 바뀜: 바뀐 곳을 다시 검토받을 것")
@@ -249,9 +253,21 @@ def main():
         else:
             stops += ask_map.map_problems(open(p("물음지도.txt"), encoding="utf-8").read(), len(ms["sections"]))
 
+    # 10. 문서 확인(2026-12-31 민국 요청)
+    docs = not ms["hub"] and not (day and day.group(1) < "270101")
+    if docs:
+        if not os.path.exists(p(doc_check.NAME)):
+            stops.append("문서확인.txt 없음: python3 -I tools/doc_check.py --new drafts/글폴더 (rules/research.md '문서 확인')")
+        else:
+            asks = ask_map.read_map(open(p("물음지도.txt"), encoding="utf-8").read()) if os.path.exists(p("물음지도.txt")) else (0, [], [], "")
+            insight = {int(x) for _, at in asks[2] for x in re.findall(r"\d+", at)}
+            bad, info = doc_check.file_problems(open(p(doc_check.NAME), encoding="utf-8").read(), title, insight)
+            stops += bad
+            notes += info
+
     # 8. 독립 검토
     if not text_only and not ms["hub"] and not (day and day.group(1) < "261228"):
-        bad, info = check_review(p("검토.txt"), text)
+        bad, info = check_review(p("검토.txt"), text, docs)
         if day and day.group(1) == "261228":  # 규칙이 생긴 날 이미 올린 글은 알리기만
             bad, info = [], bad + info
         stops += bad

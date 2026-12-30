@@ -38,6 +38,8 @@
  * v16: 형광펜 번짐이 v15에도 그대로 → 대표 사진에서 나눠 붙이기를 끔(본문 통째, 네이버가 사진을 다시 올리면 그 사진을 대표로).
  *      관련 글은 '함께 읽으면' 줄까지 → 카드 → 유의사항, 나누는 곳 끝에 빈칸(\u00A0). 카테고리는 리액트 처리기 직접 호출 추가. 목록에 '지난 진단 복사'.
  * v17: 카테고리 아래 칸을 칸 전체 글자로 찾기, 링크 창 '확인' 단추를 창 전체에서 찾아 누르기(12/10 진단).
+ * v55: 12/31 민국 — ① 여러 편 예약의 시간표에서 ☰를 끌어 글 순서를 바꿈(시각은 그대로, '한 칸 위로·아래로' 단추도 있음). ② 함께 읽을 글을 제목 글자 겹침 대신
+ *      노선·구역 이름(태그)으로 고름(relPicks). 시간표에 보이고 바꿀 수 있음. 한꺼번에 올리는 글은 되도록 서로 다른 글로 연결. 카테고리 자동은 전과 같음(related).
  * v54: 12/29 민국 — 목록을 띄울 때마다 '글 불러오는 중… 345'로 몇 초 걸림(v53이 모든 글의 본문을 매번 읽음) → 제목·태그 같은 목록 정보만 폰에 적어 두고(msPubIdx),
  *      깃허브 폴더 목록의 내용 번호(sha)가 달라진 글과 새 글만 읽음. 폴더 목록은 매번 전부 받으므로 빠지는 글은 없음. 본문은 고른 글만 그때 새로 받음.
  * v53: 12/27 민국 — 연말결산 ⑮~⑳(12/20 폴더)이 목록·한꺼번에 예약에 안 보임: 그 블로그 최근 40편까지만 훑고 20편만 보여 줘서, 하루 10편씩 쌓이자 밀려남.
@@ -111,7 +113,7 @@
   var RAW = 'https://raw.githubusercontent.com/' + REPO + '/main/';
   var API = 'https://api.github.com/repos/' + REPO + '/contents/?ref=main';
   var SCAN_MAX = 40;  // Scriptable 무인 모드만: 최근 이만큼(대기열 글은 따로 불러옴). 사람이 보는 목록은 v53부터 전부 훑음
-  var VER = 'v54';
+  var VER = 'v55';
   var REP_UPLOAD = false;  // B안 스위치(나눠 붙이기 + 앞부분 끝 줄바꿈 없는 빈칸). 기본은 끔
   var REP_REPLACE = true;  // v18 A안: 통째 붙인 뒤 첫 사진 칸 선택 → 위 도구줄 '교체' → 파일칸에 00.jpg → 그 자리에서 네이버 사진 → '대표'. 형광펜에 손대지 않음
   var REP_UPLOAD_NOTE = '';  // v16: 끔. 대표 사진에서 본문을 나눠 붙이면 커서가 형광펜을 이어받아 번짐(12/9·12/10 위례) → 통째 붙여넣고, 네이버가 사진을 스스로 다시 올린 뒤 대표 지정
@@ -2632,14 +2634,57 @@
       return { x: x, s: s };
     }).filter(function (r) { return r.s >= 4; }).sort(function (a, b) { return b.s - a.s; });
   }
+  // v55 12/31 민국: 함께 읽을 글 고르기. 전에는 제목의 두 글자 조각이 겹치는 수를 세어, 고양신사선 글에 배달 오토바이 글이 붙었음(둘 다 '법에 있었습니다'로 끝나서)
+  // 글감 이름(태그)이 예전 글의 제목·태그에 있는지로 고름. 흔한 말일수록 점수가 낮고(재건축·동탄), 드문 이름일수록 높음(고양신사선)
+  var REL_STOP = /^(부동산|아파트|재건축|재개발|재개발재건축|정비사업|철도|지하철|노선|신규노선|광역철도|교통|교통호재|서울교통|경기도|경기남부|경기남부교통|수도권|서울|개통|개통시기|착공|준공|완공|입주|입주시기|사업시행인가|관리처분인가|조합설립인가|분양|일반분양|분담금|위치|노선도|발표|확정|고시|국토부|국토교통부|서울시|내집마련|부동산공부|투자|호재|총정리|정리|최신)$/;
+  var REL_TAIL = /(재개발|재건축|개통시기|개통|착공|준공|완공|입주시기|입주|분양가|일반분양|분양|분담금|노선도|노선|위치|아파트|부동산|교통|확정|고시|계획|연장|이전|현황|일정|시기|전망|정리|시간표|요금)+$/;
+  var REL_AREA = ['동탄', '수원', '용인', '판교', '분당', '성남', '화성', '병점', '평택', '오산', '광교', '기흥', '수지', '처인', '안양', '평촌', '과천', '의왕', '군포', '산본', '안산', '시흥', '광명', '하남', '위례', '미사', '김포', '고양', '일산', '파주', '운정', '인천', '세종', '안성', '이천', '여주', '구리', '남양주', '의정부', '부천', '강남', '서초', '반포', '잠원', '송파', '잠실', '강동', '고덕', '천호', '둔촌', '목동', '신정', '여의도', '영등포', '노량진', '흑석', '용산', '한남', '성수', '압구정', '청담', '삼성동', '대치', '개포', '일원', '수서', '마포', '상암', '은평', '수색', '연신내', '서대문', '북아현', '신촌', '종로', '청량리', '이문', '중랑', '중화', '면목', '망우', '노원', '상계', '중계', '하계', '도봉', '창동', '강북', '미아', '길음', '장위', '관악', '신림', '난곡', '봉천', '구로', '금천', '가산', '독산', '시흥동', '강서', '마곡', '방화', '광진', '자양', '건대', '마천', '거여', '문정', '방배', '사당', '이수'];
+  var relMemo = {};
+  function relKey(s) { return relMemo[s] || (relMemo[s] = nz(s).replace(/[^가-힣A-Za-z0-9]/g, '').toUpperCase()); }
+  function relNames(tags) {  // 태그 → 이름(꼬리말을 뗀 것도). [{ k 이름, w 앞쪽 태그일수록 큼 }]
+    var out = {}, add = function (k, w) { if (k.length >= 2 && !REL_STOP.test(k) && REL_AREA.indexOf(k) < 0 && !/^\d+$/.test(k) && !(out[k] >= w)) out[k] = w; };
+    tags.slice(0, 15).forEach(function (t, i) { var k = relKey(t), w = i < 5 ? 1 : 0.6, c = k.replace(REL_TAIL, ''); add(k, w); if (c !== k && c.length >= 3) add(c, w * 0.9); });
+    return Object.keys(out).map(function (k) { return { k: k, w: out[k] }; });
+  }
+  function relAreas(s) { s = s.replace(/이대목동/g, ''); return REL_AREA.filter(function (a) { return s.indexOf(a) >= 0; }); }
+  function relPicks(post) {
+    var tn = relKey(post.title), names = relNames(post.tags), tagText = {}, N = ctx.mine.length || 1;
+    if (pubHits && postsCache) postsCache.forEach(function (p) { var q = pubHits[p.folder]; if (q) tagText[q.x.no] = p.tags; });
+    var cand = ctx.mine.map(function (x) { var t = relKey(x.title); return { x: x, t: t, a: relAreas(t), g: (tagText[x.no] || []).map(relKey) }; });
+    var idf = function (f) { var n = cand.filter(f).length; return n ? Math.log(1 + N / n) : 0; };
+    names.forEach(function (m) {
+      m.on = function (c) { return c.t.indexOf(m.k) >= 0 ? 1 : c.g.some(function (g) { return g === m.k || (m.k.length >= 3 && g.indexOf(m.k) >= 0); }) ? 0.6 : 0; };
+      m.f = idf(m.on); m.b = tn.indexOf(m.k) >= 0 ? 1.6 : 1;  // 이 글 제목에도 나온 이름이 주인공
+    });
+    // 지역은 제목에 나온 곳만. 제목에 없으면 앞쪽 태그의 지역
+    var mainA = relAreas(tn); if (!mainA.length) mainA = relAreas(post.tags.slice(0, 5).map(relKey).join(' '));
+    var areas = mainA.map(function (a) { return { k: a, f: idf(function (c) { return c.a.indexOf(a) >= 0; }) }; });
+    var views = {}; ctx.pop.forEach(function (v) { views[v.no] = v.views; });
+    return cand.filter(function (c) { return c.t !== tn && titleSim(post.title, c.x.title) < 0.6; }).map(function (c) {
+      var hit = names.map(function (m) { return { k: m.k, v: m.on(c) * m.f * m.w * m.b }; }).filter(function (h) { return h.v > 0; }).sort(function (a, b) { return b.v - a.v; });
+      // 같은 이름의 긴 말·짧은 말(신분당선연장 / 신분당선)은 한 번만 셈
+      var used = [], s = 0;
+      hit.forEach(function (h) { if (used.some(function (u) { return u.indexOf(h.k) >= 0 || h.k.indexOf(u) >= 0; })) return; s += h.v / (1 + used.length * 0.5); used.push(h.k); });
+      var ar = areas.filter(function (a) { return c.a.indexOf(a.k) >= 0; });
+      var as = ar.reduce(function (m, a) { return Math.max(m, a.f * 0.8); }, 0);
+      if (!s && !as) return null;
+      var days = Math.max(0, todayNum() - blogDay(c.x.date));
+      var k = (days <= 45 ? 1 : days <= 120 ? 0.9 : 0.8) * (1 + Math.min(0.15, (views[c.x.no] || 0) / 60000));
+      return { x: c.x, s: Math.round((s + as) * k * 10) / 10, why: used[0] || ar[0].k };
+    }).filter(function (r) { return r && r.s >= 2; }).sort(function (a, b) { return b.s - a.s; });
+  }
   // v33 민국 12/11: 관련 글이 없어도 '함께 읽으면'에는 늘 링크(내부 순환). 1순위 조회수 높은 글(popular_posts.tsv), 없으면 이 블로그 최근 글
-  function relOrPopular(post, rel) {
+  // v55: 겹치는 이름이 없으면 같은 카테고리 글(조회수 높은 것 → 최근 것)부터
+  function relOrPopular(post, rel, cat) {
     if (rel.length) return rel;
-    var tn = nz(post.title);
-    var pop = ctx.pop.filter(function (x) { return nz(x.title) !== tn; }).slice(0, 6)
-      .map(function (x) { return { x: { no: x.no, title: x.title, cat: '' }, s: '조회 ' + x.views, pop: true }; });
-    if (pop.length) return pop;
-    return ctx.mine.filter(function (x) { return nz(x.title) !== tn; }).slice(0, 6).map(function (x) { return { x: x, s: '최근 글', pop: true }; });
+    var tn = nz(post.title), no = cat ? catNo(cat) : '', byNo = {}, out = [], seen = {};
+    ctx.mine.forEach(function (x) { byNo[x.no] = x; });
+    var add = function (x, s) { if (seen[x.no] || nz(x.title) === tn || titleSim(post.title, x.title) >= 0.6) return; seen[x.no] = 1; out.push({ x: x, s: s, pop: true }); };
+    var pop = ctx.pop.map(function (v) { return { x: byNo[v.no] || { no: v.no, title: v.title, cat: '' }, s: '조회 ' + v.views }; });
+    if (no) { pop.forEach(function (v) { if (v.x.cat === no) add(v.x, v.s); }); ctx.mine.forEach(function (x) { if (out.length < 6 && x.cat === no) add(x, '같은 카테고리'); }); }
+    pop.forEach(function (v) { add(v.x, v.s); });
+    ctx.mine.slice(0, 12).forEach(function (x) { add(x, '최근 글'); });
+    return out.slice(0, 6);
   }
   var CAT_KW = [
     [/세금|대출|DSR|취득세|양도세|보유세|종부세|규제|정책|청약|LTV|토지거래허가|전세대출/, ['정책 대출 세금', '규제']],
@@ -2679,7 +2724,7 @@
     var post = makePost(post0.folder, post0.src, {});
     var rel = related(post);
     var gc = guessCat(post, rel);
-    rel = relOrPopular(post, rel);
+    rel = relOrPopular(post, relPicks(post), gc.name);
     var t = nextAt(last.hm || '07:30');
     var catNames = ctx.cats.map(function (c) { return { n: c.name, sub: c.parent != null }; });
     if (!catNames.length) catNames = [{ n: gc.name || '지역 단지 분석', sub: true }];
@@ -2700,10 +2745,10 @@
     h += '<div style="margin-top:2.5vw">함께 읽으면 좋은 글</div>';
     if (!post.hasRelLine) h += '<div style="font-weight:400;font-size:3vw;color:#b35c00">원고에 \'함께 읽으면 좋은 글입니다.\' 줄이 없어 링크를 넣지 않습니다.</div>';
     else {
-      h += '<select id="ms-rel" style="' + IN + 'width:100%">' + rel.slice(0, 6).map(function (r, i) { return '<option value="' + r.x.no + '"' + (i ? '' : ' selected') + '>' + r.x.title.replace(/</g, '&lt;').slice(0, 40) + ' (' + r.s + ')</option>'; }).join('') +
+      h += '<select id="ms-rel" style="' + IN + 'width:100%">' + rel.slice(0, 6).map(function (r, i) { return '<option value="' + r.x.no + '"' + (i ? '' : ' selected') + '>' + r.x.title.replace(/</g, '&lt;').slice(0, 40) + ' (' + (r.why || r.s) + ')</option>'; }).join('') +
         '<option value="">넣지 않음</option></select><input id="ms-relno" placeholder="직접: 글 주소나 번호" style="' + IN + 'width:100%;margin-top:1vw">' +
         (!rel.length ? '<div style="font-weight:400;font-size:3vw;color:#888">겹치는 예전 글을 못 찾음' + (ctx.listErr ? '(' + ctx.listErr + ')' : '') + '</div>'
-          : rel[0].pop ? '<div style="font-weight:400;font-size:3vw;color:#888">관련 글이 없어 ' + (/조회/.test(rel[0].s) ? '조회수 높은 글' : '최근 글') + '로 넣습니다(내부 순환)</div>' : '');
+          : rel[0].pop ? '<div style="font-weight:400;font-size:3vw;color:#888">같은 이름이 나오는 예전 글이 없어 ' + (/조회/.test(rel[0].s) ? '조회수 높은 글' : rel[0].s) + '로 넣습니다</div>' : '');
     }
     h += '<div style="margin-top:2.5vw;font-weight:400;font-size:3.4vw"><label><input type="checkbox" style="width:5vw;height:5vw;vertical-align:middle" id="ms-strip"' + (last.keepTags ? '' : ' checked') + '> 본문 끝 #태그는 빼고 태그 칸에만 넣기</label><br>' +
       '<label><input type="checkbox" style="width:5vw;height:5vw;vertical-align:middle" id="ms-pub"' + (last.noPub ? '' : ' checked') + '> 저장 뒤 발행 메뉴까지 채우기</label><br><label><input type="checkbox" style="width:5vw;height:5vw;vertical-align:middle" id="ms-auto"' + (last.noAuto ? '' : ' checked') + '> 발행 단추까지 자동(전부 ✅일 때만) → 새 글쓰기</label></div>';
@@ -3125,8 +3170,9 @@
   function queueOpt(post0, it) {
     var post = post0.src ? makePost(post0.folder, post0.src, {}) : post0;  // v54: 시간표의 카테고리는 목록 정보(제목·태그)로 충분
     var rel = related(post), gc = guessCat(post, rel);
-    rel = relOrPopular(post, rel);
-    var relUrl = post.hasRelLine && rel.length ? 'https://m.blog.naver.com/' + (ctx.id || blogId() || 'minsoaa') + '/' + rel[0].x.no : '';
+    var no = it.rel;  // v55: 계획 화면에서 정한 글(빈 글자 = 넣지 않음)
+    if (no == null) { rel = relOrPopular(post, relPicks(post), it.cat || gc.name); no = rel.length ? rel[0].x.no : ''; }
+    var relUrl = post.hasRelLine && no ? 'https://m.blog.naver.com/' + (ctx.id || blogId() || 'minsoaa') + '/' + no : '';
     return { cat: it.cat || gc.name, when: it.when, now: false, relUrl: relUrl, stripTags: true, publish: true, auto: true, tagField: true, queue: true };
   }
   // ---------- v48: 여러 편 한꺼번에 예약 ----------
@@ -3214,7 +3260,7 @@
     '#ms-paste-box .pw .post{display:flex;align-items:center;gap:3vw;width:100%;text-align:left;border:.3vw solid #d5dae0;background:#fff;border-radius:2.6vw;padding:2.8vw;margin-top:1.8vw}#ms-paste-box .pw .post.on{border-color:#0b57d0;background:#eaf1fe}' +
     '#ms-paste-box .pw .no{flex:none;width:7.4vw;height:7.4vw;line-height:6.8vw;border-radius:50%;border:.3vw solid #b8c0c9;text-align:center;color:#fff;font-weight:800}#ms-paste-box .pw .on .no{background:#0b57d0;border-color:#0b57d0}' +
     '#ms-paste-box .pw .day{display:flex;align-items:center;justify-content:space-between;border-bottom:.3vw solid #1b1f24;padding:0 0 1.4vw;margin-top:4vw;font-weight:800;font-size:4.2vw}' +
-    '#ms-paste-box .pw .ln{display:flex;align-items:center;gap:2vw;border-bottom:.2vw solid #e3e7eb}#ms-paste-box .pw .late{flex:none;width:17vw;min-height:12vw;padding:1.6vw .5vw;border:.3vw solid #b8c0c9;border-radius:2.4vw;background:#fff;font-size:3.3vw;text-align:center}#ms-paste-box .pw .late.on{background:#0b57d0;border-color:#0b57d0;color:#fff}#ms-paste-box .pw .it{display:flex;gap:3vw;flex:1;min-width:0;text-align:left;border:0;border-radius:0;background:none;padding:2.3vw 0}#ms-paste-box .pw .it .tm{flex:none;width:14vw;font-weight:800;font-size:4.2vw;color:#0b57d0}#ms-paste-box .pw .it .ti{flex:1;font-weight:500}' +
+    '#ms-paste-box .pw .ln{display:flex;align-items:center;gap:2vw;border-bottom:.2vw solid #e3e7eb}#ms-paste-box .pw .late{flex:none;width:17vw;min-height:12vw;padding:1.6vw .5vw;border:.3vw solid #b8c0c9;border-radius:2.4vw;background:#fff;font-size:3.3vw;text-align:center}#ms-paste-box .pw .late.on{background:#0b57d0;border-color:#0b57d0;color:#fff}#ms-paste-box .pw .grip{flex:none;width:8vw;margin-right:-1vw;align-self:stretch;display:flex;align-items:center;justify-content:center;font-size:5vw;color:#656d76;touch-action:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;cursor:grab}#ms-paste-box .pw .ln.drag{position:relative;z-index:3;background:#eaf1fe;box-shadow:0 1vw 4vw rgba(0,0,0,.25)}#ms-paste-box .pw .ln.up{box-shadow:0 -.8vw 0 #0b57d0}#ms-paste-box .pw .ln.dn{box-shadow:0 .8vw 0 #0b57d0}#ms-paste-box .pw .rl{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#ms-paste-box .pw .it{display:flex;gap:2vw;flex:1;min-width:0;text-align:left;border:0;border-radius:0;background:none;padding:2.3vw 0}#ms-paste-box .pw .it .tm{flex:none;width:14vw;font-weight:800;font-size:4.2vw;color:#0b57d0}#ms-paste-box .pw .it .ti{flex:1;min-width:0;font-weight:500}' +
     '#ms-paste-box .pw .ed{background:#f3f5f8;border-radius:2.4vw;padding:2.4vw;margin:1.4vw 0}#ms-paste-box .pw .fld{border:.3vw solid #b8c0c9;border-radius:2vw;background:#fff;padding:2vw}' +
     '#ms-paste-box .pw .ft{position:sticky;bottom:-3vw;display:flex;gap:2vw;background:#fff;padding:3vw 0;margin:3vw 0 -3vw;border-top:.2vw solid #e3e7eb}#ms-paste-box .pw .ft button{padding:3.4vw 3vw;border-radius:2.6vw;border:.3vw solid #b8c0c9;background:#fff}#ms-paste-box .pw .ft .go{flex:1;border-color:#0b57d0;background:#0b57d0;color:#fff;font-size:4.4vw;font-weight:800}#ms-paste-box .pw .ft .go.off{background:#b8c0c9;border-color:#b8c0c9}' +
     '#ms-paste-box .pw .warn{background:#fff4e0;color:#7a4b00;border-radius:2vw;padding:2.2vw;margin-top:2.4vw;font-size:3.4vw}</style>';
@@ -3233,7 +3279,19 @@
     var sel = [], ord = [], late = {}, cur = [], notes = [], open = -1, cats = {};  // ord = 올라가는 순서(그냥 이어서 → 다음 날 새벽), cur[i] = ord[i]의 시각
     var catNames = ctx.cats.filter(function (c) { return c.parent != null; }).map(function (c) { return c.name; });
     if (!catNames.length) catNames = ctx.cats.map(function (c) { return c.name; });
-    var catOf = function (p) { if (cats[p.folder] == null) cats[p.folder] = queueOpt(p, {}).cat || ''; return cats[p.folder]; };
+    var catOf = function (p) { if (cats[p.folder] == null) cats[p.folder] = guessCat(p, related(p)).name || ''; return cats[p.folder]; };
+    // v55: 함께 읽을 글도 여기서 보고 바꿈. 한꺼번에 올리는 글끼리는 비슷한 점수면 서로 다른 글로 연결
+    var rels = {}, relL = {};
+    var relList = function (p) { return relL[p.folder] || (relL[p.folder] = p.hasRelLine ? relOrPopular(p, relPicks(p), catOf(p)).slice(0, 6) : []); };
+    var relOf = function (p) {
+      if (rels[p.folder] == null) {
+        var l = relList(p), used = sel.map(function (q) { return q === p ? '' : rels[q.folder]; });
+        var free = l.filter(function (r) { return used.indexOf(r.x.no) < 0 && (r.pop || r.s >= l[0].s * 0.6); })[0] || l[0];
+        rels[p.folder] = free ? free.x.no : '';
+      }
+      return rels[p.folder];
+    };
+    var relTitle = function (p) { var no = relOf(p), h = relList(p).filter(function (r) { return r.x.no === no; })[0]; return h ? h.x.title : ''; };
     var $ = function (id) { return document.getElementById('ms-pl-' + id); };
     var paint = function (h) { var b = ui(), y = b.scrollTop; b.innerHTML = PL_CSS + '<div class="pw">' + h + '</div>'; b.style.top = '2vw'; b.style.maxHeight = '94vh'; b.scrollTop = y; };
     var click = function (attr, fn) { ui().querySelectorAll('[' + attr + ']').forEach(function (e) { e.onclick = function () { fn(e.getAttribute(attr)); }; }); };
@@ -3261,6 +3319,46 @@
       var t = cur[i] + d * TEN, lo = Math.max(i ? cur[i - 1] + TEN : 0, Date.now() + 25 * MIN1, isLate(ord[i]) ? lateFrom(o) : 0), hi = i < cur.length - 1 ? cur[i + 1] - TEN : Infinity;
       if (t < lo || t > hi) return; cur[i] = t; step2();
     };
+    // v55: 글 순서만 바꿈. 시각(몇 번째 자리)은 그대로 있고 글이 자리를 옮김. '새벽 이후' 자리로 가면 그 표시도 자리를 따라감
+    var move = function (from, to) {
+      to = Math.max(0, Math.min(ord.length - 1, to));
+      if (from !== to) {
+        ord.splice(to, 0, ord.splice(from, 1)[0]);
+        ord.forEach(function (p, i) { if (i < o.n) delete late[p.folder]; else late[p.folder] = 1; });
+        sel = ord.slice();
+      }
+      open = open === from ? to : -1; step2();
+    };
+    // ☰ 끌기: 끄는 동안 그 줄의 시각이 '놓으면 갈 자리'의 시각으로 바뀌고, 화면 끝에 가면 저절로 넘어감
+    var grip = function (g) {
+      g.addEventListener('touchstart', function (e) { e.preventDefault(); }, { passive: false });
+      g.onpointerdown = function (e) {
+        if (e.button) return;
+        e.preventDefault();
+        var box = ui(), rows = Array.prototype.slice.call(box.querySelectorAll('[data-row]')), from = +g.getAttribute('data-grip'), row = rows[from], tm = row.querySelector('.tm');
+        var mid = rows.map(function (x) { var q = x.getBoundingClientRect(); return q.top + q.height / 2 + box.scrollTop; });
+        var y0 = e.clientY, s0 = box.scrollTop, y = y0, to = from, live = true;
+        try { g.setPointerCapture(e.pointerId); } catch (x) {}
+        row.classList.add('drag');
+        var draw = function () {
+          var d = y - y0 + box.scrollTop - s0, c = mid[from] + d;
+          row.style.transform = 'translateY(' + d + 'px)';
+          to = mid.filter(function (m, i) { return i !== from && m < c; }).length;
+          rows.forEach(function (x, i) { x.classList.toggle('up', i === to && to < from); x.classList.toggle('dn', i === to && to > from); });
+          tm.textContent = hm(cur[to]);
+        };
+        var tick = function () {
+          if (!live) return;
+          var q = box.getBoundingClientRect(), v = y < q.top + 70 ? -9 : y > q.bottom - 120 ? 9 : 0, was = box.scrollTop;
+          if (v && y !== y0) { box.scrollTop = Math.max(0, Math.min(box.scrollHeight - box.clientHeight, was + v)); if (box.scrollTop !== was) draw(); }
+          requestAnimationFrame(tick);
+        };
+        g.onpointermove = function (ev) { y = ev.clientY; draw(); };
+        g.onpointerup = function () { if (!live) return; live = false; move(from, to); };
+        g.onpointercancel = function () { if (!live) return; live = false; step2(); };
+        requestAnimationFrame(tick);
+      };
+    };
     var step2 = function () {
       var h = head('시간 정하기'), lf = lateFrom(o), lw = dayWord(lf) || (new Date(lf).getMonth() + 1) + '/' + new Date(lf).getDate(), r = planRnd(o), day = 0;
       if (nv > known) h += '<div class="warn">네이버에 예약된 글이 ' + nv + '건인데 이 도구가 시각을 아는 글은 ' + known + '건입니다. 겹치지 않게 아래 시간표를 확인해 주세요.</div>';
@@ -3270,23 +3368,26 @@
       h += '<div class="lb">몇 시간마다?</div>' + chips('data-gap', [[60, '1시간'], [120, '2시간'], [180, '3시간'], [240, '4시간'], [360, '6시간']], o.gap);
       h += '<div class="lb">시간을 얼마나 섞을까요?</div>' + chips('data-rnd', [[0, '안 섞기'], [10, '조금'], [30, '보통'], [50, '많이']], o.rnd) +
         '<div class="sub" style="margin-top:1.4vw">' + (r ? '정한 간격에서 앞뒤 최대 ' + r + '분씩 달라집니다' : '정한 간격 그대로 올라갑니다') + '</div>';
-      h += '<div class="lb" style="font-size:4.6vw">이렇게 올라갑니다</div><div class="sub">밤 12시를 넘어도 이어집니다. 오른쪽 단추를 누르면 그 글만 ' + lw + ' 새벽 ' + o.lh + '시 이후로 갑니다</div>';
+      h += '<div class="lb" style="font-size:4.6vw">이렇게 올라갑니다</div><div class="sub"><b>☰를 끌면 글 순서만 바뀌고 시각은 그대로</b>입니다. 글을 누르면 10분씩 옮기기, 카테고리, 함께 읽을 글을 바꿉니다. 밤 12시를 넘어도 이어집니다. 오른쪽 단추를 누르면 그 글만 ' + lw + ' 새벽 ' + o.lh + '시 이후로 갑니다</div>';
       if (o.late) h += '<div class="sub" style="margin-top:2.4vw">' + lw + ' 글은 몇 시 이후로?</div><div style="margin-top:1vw">' + chips('data-lh', [5, 6, 7, 8].map(function (x) { return [x, x + '시']; }), o.lh) + '</div>';
       notes.forEach(function (n) { h += '<div class="warn">' + n + '</div>'; });
       ord.forEach(function (p, i) {
         var d0 = dayAt(cur[i], 0), on = isLate(p);
         if (d0 !== day) { day = d0; h += '<div class="day"><span>' + dayName(d0) + '</span><span>' + cur.filter(function (t) { return dayAt(t, 0) === d0; }).length + '편</span></div>'; }
-        h += '<div class="ln"><button class="it" data-it="' + i + '"><span class="tm">' + hm(cur[i]) + '</span><span class="ti">' + esc(p.title) + '<br><span class="sub">' + esc(catOf(p) || '카테고리 자동') + ' ▾</span></span></button>' +
+        h += '<div class="ln" data-row="' + i + '"><span class="grip" data-grip="' + i + '" role="button" aria-label="끌어서 순서 바꾸기">☰</span><button class="it" data-it="' + i + '"><span class="tm">' + hm(cur[i]) + '</span><span class="ti">' + esc(p.title) + '<br><span class="sub">' + esc(catOf(p) || '카테고리 자동') + ' ▾</span>' + (p.hasRelLine ? '<span class="sub rl">🔗 ' + esc(relTitle(p) || '함께 읽을 글 없음') + '</span>' : '') + '</span></button>' +
           '<button class="late' + (on ? ' on' : '') + '" data-late="' + i + '">' + (on ? '✓ ' : '') + lw + '<br>' + o.lh + '시 뒤</button></div>';
-        if (open === i) h += '<div class="ed"><div class="row"><button class="chip" data-nudge="-1">10분 앞으로</button><button class="chip" data-nudge="1">10분 뒤로</button></div>' +
-          (catNames.length ? '<div class="sub" style="margin-top:1.8vw">카테고리 ▾</div><select class="fld" id="ms-pl-cat" style="width:100%">' + catNames.map(function (x) { return '<option' + (x === catOf(p) ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join('') + '</select>' : '') + '</div>';
+        if (open === i) h += '<div class="ed"><div class="row"><button class="chip" data-nudge="-1">10분 앞으로</button><button class="chip" data-nudge="1">10분 뒤로</button></div><div class="row" style="margin-top:1.6vw"><button class="chip" data-mv="-1">▲ 한 칸 위로</button><button class="chip" data-mv="1">▼ 한 칸 아래로</button></div>' +
+          (catNames.length ? '<div class="sub" style="margin-top:1.8vw">카테고리 ▾</div><select class="fld" id="ms-pl-cat" style="width:100%">' + catNames.map(function (x) { return '<option' + (x === catOf(p) ? ' selected' : '') + '>' + esc(x) + '</option>'; }).join('') + '</select>' : '') +
+          (p.hasRelLine ? '<div class="sub" style="margin-top:1.8vw">함께 읽을 글 ▾</div><select class="fld" id="ms-pl-rel" style="width:100%">' + relList(p).map(function (x) { return '<option value="' + x.x.no + '"' + (x.x.no === relOf(p) ? ' selected' : '') + '>' + esc(x.x.title.slice(0, 44)) + ' (' + esc(x.why || x.s) + ')</option>'; }).join('') + '<option value=""' + (relOf(p) ? '' : ' selected') + '>넣지 않음</option></select>' : '') + '</div>';
       });
       h += '<div class="ft"><button id="ms-pl-prev">이전</button><button id="ms-pl-re">다시 섞기</button><button class="go" id="ms-pl-go">' + sel.length + '편 예약하기</button></div>';
       paint(h); common();
       var set = function (attr, k, num) { click(attr, function (v) { o[k] = num ? +v : v; make(); step2(); }); };
       set('data-mode', 'mode'); set('data-gap', 'gap', 1); set('data-rnd', 'rnd', 1); set('data-lh', 'lh', 1);
       click('data-late', function (i) { var f = ord[+i].folder; if (late[f]) delete late[f]; else late[f] = 1; make(); step2(); });
-      click('data-it', function (i) { open = open === +i ? -1 : +i; step2(); }); click('data-nudge', function (d) { nudge(open, +d); });
+      click('data-it', function (i) { open = open === +i ? -1 : +i; step2(); }); click('data-nudge', function (d) { nudge(open, +d); }); click('data-mv', function (d) { move(open, open + +d); });
+      ui().querySelectorAll('[data-grip]').forEach(grip);
+      if ($('rel')) $('rel').onchange = function () { rels[ord[open].folder] = $('rel').value; step2(); };
       if ($('cat')) $('cat').onchange = function () { cats[ord[open].folder] = $('cat').value; step2(); };
       var pk = function () { var a = $('date').value.split('-'), b = $('time').value.split(':'); if (a.length < 3 || b.length < 2) return; o.pick = new Date(+a[0], a[1] - 1, +a[2], +b[0], Math.floor(+b[1] / 10) * 10).getTime(); make(); step2(); };
       if ($('date')) { $('date').onchange = pk; $('time').onblur = pk; }
@@ -3302,7 +3403,7 @@
       try {
         localStorage.setItem('msQueueSkip', JSON.stringify(sm));
         localStorage.setItem(key, JSON.stringify({ gap: o.gap, rnd: o.rnd, lh: o.lh }));
-        localStorage.setItem(planKey(seoul), JSON.stringify({ t: Date.now(), items: ord.map(function (p, i) { return { folder: p.folder, title: p.title, when: msWhen(cur[i]), cat: catOf(p) }; }) }));
+        localStorage.setItem(planKey(seoul), JSON.stringify({ t: Date.now(), items: ord.map(function (p, i) { return { folder: p.folder, title: p.title, when: msWhen(cur[i]), cat: catOf(p), rel: p.hasRelLine ? relOf(p) : '' }; }) }));
       } catch (e) { fail('예약 계획 저장 실패', e); return; }
       PLAN_ON = true; QUEUE_LOOP = true; start(true);
     };
@@ -3451,7 +3552,7 @@
     }
   }
 
-  if (window.__msTest) { window.__msTest({ buildPlan: buildPlan, lateFrom: lateFrom, planStart: planStart, takenTimes: takenTimes, planTodo: planTodo, showPlanner: showPlanner, runQueue: runQueue, stallWatch: stallWatch, setLoop: function (v) { QUEUE_LOOP = v; }, pubState: pubState, insertCard: insertCard, allDocs: allDocs, ensureBlank: ensureBlank, blankInfo: blankInfo, editorDoc: editorDoc, loadQueue: loadQueue, queueTodo: queueTodo, queueSkip: queueSkip, say: say, autoPublish: autoPublish, publishPrep: publishPrep, makePost: makePost, related: related, guessCat: guessCat, ctx: ctx, showOptions: showOptions, watchReopen: watchReopen, replaceRep: replaceRep, uploadInPlace: uploadInPlace, setRep: setRep, hlDiag: hlDiag, readState: readState, pubDiag: function () { return pubDiag; }, pubState: pubState, markPubDone: markPubDone, setNowTime: setNowTime, judge: judge, listPosts: listPosts, fillPost: fillPost, optKey: optKey, injectThumb: injectThumb, insertCard: insertCard, loadPost: loadPost, stripUrlText: stripUrlText, cardCount: cardCount, pubMatch: pubMatch, setPosts: function (ps) { pubHits = null; pubMatch(ps); } }); return; }  // 시험용(평소엔 없음)
+  if (window.__msTest) { window.__msTest({ buildPlan: buildPlan, lateFrom: lateFrom, planStart: planStart, takenTimes: takenTimes, planTodo: planTodo, showPlanner: showPlanner, runQueue: runQueue, stallWatch: stallWatch, setLoop: function (v) { QUEUE_LOOP = v; }, pubState: pubState, insertCard: insertCard, allDocs: allDocs, ensureBlank: ensureBlank, blankInfo: blankInfo, editorDoc: editorDoc, loadQueue: loadQueue, queueTodo: queueTodo, queueSkip: queueSkip, say: say, autoPublish: autoPublish, publishPrep: publishPrep, makePost: makePost, related: related, relPicks: relPicks, relOrPopular: relOrPopular, queueOpt: queueOpt, setCache: function (ps) { postsCache = ps; }, guessCat: guessCat, ctx: ctx, showOptions: showOptions, watchReopen: watchReopen, replaceRep: replaceRep, uploadInPlace: uploadInPlace, setRep: setRep, hlDiag: hlDiag, readState: readState, pubDiag: function () { return pubDiag; }, pubState: pubState, markPubDone: markPubDone, setNowTime: setNowTime, judge: judge, listPosts: listPosts, fillPost: fillPost, optKey: optKey, injectThumb: injectThumb, insertCard: insertCard, loadPost: loadPost, stripUrlText: stripUrlText, cardCount: cardCount, pubMatch: pubMatch, setPosts: function (ps) { pubHits = null; pubMatch(ps); } }); return; }  // 시험용(평소엔 없음)
   start();
   setTimeout(function () { done('실행됨'); }, 8000);
 })();
