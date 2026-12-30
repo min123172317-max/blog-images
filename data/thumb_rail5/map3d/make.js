@@ -46,7 +46,7 @@ function conf(n, key) {
   const k = K[key], v = { key, a: k.a, b: k.b, c: k.c, d: k.d, ...V[n](k) }, bot = v.pos === 'bottom', se = SK.includes(key);
   v.N = +process.env.N || 24; v.shift = bot ? -.17 : se ? .2 : .16; v.dist = { all: 23, dongtan: 16, suwon: 15, ggsouth: 23 }[key] || 16.5;
   if (key === 'all') { v.shift = .15; v.lz = -.3; }
-  if (v.style === 'tile') { v.dist = 36; v.shift = bot ? -.215 : .2; v.lz = 0; }
+  if (v.style === 'tile') { v.dist = 36; v.shift = bot ? -.215 : .185; v.lz = 0; }
   if (v.pos === 'top' && ['dongtan', 'suwon'].includes(key) && v.style !== 'tile') v.shift = .2;
   return v;
 }
@@ -68,7 +68,7 @@ async function shot(b, n, key, out) {
   const p = await b.newPage({ viewport: { width: 1080, height: 1080 } }), v = conf(n, key), err = [];
   p.on('pageerror', e => err.push(e.message)); p.on('console', m => m.type() === 'error' && err.push(m.text()));
   await p.route('http://x.test/**', r => { const u = r.request().url(), js = b2 => r.fulfill({ contentType: 'text/javascript', headers: { 'access-control-allow-origin': '*' }, body: b2 }); return u.endsWith('three.js') ? js(THREE) : u.endsWith('scene.js') ? js(fs.readFileSync(path.join(__dirname, 'scene.js'))) : r.fulfill({ contentType: 'text/html', body: html(n, key, v) }); });
-  await p.goto('http://x.test/');
+  await p.goto('http://x.test/', { timeout: 150000 });
   await p.waitForFunction('window.done', null, { timeout: 150000 }).catch(e => { throw new Error(`${n} ${key}: ${err.join(' / ') || e.message}`); });
   await p.evaluate(async () => { await document.fonts.load('900 50px P', '동탄'); for (const f of document.querySelectorAll('.fit')) { f.style.fontSize = '100px'; const r = document.createRange(); r.selectNodeContents(f); f.style.fontSize = Math.min(f.dataset.w / r.getBoundingClientRect().width * 100, f.dataset.h / .9) + 'px'; if (!f.style.height) f.style.height = f.dataset.h + 'px'; } });
   await p.waitForTimeout(100); await p.screenshot({ path: out, type: 'jpeg', quality: 90 }); await p.close();
