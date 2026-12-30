@@ -5,12 +5,13 @@
   python3 -I tools/issue_radar.py --hours 6  지난 6시간만
   python3 -I tools/issue_radar.py --save     data/stock/issue.md로 남김
   python3 -I tools/issue_radar.py --seoul    서울판: 서울 검색어, 지난 96시간, 매체 2곳부터 (--save면 issue_seoul.md)
+  python3 -I tools/issue_radar.py --conflict 논란판: 주민·입주민·조합 갈등, 지난 96시간, 매체 2곳부터 (--save면 issue_conflict.md)
 
 hot(topic_stock.py)은 카페·유튜브 반응을 세므로 정치·경제면 발표(한국은행 세종 이전, 2026-12-23)는 걸러져 안 보인다.
 여기서는 지역 낱말을 요구하지 않는다. 같은 일을 몇 개 매체가 썼는지(매체 수)와 처음 나온 시각만 본다.
 제목은 무슨 일이 났는지 아는 용도다. 숫자·사실은 공식 원문에서 다시 확인한다.
 """
-import argparse, datetime as dt, email.utils, glob, html, os, re, sys, urllib.parse, urllib.request
+import argparse, csv, datetime as dt, email.utils, glob, html, os, re, sys, urllib.parse, urllib.request
 from concurrent.futures import ThreadPoolExecutor
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
@@ -38,6 +39,16 @@ SEOUL = re.compile(r"서울|재초환|한국은행|한은|용산|여의도|압�
                    r"|위례신사|서부선|횡단선|동북선|면목선|신림선")
 DOMAIN_SEOUL = re.compile(r"모아타운|모아주택|재초환|초과이익|신통기획|신속통합|정비사업|정비계획|도시계획|세대|가구|부담금|횡단선|서부선|동북선|신사선")
 
+# 논란판(2026-12-31 민국 "택배 못 들어오게 한 단지, 재건축 상가 갈등, 댓글 많은 기사"). 발표가 아니라 다툼이라 TRIGGER·DOMAIN으로는 안 잡힌다.
+QUERIES_CONFLICT = ["아파트 입주민 갈등", "아파트 택배 OR 배달 출입 금지", "아파트 외부인 출입 OR 공공보행통로", "아파트 주차 갈등",
+                    "재건축 상가 갈등", "재건축 OR 재개발 조합 소송", "조합장 해임", "재건축 분담금 갈등", "주민 반발 경기도", "주민 반대 서울",
+                    "입주예정자 반발", "임대주택 반대 주민", "아파트 관리비 논란", "층간소음 아파트", "데이터센터 OR 소각장 주민 반대",
+                    "동탄 OR 화성 OR 수원 OR 용인 주민 갈등", "성남 OR 분당 OR 평택 OR 안양 주민 갈등"]
+CONFLICT = re.compile(r"갈등|반발|반대|논란|소송|해임|비대위|금지|막은|막는|막힌|제동|가처분|항의|민원|집회|농성|충돌|대립|불만|분쟁|파행|무산|취소|고발|층간소음|갑질|서명|촉구|거부|부담금")
+PLACE_HOME = re.compile(r"아파트|단지|입주민|입주예정|주민|재건축|재개발|조합|상가|정비사업|임대주택|신도시|보행통로|데이터센터|소각장|택지|태릉CC")
+SKIP_CONFLICT = re.compile(r"주가|코스피|증시|특징주|부고|인사\]|포토|사설|칼럼|기고|승소사례|입찰공고|모집공고|선정 입찰|분양 ?광고|견본주택|기부|표창|수상|美|日|도쿄|사망|살인|폭행|시신|숨진|극단"
+                           r"|우크라|이스라엘|트럼프|북한|하노이|호치민|호찌민|베트남|與|野|민주당|국민의힘|국힘|노조|파업")
+
 TRIGGER = re.compile(r"속보|발표|확정|이전|착공|개통|준공|예타|지정|선정|통과|유치|신설|백지화|무산|연기|중단|취소|승인|고시|의결|체결|추진|철회|개편|해제")
 DOMAIN = re.compile(r"공공기관|한국은행|한은|국책은행|본사|사옥|청사|철도|GTX|KTX|SRT|지하철|\d호선|트램|역세권|노선|반도체|삼성전자|하이닉스|클러스터|산단|산업단지"
                     r"|데이터센터|신도시|재건축|재개발|정비구역|선도지구|공급대책|택지|그린벨트|토지거래|토허|국토부|국토교통부|고속도로|나들목|터널|대교|공항|군공항"
@@ -49,6 +60,7 @@ STOP = set("속보 종합 종합2보 단독 정부 발표 확정 추진 오늘 �
            .split())
 
 COMMON = re.compile(r"^(착공|개통|노선|의원|대표|지원|발의|이전|지방|공공기관|계획|사업|신규|설치|유치|통과|본회의|검토|재검토|반대|추진|조성|\d+\S{0,2}|대통령|[가-힣]*특례시|경기도|서울시)$")
+COMMON_CONFLICT = re.compile(r"^(아파트|단지|주민\S?|입주민|입주예정\S*|재건축|재개발|조합\S?|조합장|데이터센터|갈등|반대|반발|논란|소송|사고|촉구|서명|더니|상시|개방|국토장관|부담금|건설|법원)$")
 BIG = [("공공기관·한국은행 이전", re.compile(r"공공기관|한은|한국은행|마사회|교직원공제회|세종 이전|지방 ?이전"))]   # 며칠 이어지는 큰 발표는 한 줄로 접는다
 
 
@@ -112,6 +124,20 @@ def cluster(items):
     return groups
 
 
+def cafe_talk(days=3, top=10):
+    """댓글이 많은 카페 글(정치 글 제외). 카페 제목은 짧아서 다툼 낱말로 거르면 거의 다 빠진다. 무엇에 말이 많은지만 본다(제목·글·댓글은 옮기지 않는다)."""
+    path = os.path.join(ROOT, "data", "stock", "cafe_log.tsv")
+    if not os.path.exists(path):
+        return []
+    since = (dt.datetime.now(KST) - dt.timedelta(days=days)).strftime("%Y-%m-%d")
+    with open(path, encoding="utf8") as f:
+        rows = list(csv.DictReader(f, delimiter="\t", quoting=csv.QUOTE_NONE))
+    num = lambda v: int(v) if (v or "").isdigit() else 0
+    out = [r for r in rows if (r.get("처음") or "") >= since and num(r.get("댓글")) >= 20
+           and not re.search(r"민주당|국민의힘|국힘|대통령|지지율|이재명|정부가", r.get("제목") or "")]
+    return sorted(out, key=lambda r: -num(r["댓글"]))[:top]
+
+
 def stock_text(days=3):
     since = (dt.datetime.now(KST) - dt.timedelta(days=days)).strftime("%Y-%m-%d")
     txt = ""
@@ -129,14 +155,18 @@ def main():
     ap.add_argument("--min", type=int, default=3, help="이 수 이상의 매체가 쓴 일만")
     ap.add_argument("--save", action="store_true")
     ap.add_argument("--seoul", action="store_true", help="서울판")
+    ap.add_argument("--conflict", action="store_true", help="논란판")
     a = ap.parse_args()
-    if a.seoul:
+    if a.seoul and a.conflict:
+        ap.error("--seoul과 --conflict는 따로 돌립니다(논란판은 두 블로그 공용)")
+    if a.seoul or a.conflict:
         a.hours = 96 if a.hours == 24 else a.hours
         a.min = 2 if a.min == 3 else a.min
 
+    queries = QUERIES_CONFLICT if a.conflict else QUERIES_SEOUL if a.seoul else QUERIES
     jobs = FEEDS + [("구글", "https://news.google.com/rss/search?q=%s&hl=ko&gl=KR&ceid=KR:ko"
                      % urllib.parse.quote(q + " when:%dd" % max(1, -(-a.hours // 24))))
-                    for q in (QUERIES_SEOUL if a.seoul else QUERIES)]
+                    for q in queries]
     with ThreadPoolExecutor(6) as ex:
         res = list(ex.map(fetch, jobs))
     fails = [f for _, f in res if f]
@@ -152,6 +182,10 @@ def main():
             if key in seen or it["when"] < cutoff or it["when"] > now + dt.timedelta(minutes=10):
                 continue
             seen.add(key)
+            if a.conflict:
+                if not SKIP_CONFLICT.search(it["t"]) and CONFLICT.search(it["t"]) and PLACE_HOME.search(it["t"]):
+                    items.append(it)
+                continue
             if a.seoul:
                 if SKIP.search(it["t"]) or not (SEOUL.search(it["t"]) and (DOMAIN.search(it["t"]) or DOMAIN_SEOUL.search(it["t"]))):
                     continue
@@ -177,12 +211,12 @@ def main():
         core = [w for w, c in sorted(g["count"].items(), key=lambda kv: -kv[1]) if c * 2 >= n and len(w) >= 2][:6]
         hit = [w for w in core if w in stock]
         # 흔한 낱말만 겹친 것은 같은 일이 아니다(호치민 지하철이 '착공·노선·3개'로 있음이 됐었음)
-        own = [w for w in hit if not COMMON.search(w)]
+        own = [w for w in hit if not COMMON.search(w) and not (a.conflict and COMMON_CONFLICT.search(w))]
         rows.append((heat, len(srcs), first, flash, head, "있음(%s)" % "·".join(hit[:3]) if len(hit) >= 3 and own else "◆글감 없음"))
     rows.sort(key=lambda r: -r[0])
     kept, folded = [], {}
     for r in rows:
-        name = next((n for n, p in BIG if p.search(r[4])), None)
+        name = None if a.conflict else next((n for n, p in BIG if p.search(r[4])), None)
         if name and name in folded:
             folded[name].append(r[4])
             continue
@@ -191,7 +225,8 @@ def main():
         kept.append(r)
     rows = kept
 
-    lines = ["# 이슈 레이더%s (시험판. 여러 매체가 한꺼번에 쓴 발표. 제목은 무슨 일인지 보는 용도이고 옮기지 않습니다)" % (" 서울판" if a.seoul else ""), "",
+    lines = ["# 이슈 레이더%s (시험판. 여러 매체가 한꺼번에 쓴 %s. 제목은 무슨 일인지 보는 용도이고 옮기지 않습니다)"
+             % (" 논란판" if a.conflict else " 서울판" if a.seoul else "", "다툼" if a.conflict else "발표"), "",
              "%s 기준, 지난 %d시간, 기사 %d건에서 %d묶음. 창고에 없는 것: %d개"
              % (now.strftime("%Y-%m-%d %H:%M"), a.hours, len(items), len(rows), sum(1 for r in rows[:a.top] if "없음" in r[5])), "",
              "매체 수 | 처음 나온 시각 | 제목 하나 | 창고"]
@@ -200,17 +235,24 @@ def main():
     for name, more in folded.items():
         if more:
             lines += ["", "%s: 이어진 소식 %d개(새 사실이 있는 것만 봅니다)" % (name, len(more))] + ["  - " + t[:70] for t in more[:8]]
-    lines += ["", "다음 할 일: '글감 없음'마다 ① 공식 원문(보도자료·고시)을 찾고 ② 파급 질문 3개를 적습니다",
-              "  - 우리 동네: " + ("그 구역·역이 지금 어느 단계이고 다음 문턱이 언제인가" if a.seoul
-                                  else "동탄·수원·용인·분당·평택에서 거기까지 몇 분, 누가 옮겨 가고 누가 오나"),
-              "  - 내 돈·시간: 통근, 전세, 분담금, 개통 시기가 어떻게 달라지나",
-              "  - 선례: 지난번 같은 발표(1차 이전, 4차 철도망) 뒤에 실제로 어떻게 됐나"]
+    if a.conflict:
+        talk = cafe_talk()
+        lines += ["", "카페에서 댓글이 많은 글(다툼인지는 읽고 가립니다. 최근 3일, 댓글 20개부터. 사실 확인 전이고 제목·댓글을 옮기지 않습니다)"]
+        lines += ["  댓글 %s · 조회 %s | %s | %s" % (r["댓글"], r["조회"], (r["출처"] + " " + r["게시판"])[:16], r["제목"][:60]) for r in talk] or ["  없음"]
+        lines += ["", "뉴스 댓글 수는 여기서 세지 않습니다. 매체 수와 카페 댓글로만 봅니다.",
+                  "다음 할 일: rules/view.md '[논란] 글감'대로 ① 양쪽 주장 ② 판가름할 법·고시·판결 ③ 우리 단지라면 무엇이 달라지나를 적습니다"]
+    else:
+        lines += ["", "다음 할 일: '글감 없음'마다 ① 공식 원문(보도자료·고시)을 찾고 ② 파급 질문 3개를 적습니다",
+                  "  - 우리 동네: " + ("그 구역·역이 지금 어느 단계이고 다음 문턱이 언제인가" if a.seoul
+                                      else "동탄·수원·용인·분당·평택에서 거기까지 몇 분, 누가 옮겨 가고 누가 오나"),
+                  "  - 내 돈·시간: 통근, 전세, 분담금, 개통 시기가 어떻게 달라지나",
+                  "  - 선례: 지난번 같은 발표(1차 이전, 4차 철도망) 뒤에 실제로 어떻게 됐나"]
     if fails:
         lines.append("못 연 출처: " + ", ".join(fails[:6]))
     out = "\n".join(lines) + "\n"
     print(out)
     if a.save:
-        with open(os.path.join(ROOT, "data", "stock", "issue_seoul.md" if a.seoul else "issue.md"), "w", encoding="utf8") as f:
+        with open(os.path.join(ROOT, "data", "stock", "issue_conflict.md" if a.conflict else "issue_seoul.md" if a.seoul else "issue.md"), "w", encoding="utf8") as f:
             f.write(out)
 
 
