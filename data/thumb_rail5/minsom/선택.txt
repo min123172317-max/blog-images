@@ -1,0 +1,4 @@
+민국 선택(2026-12-30): 입체 지도 시안 1번 '야경 지도'(data/thumb_rail5/map3d/ m1). 민솜 특집 4편에 쓴다.
+완성 그림: data/thumb_rail5/확정/글폴더이름.jpg 를 글폴더/00.jpg로 복사한다.
+다시 만들기: NODE_PATH=$(npm root -g) node data/thumb_rail5/map3d/make.js m1 [all|dongtan|suwon|ggsouth] 글폴더/00.jpg
+지시.txt에 넣을 줄: 사진: 00.jpg | 0-1 | 출처: 직접 만든 특집 지도(통계청 행정구역 자료, 노선은 대략적인 방향)
