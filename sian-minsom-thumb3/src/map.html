@@ -1,0 +1,73 @@
+<!doctype html><meta charset=utf-8><style>
+@font-face{font-family:S;font-weight:700;src:url(/@sun-typeface/suit/fonts/static/woff2/SUIT-Bold.woff2)}
+@font-face{font-family:S;font-weight:800;src:url(/@sun-typeface/suit/fonts/static/woff2/SUIT-ExtraBold.woff2)}
+@font-face{font-family:S;font-weight:900;src:url(/@sun-typeface/suit/fonts/static/woff2/SUIT-Heavy.woff2)}
+*{box-sizing:border-box;margin:0}body{width:540px;height:540px;position:relative;overflow:hidden;white-space:nowrap;text-align:center;font-family:S;letter-spacing:-.045em;background:#fff;color:#111d33}
+#m{position:absolute!important;inset:0;overflow:hidden}.a{position:absolute}.c{left:0;right:0}
+.pill{position:absolute;font:800 32px/1 S;letter-spacing:-.04em;background:#fff;color:#111d33;padding:9px 16px 10px;border-radius:30px;box-shadow:0 3px 12px #1b2a4a40}
+.pill i{position:absolute;width:14px;height:14px;background:inherit;transform:rotate(45deg)}
+#cr{position:absolute;z-index:9;left:0;right:0;bottom:5px;font:700 9.5px/1 S;letter-spacing:0;color:#5b6675}
+.k{font:900 42px/1 S}.q{font:900 88px/1 S;letter-spacing:-.06em}
+</style><div id=m></div><div id=o></div><script type=module>
+import * as M from '/maplibre-gl/dist/maplibre-gl.mjs';
+const n=+location.search.slice(1),$=i=>document.getElementById(i),G=await(await fetch('/geo.json')).json();
+await Promise.all([700,800,900].map(w=>document.fonts.load(w+' 20px S','인덕원동탄선 언제 열릴까? 롯데캐슬 영통역')));
+const TH={A:{l:'#f8f6f1',p:'#d3edc8',w:'#9fd0f5',b:'#e9e4da',r:'#fff',c:'#ddd8cd',M:'#ffd772',Mc:'#efb94a',m:'#fff0bf',t:'#8a8372'},
+B:{l:'#eef0f2',p:'#e0e8e2',w:'#c5d5e2',b:'#e0e3e7',r:'#fff',c:'#d8dce1',M:'#fff',Mc:'#c5cbd3',m:'#fff',t:'#9aa3ae'},
+C:{l:'#edf4fc',p:'#d3e9e3',w:'#a5cdf3',b:'#dbe7f4',r:'#fff',c:'#cfdeee',M:'#c0d8f3',Mc:'#9fc0e4',m:'#fff',t:'#7f98b3'},
+D:{l:'#f4f2e6',p:'#b9dfa8',w:'#79bfee',b:'#e6e1cf',r:'#fff',c:'#d9d4bf',M:'#ffcf66',Mc:'#e8ac3c',m:'#fff3cc',t:'#7d8468'}};
+const [I,Y,D]=['인덕원','영통','동탄'].map(k=>G.st[k]),R=G.route.at(-1),AP=[127.09742,37.19925];
+const V={1:{t:'A',c:[127.030,37.345],z:10.0,pitch:58,b:-14},2:{t:'A',c:[127.080,37.324],z:10.05,b:62},3:{t:'A',c:[127.036,37.301],z:10.02,b:22,box:[82,150,376,376]},4:{t:'A',c:[127.036,37.301],z:10.02,b:55,box:[28,215,484,268]},5:{t:'A',c:[127.069,37.347],z:10,b:38}}[n];V.col='#1f5fe0';
+const C=TH[V.t],three=0;
+if(V.box){const[x,y,w,h]=V.box;Object.assign($('m').style,{inset:'auto',left:x+'px',top:y+'px',width:w+'px',height:h+'px'})}
+const s=await(await fetch('https://tiles.openfreemap.org/styles/bright')).json();
+s.layers=s.layers.filter(l=>{const x=l['source-layer'];if(l.type==='raster'||x==='aeroway'||x==='poi'||x==='place'||x==='boundary'||x==='aerodrome_label'||x==='mountain_peak')return false;
+ if(/path|pier|hatching|oneway/.test(l.id))return false;if(l.type==='symbol'&&(three||n==2))return false;if(three&&x==='building')return false;if(n==1&&l.type==='symbol')return false;if(/minor|service/.test(l.id))return false;return true}).map(l=>{const x=l['source-layer'],p=l.paint={...(l.paint||{})},id=l.id;
+ if(l.type==='background')p['background-color']=C.l;
+ else if(l.type==='fill'){delete p['fill-pattern'];delete p['fill-outline-color'];p['fill-opacity']=1;p['fill-color']=x==='water'?C.w:x==='building'?C.b:/wood|grass|park|golf|cemetery|green/.test(id)||x==='park'||x==='landcover'?C.p:C.l}
+ else if(l.type==='line'){if(x==='waterway')p['line-color']=C.w;else if(x==='transportation'){const cs=/casing/.test(id),mw=/motorway|trunk/.test(id),mj=/primary|secondary|tertiary/.test(id);p['line-color']=/rail/.test(id)?'#c3c8ce':mw?(cs?C.Mc:C.M):mj?(cs?C.c:C.m):(cs?C.c:C.r)}}
+ else if(l.type==='symbol'){const y=l.layout={...l.layout};if(!/shield/.test(id)){y['text-field']=['coalesce',['get','name:ko'],['get','name']];y['text-size']=11;p['text-color']=/water/.test(x)?'#4d8fc4':C.t;p['text-halo-color']='#fff';p['text-halo-width']=1.4}}
+ return l});
+const map=new M.Map({container:'m',style:s,center:V.c,zoom:V.z,pitch:V.pitch||0,bearing:V.b||0,maxPitch:75,interactive:false,attributionControl:false,fadeDuration:0,localIdeographFontFamily:'S',canvasContextAttributes:{preserveDrawingBuffer:true,antialias:true}});
+map.on('error',e=>{window.fail=1;console.error(String(e.error))});await new Promise(r=>map.once('load',r));
+const F=g=>({type:'geojson',data:{type:'Feature',properties:{},geometry:g}}),first=map.getStyle().layers.find(l=>l.type==='symbol')?.id;
+const src=Object.keys(s.sources).find(x=>s.sources[x].type==='vector');
+if(!V.apt){map.addSource('r',F({type:'LineString',coordinates:G.route}));const L=(id,c,w,o={})=>map.addLayer({id,type:'line',source:'r',layout:{'line-cap':'round','line-join':'round'},paint:{'line-color':c,'line-width':w,...o}});
+ const w=n==7?17:n==4?15:12;L('r0','#0b1b3a',w+10,{'line-opacity':.18,'line-blur':8,'line-translate':[0,3]});L('r1','#fff',w+7);L('r2',V.col,w)}
+if(three){map.setLight({anchor:'viewport',color:'#fff',intensity:.28,position:[1.3,210,40]});
+ if(n==8){map.addSource('z',F({type:'Polygon',coordinates:[G.site]}));map.addLayer({id:'z',type:'fill',source:'z',paint:{'fill-color':'#ffc9b5'}})}
+ map.addLayer({id:'b3',type:'fill-extrusion',source:src,'source-layer':'building',paint:{'fill-extrusion-color':n==7?'#fbf8f2':'#fdfbf7','fill-extrusion-height':['*',n==7?.6:.75,['coalesce',['get','render_height'],10]],'fill-extrusion-opacity':n==7?.92:1}});
+ if(n==8){map.addSource('t',F({type:'MultiPolygon',coordinates:G.towers.map(t=>{const k=t.length-1,m=[0,1].map(i=>t.slice(0,-1).reduce((a,q)=>a+q[i]/k,0));return[t.map(p=>p.map((v,i)=>m[i]+(v-m[i])*1.07))]})}));map.addLayer({id:'t',type:'fill-extrusion',source:'t',paint:{'fill-extrusion-color':V.col,'fill-extrusion-height':126}})}}
+if(V.apt&&n!=8){map.addSource('z',F({type:'Polygon',coordinates:[G.site]}));map.addSource('t',F({type:'MultiPolygon',coordinates:G.towers.map(t=>[t])}));
+ map.addLayer({id:'z',type:'fill',source:'z',paint:{'fill-color':V.col,'fill-opacity':.2}},first);map.addLayer({id:'zl',type:'line',source:'z',layout:{'line-join':'round'},paint:{'line-color':V.col,'line-width':4}},first);map.addLayer({id:'t',type:'fill',source:'t',paint:{'fill-color':V.col}},first)}
+await new Promise(r=>map.once('idle',r));if(window.fail)throw Error('지도 조각 실패');
+const off=V.box||[0,0],P=q=>{const r=map.project(q);return{x:r.x+off[0],y:r.y+off[1]}},H=h=>$('o').insertAdjacentHTML('beforeend',h);
+const dot=(q,c=V.col,r=11)=>H(`<div class=a style="left:${q.x-r}px;top:${q.y-r}px;width:${2*r}px;height:${2*r}px;border-radius:50%;background:#fff;border:${r*.42}px solid ${c};box-shadow:0 1px 5px #0004"></div>`);
+// 말풍선 이름표: side 쪽에 두고 꼬리가 역을 가리킴
+const pill=(q,t,side='right',css='',gap=22)=>{const e=document.createElement('div');e.className='pill';e.style.cssText+=css;e.innerHTML=t+'<i></i>';$('o').append(e);const w=e.offsetWidth,h=e.offsetHeight,i=e.lastChild;
+ const[x,y]=side==='right'?[q.x+gap,q.y-h/2]:side==='left'?[q.x-gap-w,q.y-h/2]:side==='top'?[q.x-w/2,q.y-gap-h]:[q.x-w/2,q.y+gap];e.style.left=x+'px';e.style.top=y+'px';
+ i.style.cssText=side==='right'?`left:-5px;top:${h/2-7}px`:side==='left'?`right:-5px;top:${h/2-7}px`:side==='top'?`left:${w/2-7}px;bottom:-5px`:`left:${w/2-7}px;top:-5px`};
+const fade=(top,h,c='#fff',m=50)=>H(`<div class="a c" style="${top?'top':'bottom'}:0;height:${h}px;background:linear-gradient(${top?0:180}deg,${c}00,${c} ${m}%)"></div>`);
+const ti=(y,t,cl,css='')=>H(`<div class="a c ${cl}" style="top:${y}px;${css}">${t}</div>`);
+const K='인덕원동탄선',Q='언제 열릴까?',ink='#111d33';
+
+const col=V.col,head=(a=92,b=80,y=18)=>{ti(y,K,'q',`font-size:${a}px;color:${col}`);ti(y+a*1.08,Q,'q',`font-size:${b}px`)};
+const three3=(ps,z=[27,27,34])=>[[I,'인덕원'],[Y,'영통'],[R,'동탄']].forEach(([q,t],i)=>{const p=ps?ps[i]:P(q);dot(p,col,i==1?8:11);pill(p,t,(V.side||['right','right','right'])[i],`font-size:${z[i]}px;padding:7px 14px 8px`,18)});
+if(n==1){fade(1,250,'#ffffff',52);head(88,88);three3(null,[27,30,38])}
+if(n==2){fade(1,235,'#ffffff',58);head(96,76);V.side=['top','top','bottom'];three3(null,[36,30,36])}
+if(n==3){ // 지도 조각을 기울여 세운 판: 두께는 겹친 판으로
+ document.body.style.background='#eaf1fb';const url=map.getCanvas().toDataURL(),tf='rotateX(56deg) rotateZ(-34deg)';$('m').style.display='none';
+ H(`<div class=a id=w style="left:82px;top:142px;width:376px;height:376px;perspective:1500px"><div id=b style="position:absolute;inset:0;transform-style:preserve-3d;transform:${tf}"></div></div>`);
+ for(let i=16;i>=0;i--)$('b').insertAdjacentHTML('beforeend',`<div style="position:absolute;inset:0;border-radius:26px;transform:translateZ(${-i*2}px);background:${i?(i>13?'#a9b8cc':'#dfe6ef'):`url(${url}) center/100% 100%`};${i==16?'box-shadow:-14px 18px 34px #1b2a4a40':''}"></div>`);
+ const ps=[I,Y,R].map(q=>{const r=map.project(q),e=document.createElement('div');e.style.cssText=`position:absolute;left:${r.x}px;top:${r.y}px;width:0;height:0`;$('b').append(e);const k=e.getBoundingClientRect();return{x:k.left,y:k.top}});head(92,84);V.side=['right','top','bottom'];three3(ps,[30,28,34])}
+if(n==4){ // 접었다 편 종이 지도
+ document.body.style.background='#eef3fa';const url=map.getCanvas().toDataURL(),[x,y,w,h]=V.box,N=4,sw=w/N,up=26;$('m').style.display='none';let g='';
+ for(let i=0;i<N;i++){const s=i%2?-1:1,a=Math.atan(up/sw)*s;g+=`<div style="position:absolute;left:${i*sw}px;top:${i%2?up:0}px;width:${sw+.6}px;height:${h}px;transform-origin:0 0;transform:skewY(${a}rad);background:linear-gradient(90deg,${i%2?'#0b1b3a26,#0b1b3a08':'#ffffff00,#0b1b3a10'}),url(${url}) ${-i*sw}px 0/${w}px ${h}px"></div>`}
+ H(`<div class=a style="left:${x}px;top:${y}px;width:${w}px;height:${h+up}px;filter:drop-shadow(0 12px 14px #1b2a4a40)">${g}</div>`);
+ const ps=[I,Y,R].map(q=>{const r=map.project(q),i=Math.floor(r.x/sw),f=r.x/sw-i;return{x:x+r.x,y:y+r.y+(i%2?up*(1-f):up*f)}});head(94,78);V.side=['top','top','bottom'];three3(ps,[32,28,32])}
+if(n==5){
+ const url=map.getCanvas().toDataURL(),d='M'+G.route.map(P).map(p=>p.x.toFixed(1)+' '+p.y.toFixed(1)).join('L');$('m').style.display='none';document.body.style.background='#e9f0fa';
+ H(`<svg class=a style="inset:0;filter:drop-shadow(0 10px 14px #1b2a4a45)" width=540 height=540><defs><mask id=k><path d="${d}" fill=none stroke=#fff stroke-width=122 stroke-linecap=round stroke-linejoin=round /></mask></defs><path d="${d}" fill=none stroke=#fff stroke-width=136 stroke-linecap=round stroke-linejoin=round /><image href="${url}" width=540 height=540 mask="url(#k)"/></svg>`);head(94,82);V.side=['bottom','top','bottom'];three3(null,[32,28,32])}
+H('<div id=cr>지도 © OpenStreetMap · OpenMapTiles · OpenFreeMap</div>');
+window.done=1;
+</script>

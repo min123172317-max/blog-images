@@ -1,0 +1,50 @@
+<!doctype html><meta charset=utf-8><style>
+@font-face{font-family:S;font-weight:700;src:url(/@sun-typeface/suit/fonts/static/woff2/SUIT-Bold.woff2)}
+@font-face{font-family:S;font-weight:800;src:url(/@sun-typeface/suit/fonts/static/woff2/SUIT-ExtraBold.woff2)}
+@font-face{font-family:S;font-weight:900;src:url(/@sun-typeface/suit/fonts/static/woff2/SUIT-Heavy.woff2)}
+*{margin:0}body{width:540px;height:540px;overflow:hidden}svg{display:block;font-family:S;letter-spacing:-.045em}</style><div id=o></div><script type=module>
+const n=+location.search.slice(1),{lotte,green,hd}=await(await fetch('/deals.json')).json();
+await Promise.all([700,800,900].map(w=>document.fonts.load(w+' 20px S','동탄역롯데캐슬 0건 그린힐')));
+const day=(y,m,d)=>Math.round((Date.UTC(y,m-1,d)-Date.UTC(2025,0,1))/864e5),J5=day(2026,7,5),END=day(2026,12,31),INK='#111d33',R='#e8362d',B='#1f5fe0',G='#7b8697';
+let s='',bg='#fff';
+const T=(x,y,z,t,c=INK,w=900,a='middle',e='')=>s+=`<text x="${x}" y="${y}" font-size="${z}" font-weight="${w}" fill="${c}" text-anchor="${a}" ${e}>${t}</text>`;
+const rect=(x,y,w,h,f,r=0,e='')=>s+=`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${f}" ${e}/>`;
+const c=(x,y,r,f,e='')=>s+=`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${r}" fill="${f}" ${e}/>`;
+const line=(x1,y1,x2,y2,k,w=1.5,e='')=>s+=`<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${k}" stroke-width="${w}" ${e}/>`;
+// 좌표틀: d0~d1일, v0~v1억
+const ax=(x0,x1,y0,y1,d0,d1,v0,v1)=>({X:d=>x0+(d-d0)/(d1-d0)*(x1-x0),Y:v=>y1-(v-v0)/(v1-v0)*(y1-y0),x0,x1,y0,y1});
+const grid=(a,vs,k='#e8ebf0',tc=G,z=17)=>vs.forEach(v=>{line(a.x0,a.Y(v),a.x1,a.Y(v),k);T(a.x0-8,a.Y(v)+6,z,v+'억',tc,700,'end')});
+const xl=(a,L,y,k=G,z=17)=>L.forEach(([d,t])=>T(a.X(d),y,z,t,k,700));
+const LX=[[day(2025,1,20),'25년 1월'],[day(2025,7,15),'7월'],[day(2026,1,15),'26년 1월']],med=v=>{v=[...v].sort((a,b)=>a-b);const k=v.length>>1;return v.length%2?v[k]:(v[k-1]+v[k])/2};
+const N0=day(2026,11,1),D0=day(2026,12,1),nov=green.filter(p=>p[0]>=N0&&p[0]<D0),dec=green.filter(p=>p[0]>=D0),m11=med(nov.map(p=>p[1])),m12=med(dec.map(p=>p[1]));
+const down=(x,y,w,h,k)=>s+=`<path d="M${x-w*.2} ${y}h${w*.4}v${h*.52}h${w*.3}L${x} ${y+h}L${x-w*.5} ${y+h*.52}h${w*.3}z" fill="${k}" stroke="${k}" stroke-width="6" stroke-linejoin="round"/>`;
+const src=(k='#8a94a3')=>T(540/2,531,11.5,'국토교통부 실거래가 · 2026.12.30. 기준',k,700,'middle','letter-spacing="0"');
+const GN='그린힐 반도유보라';
+const cv=document.createElement('canvas').getContext('2d');
+// 두 줄을 같은 글자 크기로: 긴 줄이 496px 안에 들어오는 가장 큰 크기
+const two=(a,b,k,sub,top=0)=>{let z=62;const w=(t,z)=>{cv.font=`900 ${z}px S`;return cv.measureText(t).width-t.length*z*.045};while(Math.max(w(a,z),w(b.replace(/<[^>]+>/g,''),z))>492)z--;const y=top+z+8;T(270,y,z,a);T(270,y+z*1.14,z,b,k);T(270,y+z*1.14+32,21,sub,G,700);return y+z*1.14+32};
+const card=(y)=>{bg='#e9eef6';rect(18,y,504,504-y,'#fff',26,'style="filter:drop-shadow(0 5px 14px #1b2a4a22)"')};
+const mm=(L,y,m)=>{const a=day(y,m,1),b=m==12?END+1:day(y,m+1,1);return L.filter(p=>p[0]>=a&&p[0]<b)},md=(L,m)=>med(mm(L,2026,m).map(p=>p[1]));
+const arrow=(x,y1,y2,w,k)=>{const u=Math.sign(y2-y1),h=w*.8;s+=`<path d="M${x-w*.21} ${y1}H${x+w*.21}V${y2-u*h}H${x+w*.5}L${x} ${y2}L${x-w*.5} ${y2-u*h}H${x-w*.21}z" fill="${k}" stroke="${k}" stroke-width="7" stroke-linejoin="round"/>`};
+const mid=a=>(a.X(J5)+a.x1)/2,ring='stroke="#fff" stroke-width="2"';
+if(n<3){const crd=n==2;two('동탄역 롯데캐슬','하반기 거래 <tspan>0건</tspan>',R,'84㎡ 실거래');if(crd)card(184);const a=crd?ax(74,500,212,446,0,END,14,23):ax(62,520,196,452,0,END,14,23);
+ grid(a,crd?[14,18,22]:[14,16,18,20,22],'#e9ecf1');
+ if(!crd){s+=`<defs><pattern id="h" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="12" height="12" fill="#fff4f2"/><rect width="4" height="12" fill="#ffe0da"/></pattern></defs>`;rect(a.X(J5),a.y0-6,a.x1-a.X(J5),a.y1-a.y0+6,'url(#h)',14)}
+ else{rect(a.X(J5),a.y0-6,a.x1-a.X(J5),a.y1-a.y0+6,'#fff1ef',0);line(a.X(J5),a.y0-6,a.X(J5),a.y1,R,3,'stroke-dasharray="7 7"')}
+ for(const[t,y]of[['거래',318],['없음',362]])T(mid(a),y,42,t,R,900,'middle',`stroke="${crd?'#fff1ef':'#fff'}" stroke-width="9" paint-order="stroke" stroke-linejoin="round"`);
+ lotte.forEach(p=>c(a.X(p[0]),a.Y(p[1]),8.5,B,ring));xl(a,crd?[LX[0],LX[2]]:LX,crd?478:482,G,18);T(crd?a.X(J5)+4:mid(a),crd?478:482,18,crd?'7월 5일':'하반기',R,800)}
+else{const up=n==4||n==6,L=up?hd:green,m0=up?6:11,k=up?R:B,nm=up?'신영통 현대1차':GN,won=up?['4억 4,000만','5억 7,000만']:['5억 6,700만','5억 3,000만'],A0=md(L,m0),A1=md(L,12);
+ two(nm,up?'6월보다 1억 3,000만 ▲':'11월보다 3,700만 ▼',k,(up?'84㎡':'59㎡')+' 실거래 중간값');const crd=n>4;if(crd)card(178);
+ const col=p=>p[0]>=D0?k:(p[0]>=day(2026,m0,1)&&p[0]<(m0==6?day(2026,7,1):D0))?'#4f5d75':'#c5ccd7';
+ if(!crd){const a=ax(66,352,204,448,up?day(2026,1,1):day(2026,6,24),END+3,up?3.6:3.95,up?6.15:5.95);grid(a,up?[4,5,6]:[4,4.5,5,5.5],'#e9ecf1');L.filter(p=>a.X(p[0])>=a.x0&&(up||p[0]>=day(2026,7,1))).forEach(p=>c(a.X(p[0]),a.Y(p[1]),9.5,col(p),ring));
+  (up?[[1,'1월'],[6,'6월'],[12,'12월']]:[[7,'7월'],[11,'11월'],[12,'12월']]).forEach(([q,t])=>T(a.X(day(2026,q,15))+(t=='12월'&&!up?6:t=='11월'?-6:0),482,18,t,q==12?k:q==m0?'#4f5d75':G,q==1||q==7?700:800));
+  const T1=up?won[1]:won[0],T2=up?won[0]:won[1],n1=up?'12월':'11월',n2=up?'6월':'12월',k1=up?k:'#4f5d75',k2=up?'#4f5d75':k;T(445,222,20,n1,k1,800);T(445,254,28,T1,k1);up?arrow(445,392,274,70,k):arrow(445,274,392,70,k);T(445,428,28,T2,k2);T(445,455,20,n2,k2,800)}
+ else{const a=ax(78,500,208,430,up?day(2026,5,28):day(2026,9,27),END+3,up?3.95:4.95,up?6.2:5.98);grid(a,up?[4,5,6]:[5,5.5],'#e9ecf1');const pts=L.filter(p=>a.X(p[0])>=a.x0);pts.forEach(p=>c(a.X(p[0]),a.Y(p[1]),11,col(p),ring));
+  // 중간값에서 중간값으로 이어지는 화살표
+  const x1=up?a.X(day(2026,7,8)):a.X(day(2026,11,8)),x2=up?a.X(day(2026,11,18)):a.X(day(2026,12,24)),y1=a.Y(A0),y2=a.Y(A1);
+  if(up){const t=Math.atan2(y2-y1,x2-x1),hx=x2-Math.cos(t)*34,hy=y2-Math.sin(t)*34,nx=-Math.sin(t)*27,ny=Math.cos(t)*27;s+=`<path d="M${x1} ${y1}L${hx} ${hy}" stroke="#fff" stroke-width="30" stroke-linecap="round"/><path d="M${x1} ${y1}L${hx} ${hy}" stroke="${k}" stroke-width="18" stroke-linecap="round"/><path d="M${x2} ${y2}L${hx+nx} ${hy+ny}L${hx-nx} ${hy-ny}z" fill="${k}" stroke="${k}" stroke-width="6" stroke-linejoin="round"/>`;T(146,a.Y(A0)+42,28,won[0],'#4f5d75',900,'start','stroke="#fff" stroke-width="8" paint-order="stroke" stroke-linejoin="round"');T(a.X(D0)-26,a.Y(A1)-30,30,won[1],k,900,'end')}
+  else{T(a.X(day(2026,11,12)),a.Y(A0)-26,28,won[0],'#4f5d75',900,'end');T(a.X(day(2026,11,24)),a.Y(5.05),28,won[1],k,900,'end');arrow(a.X(day(2026,12,22)),a.Y(5.88),a.Y(5.33),62,k)}
+  (up?[[6,'6월'],[9,'9월'],[12,'12월']]:[[10,'10월'],[11,'11월'],[12,'12월']]).forEach(([q,t])=>T(a.X(day(2026,q,15)),474,20,t,q==12?k:q==m0?'#4f5d75':G,q==m0||q==12?800:700))}}
+src();
+document.body.style.background=bg;document.getElementById('o').innerHTML=`<svg width=540 height=540>${s}</svg>`;window.done=1;
+</script>

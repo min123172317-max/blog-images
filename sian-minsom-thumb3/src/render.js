@@ -1,0 +1,7 @@
+// NODE_PATH=$(npm root -g) node render.js map [번호…]  |  node render.js dot [번호…]   (글꼴·지도 도구는 ~/.cache/map_thumb)
+const fs=require('fs'),path=require('path'),http=require('http'),{chromium}=require('playwright'),root=require('os').homedir()+'/.cache/map_thumb/node_modules',T={'.mjs':'text/javascript','.css':'text/css','.woff2':'font/woff2','.json':'application/json'};
+const [kind,...a]=process.argv.slice(2),ids=a.length?a:[1,2,3,4,5,6,7,8,9,10];
+const srv=http.createServer((q,r)=>{const u=decodeURI(q.url.split('?')[0]),f=u==='/'?`${__dirname}/${kind}.html`:/^\/\w+\.json$/.test(u)?__dirname+u:path.join(root,path.normalize(u));if(!fs.existsSync(f))return r.writeHead(404).end();r.writeHead(200,{'content-type':u==='/'?'text/html':T[path.extname(f)]||'application/octet-stream'}).end(fs.readFileSync(f))}).listen(0,'127.0.0.1',async()=>{
+ const b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']}),q=[...ids];
+ await Promise.all([0,1,2].map(async()=>{while(q.length){const id=q.shift(),p=await b.newPage({viewport:{width:540,height:540},deviceScaleFactor:2});p.on('console',m=>m.type()==='error'&&console.log(id,m.text()));p.on('pageerror',e=>console.log(id,e.message));
+  try{await p.goto(`http://127.0.0.1:${srv.address().port}/?${id}`);await p.waitForFunction('window.done',null,{timeout:30000});await p.screenshot({path:`${__dirname}/../${kind[0]}${id}.jpg`,type:'jpeg',quality:86})}catch(e){console.log('실패',id,e.message.split('\n')[0]);process.exitCode=1}await p.close()}}));await b.close();srv.close()});
