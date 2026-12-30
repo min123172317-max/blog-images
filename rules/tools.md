@@ -11,7 +11,8 @@
 - blog_stats.py·views_compare.py(통계) · popular_posts.py → data/popular_posts.tsv(인기 글 목록, 통계 반영 때 갱신)
 - post_feedback.py(발행한 글의 검색 노출 재기·통계 볼 글 고르기·원인 진단, rules/stats.md 9-9)
 - gate.py(올리기 전 관문. 원고만 볼 때 --text, 사실 검토자가 기록을 남길 때 --review) · claim_check.py(근거보다 센 말 고르기, --diff는 다시 검토할 바뀐 문장) · minsom_format.py(서식. 옛 문체 점검은 --old-check) · overlap_check.py(민솜판 원본 겹침 검사)
-- map_thumb.js(지도 썸네일, image.md) · map_zone.py(고시 도면의 구역 테두리를 좌표로 옮기기)
+- minsom_thumb.js(민솜 흰 썸네일: 실거래 점도표·역 옆 단지·가로 노선, complex_series.md 4) · rt_deals.py(국토부 실거래에서 한 단지·면적 받기)
+- map_thumb.js(서울 지도 썸네일, image.md) · map_zone.py(고시 도면의 구역 테두리를 좌표로 옮기기)
 - img_dup.py(사진 중복 검사, gate.py가 부름) · img_sheet.py(사진 확인판, 요청 때만) · cap.py(캡처 마무리, 문서 표지 썸네일은 --cover) · hwp_images.py(한글 그림 꺼내기) · klist.py(korea.kr 날짜별 목록)
 - doc_check.py(공식 문서를 정말 읽었는지 원문과 대조해 도장 찍기, --skim은 읽기 전 훑기, --new는 빈 틀. research.md '문서 확인')
 - `tools/doc_mark.py` — 공식 문서 쪽에 형광펜을 칠함(문장을 원문에서 찾아 칠하고, 없는 문장이면 멈춤). 2026-12-31 시안 단계(sian-docmark/). 민국이 모양을 고르기 전에는 글에 쓰지 않음

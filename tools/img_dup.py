@@ -74,6 +74,10 @@ def folder_date(name):
 def map_title(img):
     """지도 썸네일(tools/map_thumb.js)이면 제목을 돌려준다. 같은 노선은 바탕이 같을 수밖에 없어 제목으로 가른다."""
     f = os.path.join(os.path.dirname(img), "지도.json")
+    m = os.path.join(os.path.dirname(img), "썸네일.json")  # 민솜 점도표·지도(minsom_thumb.js)도 모양이 같아 제목과 금액으로 가른다
+    if os.path.basename(img) == "00.jpg" and os.path.isfile(m):
+        c = json.load(open(m, encoding="utf-8"))
+        return re.sub(r"\s", "", "".join([c.get("name", ""), c.get("line", "")] + c.get("shown", [])))
     if os.path.basename(img) != "00.jpg" or not os.path.isfile(f):
         return None
     c = json.load(open(f, encoding="utf-8"))
