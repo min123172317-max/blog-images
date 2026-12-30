@@ -1,6 +1,9 @@
-# 공식 보도자료 (2026-12-31 04:58 기준, 최근 3일. 여기 제목은 공식 자료라 글감의 '원문'으로 바로 씁니다)
+# 공식 보도자료 (2026-12-31 06:50 기준, 최근 3일. 여기 제목은 공식 자료라 글감의 '원문'으로 바로 씁니다)
 
 ## 국토교통부 — 열림
+- 2026-12-31 | 새벽 4시부터 모두의카드 추가 환급, 내년부터 교통비 혜택 더 넓어진다 | https://www.molit.go.kr/USR/NEWS/m_71/dtl.jsp?lcmspage=1&id=95092828
+- 2026-12-31 | ‘26년 11월 주택통계 | https://www.molit.go.kr/USR/NEWS/m_71/dtl.jsp?lcmspage=1&id=95092827
+- 2026-12-31 | 개발할 땅, 보전할 땅 더욱 쉽고 빠르게 검토한다 | https://www.molit.go.kr/USR/NEWS/m_71/dtl.jsp?lcmspage=1&id=95092826
 - 2026-12-30 | [장관동정] 홍지선 장관, 취임 100일 현장 행보… “2027년은 국민이 변화를 체감하는 해로” | https://www.molit.go.kr/USR/NEWS/m_71/dtl.jsp?lcmspage=1&id=95092831
 - 2026-12-30 | [차관동정] 정의경 제2차관, 태화강~북울산 광역철도 개통식 행사 참석 | https://www.molit.go.kr/USR/NEWS/m_71/dtl.jsp?lcmspage=1&id=95092830
 - 2026-12-30 | 태릉CC부터 쪽방촌 사업까지 속도 낸다…도심 사업 곳곳 본궤도 | https://www.molit.go.kr/USR/NEWS/m_71/dtl.jsp?lcmspage=1&id=95092824
@@ -8,9 +11,6 @@
 - 2026-12-30 | 국민 주거안정을 위한 공적임대주택 공급에 속도를 낸다 | https://www.molit.go.kr/USR/NEWS/m_71/dtl.jsp?lcmspage=1&id=95092819
 - 2026-12-30 | ’27년 적용 건설공사 표준품셈·표준시장단가 공고 | https://www.molit.go.kr/USR/NEWS/m_71/dtl.jsp?lcmspage=1&id=95092823
 - 2026-12-30 | 현장 실무역량을 갖춘 건축전문가 육성 「건축사법」 하위법령 개정안 입법예고 | https://www.molit.go.kr/USR/NEWS/m_71/dtl.jsp?lcmspage=1&id=95092822
-- 2026-12-30 | 공항에선 로봇이 주차하고, 재난현장엔 병원이 찾아간다 | https://www.molit.go.kr/USR/NEWS/m_71/dtl.jsp?lcmspage=1&id=95092820
-- 2026-12-30 | 받아 쓰던 지구 자전 정보, 이제 직접 만든다 | https://www.molit.go.kr/USR/NEWS/m_71/dtl.jsp?lcmspage=1&id=95092817
-- 2026-12-29 | [차관동정] 김이탁 제1차관, “제주도민이 체감할 수 있는 발전 방안, 관계부처와 조속히 마련” | https://www.molit.go.kr/USR/NEWS/m_71/dtl.jsp?lcmspage=1&id=95092818
 
 ## 경기도 뉴스 — 열림
 - 2026-12-30 | 2027년 경기도지사 신년사 | https://gnews.gg.go.kr/briefing/brief_gongbo_view.do?BS_CODE=s017&number=72419&period_1=&period_2=&search=0&keyword=&subject_Code=BO01&page=1
