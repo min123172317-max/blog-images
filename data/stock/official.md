@@ -1,4 +1,4 @@
-# 공식 보도자료 (2026-12-31 18:48 기준, 최근 3일. 여기 제목은 공식 자료라 글감의 '원문'으로 바로 씁니다)
+# 공식 보도자료 (2027-01-01 06:48 기준, 최근 3일. 여기 제목은 공식 자료라 글감의 '원문'으로 바로 씁니다)
 
 ## 국토교통부 — 열림
 - 2026-12-31 | 새벽 4시부터 모두의카드 추가 환급, 내년부터 교통비 혜택 더 넓어진다 | https://www.molit.go.kr/USR/NEWS/m_71/dtl.jsp?lcmspage=1&id=95092828
@@ -13,17 +13,16 @@
 - 2026-12-30 | 현장 실무역량을 갖춘 건축전문가 육성 「건축사법」 하위법령 개정안 입법예고 | https://www.molit.go.kr/USR/NEWS/m_71/dtl.jsp?lcmspage=1&id=95092822
 
 ## 경기도 뉴스 — 열림
+- 2026-12-31 | 26.12.31.~27.1.1. 대설 대처 상황보고(31일 22시 기준) | https://gnews.gg.go.kr/briefing/brief_gongbo_view.do?BS_CODE=s017&number=72437&period_1=&period_2=&search=0&keyword=&subject_Code=BO01&page=1
+- 2026-12-31 | 한파대처일일상황보고(12.31.)18시 기준 | https://gnews.gg.go.kr/briefing/brief_gongbo_view.do?BS_CODE=s017&number=72436&period_1=&period_2=&search=0&keyword=&subject_Code=BO01&page=1
+- 2026-12-31 | (경기도 대변인 서면 브리핑)담배소비세 소방 재원 확보, 의미 있는 진전입니다 소방직 인건비 국고 지원 법제화로 나아가야 합니다 | https://gnews.gg.go.kr/briefing/brief_gongbo_view.do?BS_CODE=s017&number=72435&period_1=&period_2=&search=0&keyword=&subject_Code=BO01&page=1
+- 2026-12-31 | (경기도 대변인 서면 브리핑)네이버클라우드 사이버침해 사건과 관련해 말씀드립니다 | https://gnews.gg.go.kr/briefing/brief_gongbo_view.do?BS_CODE=s017&number=72434&period_1=&period_2=&search=0&keyword=&subject_Code=BO01&page=1
 - 2026-12-31 | 추미애 지사, “연휴부터 새해 첫 출근길까지 빈틈없이”… 안전한 새해맞이 총력 | https://gnews.gg.go.kr/briefing/brief_gongbo_view.do?BS_CODE=s017&number=72433&period_1=&period_2=&search=0&keyword=&subject_Code=BO01&page=1
 - 2026-12-31 | 26.12.31.~1.1. 대설 대처 상황보고(31일 17시 기준) | https://gnews.gg.go.kr/briefing/brief_gongbo_view.do?BS_CODE=s017&number=72432&period_1=&period_2=&search=0&keyword=&subject_Code=BO01&page=1
 - 2026-12-31 | 경기도, 공공택지 지정권 30만→330만㎡ 미만 확대 제안… 광역교통 예타 면제도 | https://gnews.gg.go.kr/briefing/brief_gongbo_view.do?BS_CODE=s017&number=72427&period_1=&period_2=&search=0&keyword=&subject_Code=BO01&page=1
 - 2026-12-31 | 경기도, 31일 비상 1단계 발령…연말연시 대설 총력 대응 | https://gnews.gg.go.kr/briefing/brief_gongbo_view.do?BS_CODE=s017&number=72425&period_1=&period_2=&search=0&keyword=&subject_Code=BO01&page=1
 - 2026-12-31 | 아프리카돼지열병(ASF) 방역대책 추진현황 261230 18시기준 | https://gnews.gg.go.kr/briefing/brief_gongbo_view.do?BS_CODE=s017&number=72422&period_1=&period_2=&search=0&keyword=&subject_Code=BO01&page=1
 - 2026-12-31 | 4급 과장급 인사발령(2027. 1. 4.) | https://gnews.gg.go.kr/briefing/brief_gongbo_view.do?BS_CODE=s017&number=72421&period_1=&period_2=&search=0&keyword=&subject_Code=BO01&page=1
-- 2026-12-31 | 아파트 소나무재선충병 예방나무주사 3월까지 적기… 경기도, 관리 안내서 공개 | https://gnews.gg.go.kr/briefing/brief_gongbo_view.do?BS_CODE=s017&number=72416&period_1=&period_2=&search=0&keyword=&subject_Code=BO01&page=1
-- 2026-12-31 | 경기도, 공동주택관리 감사사례집 10년 연속 발간 | https://gnews.gg.go.kr/briefing/brief_gongbo_view.do?BS_CODE=s017&number=72415&period_1=&period_2=&search=0&keyword=&subject_Code=BO01&page=1
-- 2026-12-31 | 경기도, 외국인 이웃 위해 겨울외투 882벌 기부. 공공기관, 시군까지 참여 확대 | https://gnews.gg.go.kr/briefing/brief_gongbo_view.do?BS_CODE=s017&number=72414&period_1=&period_2=&search=0&keyword=&subject_Code=BO01&page=1
-- 2026-12-31 | 경기도 ‘어린이 독서코칭’ 아동 문해력 사전·사후 조사 결과 16.5%p 향상 | https://gnews.gg.go.kr/briefing/brief_gongbo_view.do?BS_CODE=s017&number=72413&period_1=&period_2=&search=0&keyword=&subject_Code=BO01&page=1
-- 2026-12-30 | 2027년 경기도지사 신년사 | https://gnews.gg.go.kr/briefing/brief_gongbo_view.do?BS_CODE=s017&number=72419&period_1=&period_2=&search=0&keyword=&subject_Code=BO01&page=1
 
 ## 청와대 — 열림
 - 2026-12-31 | 이재명 대통령 주재 제58차 대수보회의 관련 김성완 대변인 서면 브리핑 | https://www.president.go.kr/briefings/0GJeqCKn
