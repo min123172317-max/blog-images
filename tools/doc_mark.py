@@ -6,7 +6,7 @@
     한 곳                 → 노랑 하나
     같은 이야기 두세 곳   → 모두 노랑 + 가장 중요한 말 하나에 --red "그 말"
     서로 다른 항목 두세 곳 → --mark "노:…" --mark "초:…" --mark "파:…" (색마다 하나, 붉은 밑줄 없음)
-    그 밖: --zoom(작은 표: 칠한 곳을 아래에 크게)  --cut 위,아래(담당자 이름·전화 줄 빼기, 0~1 비율)  --crop x0,y0,x1,y1(한 장에 두 쪽인 문서)
+    그 밖: --cut 위,아래(담당자 이름·전화 줄 빼기, 0~1 비율)  --crop x0,y0,x1,y1(한 장에 두 쪽인 문서)
            --box "노:x0,y0,x1,y1"(스캔 문서나 화면 캡처 그림: 0~1 비율, 칠한 뒤 꼭 열어 볼 것)
            --none "이유"(지도·조감도처럼 칠할 문장이 없는 쪽)
 
@@ -108,7 +108,7 @@ def main():
     a = argparse.ArgumentParser()
     a.add_argument("doc"); a.add_argument("page", type=int); a.add_argument("out")
     a.add_argument("--mark", action="append", default=[]); a.add_argument("--box", action="append", default=[])
-    a.add_argument("--red"); a.add_argument("--none"); a.add_argument("--zoom", action="store_true")
+    a.add_argument("--red"); a.add_argument("--none")
     a.add_argument("--cut", action="append", default=[]); a.add_argument("--crop")
     o = a.parse_args()
     todo = [split(m) for m in o.mark] + [split(m) for m in o.box]
@@ -153,13 +153,6 @@ def main():
         d = ImageDraw.Draw(done)
         for x0, y0, x1, y1 in reds:
             d.line([x0, y1 + 5, x1, y1 + 5], fill=(214, 32, 32), width=7)
-        w, pad, cuts = int(im.width * .94), int(im.width * .03), []
-        if o.zoom:
-            for _, (x0, y0, x1, y1) in marks:  # 칠한 곳마다 앞뒤 한 줄씩 보이게
-                h, cw = y1 - y0, max(im.width * .5, (x1 - x0) * 1.08)
-                l = int(max(0, min(im.width - cw, (x0 + x1 - cw) / 2)))
-                c = done.crop([l, int(max(0, y0 - h * 1.7)), int(min(im.width, l + cw)), int(min(im.height, y1 + h * 1.7))])
-                cuts.append(c.resize((w, round(c.height * w / c.width)), Image.LANCZOS))
         for v in sorted(o.cut, reverse=True):  # 아래쪽 띠부터 빼야 위쪽 자리가 안 밀린다
             y0, y1 = (int(k * im.height) for k in ratios(v, 2))
             low = done.crop((0, y1, done.width, done.height))
@@ -167,15 +160,6 @@ def main():
         if o.crop:
             x = ratios(o.crop, 4)
             done = done.crop((int(x[0] * done.width), int(x[1] * done.height), int(x[2] * done.width), int(x[3] * done.height)))
-        if cuts:
-            cuts = [c.resize((int(done.width * .94), round(c.height * done.width * .94 / c.width)), Image.LANCZOS) for c in cuts]
-            w, pad = cuts[0].width, int(done.width * .03)
-            both = Image.new("RGB", (done.width, done.height + sum(c.height + pad for c in cuts) + pad), "white")
-            both.paste(done, (0, 0)); y = done.height
-            for c in cuts:
-                both.paste(c, (pad, y)); ImageDraw.Draw(both).rectangle([pad, y, pad + w, y + c.height], outline=(40, 40, 40), width=5)
-                y += c.height + pad
-            done = both
         done.save(t + "/m.png")
         cap = os.path.join(os.path.dirname(os.path.abspath(__file__)), "cap.py")
         if subprocess.run([sys.executable, "-I", cap, t + "/m.png", o.out]).returncode:
