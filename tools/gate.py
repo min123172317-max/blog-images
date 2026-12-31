@@ -14,6 +14,7 @@
   3-0. 민솜 글에 검은 지도 썸네일이 있으면 멈춤(서울 전용)
   3-1. 지도 썸네일(지도.json): 제목 숫자와 구역 이름이 원고에 있음, 00.jpg가 지금 지도.json으로 만든 것임, 출처에 OpenStreetMap
   3-2. 민솜 썸네일(썸네일.json): 그림에 쓴 금액이 원고에 있음, 00.jpg가 지금 설정으로 만든 것임, 출처가 맞음, 서울 글이면 멈춤
+  3-3. 문서 사진 형광펜(1월 1일 글부터, 2026-12-31 민국 확정): 출처에 'N쪽'이 있는 본문 사진은 doc_mark.py로 칠한 것, 출처에 '형광펜은 글쓴이 표시'
   4. 사진 겹침: tools/img_dup.py에 '멈춤'이 없음
   5. 서식: index.html이 지금 원고·지시로 만든 것과 같음
   5-1. 형광펜: 서문·소제목의 모든 문단에 1개 이상(표·링크 줄 제외. 2026-12-25 민국 확정, 민국이 직접 말하기 전에는 빼거나 느슨하게 하지 않음)
@@ -32,6 +33,7 @@ sys.path.insert(0, os.path.join(ROOT, "tools"))
 import minsom_format as mf  # noqa: E402
 import ask_map  # noqa: E402
 import doc_check  # noqa: E402
+import doc_mark  # noqa: E402
 
 PERSONAL = [
     (r"(제가|저는|저희가?|우리 ?가족이?) (사는|살고 있는|거주하는)", "사는 곳"),
@@ -180,6 +182,14 @@ def main():
                         stops.append("사진 파일 없음: " + cells[0])
                     if len(cells) < 3 or not cells[2].startswith("출처:") or len(cells[2]) < 8:
                         stops.append("사진 출처 없음: " + cells[0])
+                    elif cells[0] != "00.jpg" and os.path.exists(p(cells[0])) and not ms["hub"] and not (day and day.group(1) < "270101"):
+                        rec = doc_mark.record(p(cells[0]))  # 3-3. 문서 사진 형광펜
+                        if not rec and re.search(r"\d쪽", cells[2]):
+                            stops.append("문서 사진에 형광펜이 없음: %s (tools/doc_mark.py, 칠할 문장이 없는 쪽이면 --none)" % cells[0])
+                        elif rec and rec.get("none"):
+                            notes.append("형광펜 없이 넣은 문서 사진: %s (%s)" % (cells[0], rec["none"]))
+                        elif rec and "형광펜은 글쓴이 표시" not in cells[2]:
+                            stops.append("출처 끝에 '형광펜은 글쓴이 표시'가 없음: " + cells[0])
         else:
             stops.append("지시.txt 없음")
         for f in jpgs:
