@@ -28,7 +28,7 @@
 |---|---|
 | 글감 찾아줘 (민솜 10개 + 서울 10개, 글감을 부르는 말은 이것 하나) | rules/stock.md '고를 때' + rules/topic.md + rules/angle.md 3, 서울 칸은 rules/seoul_topic.md ⑦ |
 | 글 써줘 / 최종 원고로 발행해줘 | **rules/renewal.md** + rules/write.md + rules/research.md + examples/ 리뉴얼 견본 1편 |
-| 이미지 찾아줘 | rules/renewal.md(썸네일·본문 사진) + rules/image.md (연말결산 글이면 + rules/yearend.md Y-6) |
+| 이미지 찾아줘 | rules/renewal.md(썸네일·본문 사진) + rules/image.md (연말결산 글이면 + rules/yearend.md Y-6, 아파트 글이면 + rules/complex_series.md 4) |
 | "바로"가 들어간 명령(바로 올려줘·바로 보여줘·바로 써줘) | rules/handoff.md 7-E + 글·이미지 파일 |
 | 글감 방에서 "N번 (서울) 글 써줘", 글 방에서 "최종 원고로 발행해줘" | rules/handoff.md |
 | "당장"이 들어간 명령(당장 글감, 당장 써줘) | rules/relay.md R-5 |
@@ -41,7 +41,7 @@
 | 서울 글 써줘 | **rules/renewal.md** + rules/seoul.md + rules/write.md + rules/research.md |
 | 서울 이미지 찾아줘 | rules/renewal.md + rules/seoul_image.md + rules/image.md |
 | 민솜 버전으로 만들어줘 | rules/handoff_minsompan.md |
-| 아파트 글·단지 시리즈 글 써줘 | rules/renewal.md + rules/complex_series.md + rules/write.md + rules/research.md |
+| 아파트 글·단지 시리즈 글 써줘 | rules/renewal.md + rules/complex_series.md(민솜 썸네일은 4번의 흰 점도표) + rules/write.md + rules/research.md |
 | 연말 특집·연말결산 N번 | rules/renewal.md + rules/yearend.md + rules/write.md + rules/research.md |
 | 허브글 써줘: [노선] | rules/hub.md + rules/format.md 5-10 + rules/image.md |
 | 자동서식 적용해줘 | rules/format.md |
