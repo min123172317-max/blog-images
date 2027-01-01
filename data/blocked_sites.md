@@ -135,4 +135,5 @@
 - 2027-01-01 성남시 준예산 글: 성남시 연도별 예산서(cn03050201) PDF는 화면의 내려받기 주소(/contents/down/budget/2026/)가 모두 404 → 예산 내용은 시의회 예결위 회의록으로 대체. 시의회 최근 회의록은 http://www.sncouncil.go.kr/kr/assembly/late.do 에서 열림. 자치법규는 law.go.kr/자치법규/이름을 Playwright로 여러 번 열면 본문이 나옴.
 - 2027-01-01 news.gm.go.kr(광명시 보도자료): 60쪽을 한꺼번에 요청한 뒤 200이지만 0바이트만 옴. 몇 쪽씩 나눠 받을 것
 - 2027-01-01 전세대출 글: khug.or.kr(HUG 공지) curl·Playwright 모두 406 또는 시간 초과. 공지 내용은 보도로만 확인. fsc.go.kr은 가끔 끊기지만 다시 받으면 열림(첨부는 /comm/getFile, 카드뉴스는 srvcId=CARDNEWS).
+- 2027-01-01 이천과학고 글(열리는 길): 이천시의회 회의록은 council.icheon.go.kr 최근회의록(latelyMinutes.html) 목록의 /mnts/asvr/cnts/mnt/mntViewer.php?params= 링크를 curl로 하나씩 받으면 본문 통째로 열림(한꺼번에 여러 개 받으면 끊김. 검색에 나오는 minutesViewer.php?id= 주소는 404). 교육지원청 공지(goeic.kr)의 가정통신문은 본문 그림 파일로 올라옴.
 - 2027-01-01 동탄 1위 글: reb.or.kr(R-ONE)은 curl·Playwright가 끊겨도 web-fetch 에이전트로는 열림. 보도자료 hwp는 downloadAttachFile.do에 bbsCd·seq·fileSeq 셋을 모두 넣으면 파일로 저장됨(10MB까지라 55MB 시계열 엑셀은 못 받음). hwp·hwpx 쪽 그림은 npm @rhwp/core + Chromium으로 SVG를 그려 PDF로 뽑으면 doc_mark.py가 글자를 찾음(글꼴은 npm pretendard).
