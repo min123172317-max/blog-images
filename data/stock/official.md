@@ -1,4 +1,4 @@
-# 공식 보도자료 (2027-01-01 12:50 기준, 최근 3일. 여기 제목은 공식 자료라 글감의 '원문'으로 바로 씁니다)
+# 공식 보도자료 (2027-01-01 18:50 기준, 최근 3일. 여기 제목은 공식 자료라 글감의 '원문'으로 바로 씁니다)
 
 ## 국토교통부 — 열림
 - 2026-12-31 | 새벽 4시부터 모두의카드 추가 환급, 내년부터 교통비 혜택 더 넓어진다 | https://www.molit.go.kr/USR/NEWS/m_71/dtl.jsp?lcmspage=1&id=95092828
@@ -13,6 +13,7 @@
 - 2026-12-30 | 현장 실무역량을 갖춘 건축전문가 육성 「건축사법」 하위법령 개정안 입법예고 | https://www.molit.go.kr/USR/NEWS/m_71/dtl.jsp?lcmspage=1&id=95092822
 
 ## 경기도 뉴스 — 열림
+- 2027-01-01 | 한파대처 일일상황보고(1.1. 18시기준) | https://gnews.gg.go.kr/briefing/brief_gongbo_view.do?BS_CODE=s017&number=72439&period_1=&period_2=&search=0&keyword=&subject_Code=BO01&page=1
 - 2027-01-01 | 26.12.31.~1.1. 대설 대처 상황보고서(1일 07시 기준) | https://gnews.gg.go.kr/briefing/brief_gongbo_view.do?BS_CODE=s017&number=72438&period_1=&period_2=&search=0&keyword=&subject_Code=BO01&page=1
 - 2026-12-31 | 26.12.31.~27.1.1. 대설 대처 상황보고(31일 22시 기준) | https://gnews.gg.go.kr/briefing/brief_gongbo_view.do?BS_CODE=s017&number=72437&period_1=&period_2=&search=0&keyword=&subject_Code=BO01&page=1
 - 2026-12-31 | 한파대처일일상황보고(12.31.)18시 기준 | https://gnews.gg.go.kr/briefing/brief_gongbo_view.do?BS_CODE=s017&number=72436&period_1=&period_2=&search=0&keyword=&subject_Code=BO01&page=1
@@ -22,7 +23,6 @@
 - 2026-12-31 | 26.12.31.~1.1. 대설 대처 상황보고(31일 17시 기준) | https://gnews.gg.go.kr/briefing/brief_gongbo_view.do?BS_CODE=s017&number=72432&period_1=&period_2=&search=0&keyword=&subject_Code=BO01&page=1
 - 2026-12-31 | 경기도, 공공택지 지정권 30만→330만㎡ 미만 확대 제안… 광역교통 예타 면제도 | https://gnews.gg.go.kr/briefing/brief_gongbo_view.do?BS_CODE=s017&number=72427&period_1=&period_2=&search=0&keyword=&subject_Code=BO01&page=1
 - 2026-12-31 | 경기도, 31일 비상 1단계 발령…연말연시 대설 총력 대응 | https://gnews.gg.go.kr/briefing/brief_gongbo_view.do?BS_CODE=s017&number=72425&period_1=&period_2=&search=0&keyword=&subject_Code=BO01&page=1
-- 2026-12-31 | 아프리카돼지열병(ASF) 방역대책 추진현황 261230 18시기준 | https://gnews.gg.go.kr/briefing/brief_gongbo_view.do?BS_CODE=s017&number=72422&period_1=&period_2=&search=0&keyword=&subject_Code=BO01&page=1
 
 ## 청와대 — 열림
 - 2027-01-01 | 이재명 대통령, 2027년 새해 아침 첫 일정 관련 김성완 대변인 서면 브리핑 | https://www.president.go.kr/briefings/pf1iIc0N
