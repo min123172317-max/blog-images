@@ -133,3 +133,4 @@
 - 2026-12-31 용인 상현동 글: council.yongin.go.kr(용인시의회) curl 연결 끊김. law.go.kr 별표는 LSW/lsInfoR.do에 lsiSeq·efYd POST → 답 안의 flSeq로 flDownload.do 받기가 1회에 됨.
 - 2026-12-30 도쿄·동탄 글: reb.or.kr(R-ONE) 연결 시간 초과 5회, imf.org PDF 403(초록은 econpapers.repec.org에서 열림), dir.co.jp 점검 중. rt.molit.go.kr 자료제공 CSV는 재시도하면 열림.
 - 2027-01-01 news.gm.go.kr(광명시 보도자료): 60쪽을 한꺼번에 요청한 뒤 200이지만 0바이트만 옴. 몇 쪽씩 나눠 받을 것
+- 2027-01-01 전세대출 글: khug.or.kr(HUG 공지) curl·Playwright 모두 406 또는 시간 초과. 공지 내용은 보도로만 확인. fsc.go.kr은 가끔 끊기지만 다시 받으면 열림(첨부는 /comm/getFile, 카드뉴스는 srvcId=CARDNEWS).
