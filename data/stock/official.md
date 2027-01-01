@@ -1,4 +1,4 @@
-# 공식 보도자료 (2027-01-01 18:50 기준, 최근 3일. 여기 제목은 공식 자료라 글감의 '원문'으로 바로 씁니다)
+# 공식 보도자료 (2027-01-02 06:48 기준, 최근 3일. 여기 제목은 공식 자료라 글감의 '원문'으로 바로 씁니다)
 
 ## 국토교통부 — 열림
 - 2026-12-31 | 새벽 4시부터 모두의카드 추가 환급, 내년부터 교통비 혜택 더 넓어진다 | https://www.molit.go.kr/USR/NEWS/m_71/dtl.jsp?lcmspage=1&id=95092828
@@ -40,5 +40,3 @@
 - 2026-12-30 | [보도참고] 금번 소득세 과세표준 구간 상향과 2년 주기 조정은 근로자·자영업자 등을 위한 소득세 체계의 합리적 개편입니다. | https://mofe.go.kr/nw/nes/detailNesDtaView.do?searchBbsId1=MOSFBBS_000000000028&menuNo=4010100&searchNttId1=MOSF_000000000080424
 - 2026-12-30 | 2027년 원/위안 직거래시장 시장조성자 선정 | https://mofe.go.kr/nw/nes/detailNesDtaView.do?searchBbsId1=MOSFBBS_000000000028&menuNo=4010100&searchNttId1=MOSF_000000000080410
 - 2026-12-30 | '26.11월 산업활동동향 및 평가 | https://mofe.go.kr/nw/nes/detailNesDtaView.do?searchBbsId1=MOSFBBS_000000000028&menuNo=4010100&searchNttId1=MOSF_000000000080406
-- 2026-12-29 | '26년 하반기 공급망안정화 선도사업자 선정 결과 | https://mofe.go.kr/nw/nes/detailNesDtaView.do?searchBbsId1=MOSFBBS_000000000028&menuNo=4010100&searchNttId1=MOSF_000000000080398
-- 2026-12-29 | 2027년 국고채 발행계획 및 국채시장 정책방향 | https://mofe.go.kr/nw/nes/detailNesDtaView.do?searchBbsId1=MOSFBBS_000000000028&menuNo=4010100&searchNttId1=MOSF_000000000080393
