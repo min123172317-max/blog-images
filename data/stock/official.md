@@ -1,4 +1,4 @@
-# 공식 보도자료 (2027-01-01 08:32 기준, 최근 3일. 여기 제목은 공식 자료라 글감의 '원문'으로 바로 씁니다)
+# 공식 보도자료 (2027-01-01 12:50 기준, 최근 3일. 여기 제목은 공식 자료라 글감의 '원문'으로 바로 씁니다)
 
 ## 국토교통부 — 열림
 - 2026-12-31 | 새벽 4시부터 모두의카드 추가 환급, 내년부터 교통비 혜택 더 넓어진다 | https://www.molit.go.kr/USR/NEWS/m_71/dtl.jsp?lcmspage=1&id=95092828
@@ -25,11 +25,11 @@
 - 2026-12-31 | 아프리카돼지열병(ASF) 방역대책 추진현황 261230 18시기준 | https://gnews.gg.go.kr/briefing/brief_gongbo_view.do?BS_CODE=s017&number=72422&period_1=&period_2=&search=0&keyword=&subject_Code=BO01&page=1
 
 ## 청와대 — 열림
+- 2027-01-01 | 이재명 대통령, 2027년 새해 아침 첫 일정 관련 김성완 대변인 서면 브리핑 | https://www.president.go.kr/briefings/pf1iIc0N
 - 2026-12-31 | 이재명 대통령 주재 제58차 대수보회의 관련 김성완 대변인 서면 브리핑 | https://www.president.go.kr/briefings/0GJeqCKn
 - 2026-12-30 | 이재명 대통령 부부, 발달장애인복지관 현장 방문 관련 안귀령 부대변인 서면브리핑 | https://www.president.go.kr/briefings/Aitq25UE
 - 2026-12-30 | 검찰총장 후보자 지명 관련 김성완 대변인 브리핑 | https://www.president.go.kr/briefings/iq0GdjIg
 - 2026-12-30 | 이재명 대통령, 청와대 직원 격려 오찬 관련 전예현 부대변인 서면 브리핑 | https://www.president.go.kr/briefings/DbUxJ2gY
-- 2026-12-29 | 사이버 안보 관련 송기호 국가안보실 제3차장 브리핑 | https://www.president.go.kr/briefings/C1u1pO1q
 
 ## 재정경제부 — 열림
 - 2026-12-31 | '26.12월 소비자물가 동향 | https://mofe.go.kr/nw/nes/detailNesDtaView.do?searchBbsId1=MOSFBBS_000000000028&menuNo=4010100&searchNttId1=MOSF_000000000080427
