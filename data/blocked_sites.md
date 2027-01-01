@@ -133,3 +133,4 @@
 - 2026-12-31 용인 상현동 글: council.yongin.go.kr(용인시의회) curl 연결 끊김. law.go.kr 별표는 LSW/lsInfoR.do에 lsiSeq·efYd POST → 답 안의 flSeq로 flDownload.do 받기가 1회에 됨.
 - 2026-12-30 도쿄·동탄 글: reb.or.kr(R-ONE) 연결 시간 초과 5회, imf.org PDF 403(초록은 econpapers.repec.org에서 열림), dir.co.jp 점검 중. rt.molit.go.kr 자료제공 CSV는 재시도하면 열림.
 - 2027-01-01 성남시 준예산 글: 성남시 연도별 예산서(cn03050201) PDF는 화면의 내려받기 주소(/contents/down/budget/2026/)가 모두 404 → 예산 내용은 시의회 예결위 회의록으로 대체. 시의회 최근 회의록은 http://www.sncouncil.go.kr/kr/assembly/late.do 에서 열림. 자치법규는 law.go.kr/자치법규/이름을 Playwright로 여러 번 열면 본문이 나옴.
+- 2027-01-01 news.gm.go.kr(광명시 보도자료): 60쪽을 한꺼번에 요청한 뒤 200이지만 0바이트만 옴. 몇 쪽씩 나눠 받을 것
