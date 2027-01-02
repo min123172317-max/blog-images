@@ -137,3 +137,4 @@
 - 2027-01-01 전세대출 글: khug.or.kr(HUG 공지) curl·Playwright 모두 406 또는 시간 초과. 공지 내용은 보도로만 확인. fsc.go.kr은 가끔 끊기지만 다시 받으면 열림(첨부는 /comm/getFile, 카드뉴스는 srvcId=CARDNEWS).
 - 2027-01-01 이천과학고 글(열리는 길): 이천시의회 회의록은 council.icheon.go.kr 최근회의록(latelyMinutes.html) 목록의 /mnts/asvr/cnts/mnt/mntViewer.php?params= 링크를 curl로 하나씩 받으면 본문 통째로 열림(한꺼번에 여러 개 받으면 끊김. 검색에 나오는 minutesViewer.php?id= 주소는 404). 교육지원청 공지(goeic.kr)의 가정통신문은 본문 그림 파일로 올라옴.
 - 2027-01-01 동탄 1위 글: reb.or.kr(R-ONE)은 curl·Playwright가 끊겨도 web-fetch 에이전트로는 열림. 보도자료 hwp는 downloadAttachFile.do에 bbsCd·seq·fileSeq 셋을 모두 넣으면 파일로 저장됨(10MB까지라 55MB 시계열 엑셀은 못 받음). hwp·hwpx 쪽 그림은 npm @rhwp/core + Chromium으로 SVG를 그려 PDF로 뽑으면 doc_mark.py가 글자를 찾음(글꼴은 npm pretendard).
+- 2027-01-02 광명3구역 글: eminwon.gm.go.kr(광명시 고시공고) 본문·첨부(FileDown.jsp, Referer)는 `curl --retry 5 --retry-all-errors`로 열림(첫 요청은 끊김). www.gm.go.kr 목록은 재시도로 열리나 q_searchVal 한글 검색은 500. law_cap.js로 도시정비법 시행령 33조 캡처 3회 실패.
