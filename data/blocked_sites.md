@@ -144,3 +144,4 @@
 - 2027-01-02 동북선 노선도 글(열리는 길): cis.seoul.go.kr(건설알림이) curl로 열림(PopInfo.action?cmd=info1&pjt_cd=, 잠깐 끊기면 재시도). opengov.seoul.go.kr 결재문서도 열리고 본문 hwpx가 받힘(부분공개는 * 처리). 서울시의회 회의록은 ms.smc.seoul.kr/kr/assembly/late.do?page=N 목록 → /record/recordView.do?key= 로 본문 통째. overpass-api.de는 끊기고 overpass.kumi.systems는 열림(공사 중 노선 선형을 썸네일 지도에 씀).
 - 2027-01-02 분당선 오산 노선도 글: osan.go.kr 하위 쪽 curl 연결 끊김(첫 화면만 열림), 2026-12-31 보도자료 원문 못 찾음 → 보도 4건으로 대체. hscity.go.kr 월간 추진현황은 새 달 자료가 오르면 지난 게시물 주소가 사라짐 → 목록(q_bbsCode=1131)에서 새 번호를 찾을 것.
 - 2027-01-02 9호선 연장 노선도 글: kms.ggc.go.kr·ggc.go.kr(경기도의회 회의록·의안) 429바이트 차단 화면 → 하남시 보도자료 제목 검색(hanam.go.kr sosik 목록 searchCnd=SJ, 본문이 목록에 같이 나옴)으로 대체. korea.kr 날짜별 목록(klist.py)은 55초 안에 안 열림.
+- 2027-01-02 GTX-B 서울 노선도 글(열리는 길): 토지이음에는 국토부 철도 고시가 일부만 있음(GTX-B 2026년 고시 3건이 안 나옴) → gwanbo.go.kr 목록을 한 달씩(keyword_field_regdate:[20260401 TO 20260431]) 받아 노선 이름으로 grep하면 최신 고시까지 나옴. 동시에 2~3개까지만(더 하면 연결 끊김). nabo.go.kr은 Referer를 넣고 재시도하면 열림.
