@@ -142,3 +142,4 @@
 - 2027-01-02 성남 공공기관 부지 글: eum.go.kr 필지 화면은 한 번에 4곳까지, 10초에 끊고 3번 되풀이하면 대부분 열림(빈 화면은 시간을 두고 다시). 도로명을 지번으로 바꾸려면 m.search.naver.com에서 '도로명 지번'을 검색한 화면의 주소 칸을 봄(juso.go.kr·map.kakao.com은 안 됨). 성남시 조례는 law.go.kr LSW/ordinInfoR.do에 ordinSeq=2205251 POST. moti.or.kr·exservice.co.kr·kdhc.co.kr은 안 열림. codil.or.kr(국토부 백서)도 이날 안 받아짐.
 - 2027-01-02 용인 M4166 글: molit.go.kr 대광위 공지사항(mtc BORD0201 m_36761) curl 시간 초과, web-fetch는 리다이렉트 반복. 용인시 보도자료 제목 검색(q_searchVal)은 재시도 2~3회 안에 열림
 - 2027-01-02 분당선 오산 노선도 글: osan.go.kr 하위 쪽 curl 연결 끊김(첫 화면만 열림), 2026-12-31 보도자료 원문 못 찾음 → 보도 4건으로 대체. hscity.go.kr 월간 추진현황은 새 달 자료가 오르면 지난 게시물 주소가 사라짐 → 목록(q_bbsCode=1131)에서 새 번호를 찾을 것.
+- 2027-01-02 9호선 연장 노선도 글: kms.ggc.go.kr·ggc.go.kr(경기도의회 회의록·의안) 429바이트 차단 화면 → 하남시 보도자료 제목 검색(hanam.go.kr sosik 목록 searchCnd=SJ, 본문이 목록에 같이 나옴)으로 대체. korea.kr 날짜별 목록(klist.py)은 55초 안에 안 열림.
