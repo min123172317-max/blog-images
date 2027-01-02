@@ -1,0 +1,29 @@
+# 사실 | 문서(기관, 날짜) | 쪽·주소
+정거장 19곳 이름, 한양대~여의도 30.870km·시흥시청~광명 10.072km·송산차량기지~원시 3.967km, 공사기간 당초 2019~2026(80개월)→변경 2019~2027(92개월, 단계별연장), 장하·국제테마파크·매화·학온 신설역사 본선구간 공사·운영은 사업기간 내(우선개통)·잔여공사 기간은 관계기관 협의, 한양대 추가 출입구(원인자 안산시)도 같은 조건 | 국토교통부고시 제2026-833호(2026.12.29) | 관보 488~491쪽(PDF 1~4쪽) https://www.eum.go.kr/web/gs/gv/gvGosiDet.jsp?seq=649994 (파일 /tmp/claude-0/s/864991864377/scratchpad/d/g833_0.pdf)
+신설역사 잔여공사 협의 문장이 2024년 고시에도 있음, 공사기간 2024→2026 | 국토교통부고시 제2024-423호(6차, 2024.8.14) | https://www.eum.go.kr/web/gs/gv/gvGosiDet.jsp?seq=597474 (파일 /tmp/claude-0/s/864991864377/scratchpad/d/g423_0.pdf)
+7차에서는 공사기간 2019~2026 그대로 | 국토교통부고시 제2026-410호(2026.7.31) | seq=639037 (파일 /tmp/claude-0/s/864991864377/scratchpad/d/g380_0.pdf)
+공정률 78.6%(2026.12말), 2028년 말 개통, 사업기간 변경예정, 2026.1 차량 제작사 변경(다원시스→현대로템), 노선도('장래(장하)·장래(매화)·장래(학온)·장래(국제테마파크)' 표기, 시흥시청~원시 서해선 역 7곳 공용) | 화성시 신안산선 복선전철 추진현황(2026.12.31 게시) | 1~2쪽 https://www.hscity.go.kr/www/user/bbs/BD_selectBbs.do?q_bbsCode=1131&q_bbscttSn=20261231143402537 (파일 /tmp/claude-0/s/864991864377/scratchpad/d/h20261231143402537_1.pdf)
+공정률 76.6%(2026.10말) | 화성시 같은 자료 10월 말 기준 | addressbook.tsv 535행, 261125-sinansan-delay 원고
+향남 연장 국제테마파크~서화성~화성시청~향남 22.3km, 설계 2025.5~2027.3(11월 기준 80%), 2027 하반기 승인·착수, 2030 하반기 준공·개통, 실시설계 완료 이후 사업기간 확정예정 | 화성시 신안산선 향남 연장 추진현황(2026.12.31 게시) | 1쪽 https://www.hscity.go.kr/www/user/bbs/BD_selectBbs.do?q_bbsCode=1131&q_bbscttSn=20261231143433287 (파일 /tmp/claude-0/s/864991864377/scratchpad/d/h20261231143433287_1.pdf)
+처음 정거장 15곳, 한양대~여의도 급행 25분·원시~여의도 36분, 원시~원곡~초지~선부~달미~시흥능곡~시흥시청역에 신안산선 정차 | 국토교통부 보도자료(2019.8.22) | 1~3쪽 https://www.molit.go.kr/USR/NEWS/m_71/dtl.jsp?id=95082698 (파일 /tmp/claude-0/s/864991864377/scratchpad/d/m19.pdf)
+사업기간 2028년 말 정도로 예상, 실시계획 변경 승인이 나야 확정 | 국토교통부 브리핑 속기(2026.4.2) | https://www.korea.kr/briefing/policyBriefingView.do?newsId=156752603 (파일 /tmp/claude-0/s/864991864377/scratchpad/d/br.html.txt 439행)
+신안산선 대부도 연장 한양대~대부도 26.0km, 추가검토 사업 36개, '장래 여건변화 등에 따라 추진검토가 필요한 사업' | 국토교통부 제5차 국가철도망 구축계획 전문(2026.12.30) | 인쇄 58쪽(PDF 61쪽) data/rail5_plan/plan.pdf (파일 /tmp/claude-0/s/864991864377/scratchpad/d/plan.pdf)
+신안산선 대부도 연장(송산그린시티 경유), 신규사업 건의했으나 추가검토로 유지 | 화성시 보도자료(2026.12.30) | https://www.hscity.go.kr/www/user/bbs/BD_selectBbs.do?q_bbsCode=1051&q_bbscttSn=20261230123711696 (파일 /tmp/claude-0/s/864991864377/scratchpad/d/hp.html.txt 378·383행)
+화성시가 건의한 송산그린시티 연장 안산~송산그린시티 18.0km | 2040년 화성 도시기본계획 281쪽 | addressbook.tsv 957행, 261203-sinansan-songsan 원고
+한대역~자이역~경기가든역 연장 공약 | 안산시 공약 95 신안산선 연장 추진 | 1쪽 https://www.ansan.go.kr/cmsdata/web_upload/cntsDownload/95.신안산선 연장 추진.pdf (파일 /tmp/claude-0/s/864991864377/scratchpad/d/an95.pdf)
+신안산선 철도차량 공급계약 기간 2026-01-30~2028-12-31, 계약기간은 변동 가능 | 현대로템 공시(DART, 2026.1.30) | https://dart.fss.or.kr/dsaf001/main.do?rcpNo=20260130801210 (파일 /tmp/claude-0/s/864991864377/scratchpad/d/dartc.html.txt)
+차량은 나뉘어 들어올 수 있음, 시험운행이 남음 | 시사저널e(2026.10.14) 보도 | https://www.sisajournal-e.com/news/articleView.html?idxno=424298
+광명 사고 구간 2026년 9월 준비 공사 재개, 굴착 준비에만 9개월~1년(광명시 관계자) , 전체 토목 공구 중 공정률 최저 68.85% | 머니투데이(2026.10) 보도 | https://www.mt.co.kr/article/2026100610101827742 (파일 /tmp/claude-0/s/864991864377/scratchpad/d/mt2.html.txt)
+금천구 3개 역 석수·시흥사거리·신독산 | 금천구 신안산선 추진상황(2025.12) | https://www.geumcheon.go.kr/portal/selectBbsNttView.do?key=289&bbsNo=120026&nttNo=263204 (파일 /tmp/claude-0/s/864991864377/scratchpad/d/gc.html.txt)
+서화성~원시 2026년 말 개통 목표, 내년으로 넘어갈 가능성 | 2026.3.22 보도(다음 게재) | https://v.daum.net/v/20260322183523603 (파일 /tmp/claude-0/s/864991864377/scratchpad/d/dm.html.txt)
+원곡역이 시우역으로 바뀜 | 위키백과 서해선, 역 정보 | https://ko.wikipedia.org/wiki/서해선
+서화성~원시 2027년 개통 예상, 신안산선 구간을 서해선이 먼저 씀 | 헤럴드경제(2026.12.27), 서울시 내 손안에 서울 기고(2026.12.22) 보도 | https://mbiz.heraldcorp.com/article/10979877 , https://mediahub.seoul.go.kr/archives/2020438 (파일 d/hd.html.txt, d/mh.html.txt)
+한양대~여의도 20분대(급행), 원시~여의도 40분대(일반) | 금천구 신안산선 추진상황(2025.12.2) 운영계획 | 위 금천구 주소 (gc.html.txt 1125행)
+2030년 개통도 장담하기 어렵다 | 머니투데이(2026.10) 보도 | 위 주소 (mt2.html.txt 43행)
+2019년 9월 착공 | 화성시 신안산선 복선전철 추진현황 1쪽
+# 계산
+새 정거장 19 + 서해선 역 7 = 26곳(향남 연장 제외)
+공정률: (78.6-76.6)/2달=1.0%p, (100-78.6)/1.0=21.4달 → 2026.12말+21.4달=2028년 10월쯤
+본선 2028년 말과 향남 2030년 하반기: 약 1년 반~2년 차이
+# 확인하지 못한 것
+요금, 배차 간격, 급행 정차역(공식 자료 못 찾음), 네 역의 여는 날, 서화성~원시 개통 여부(2027.1.2까지 검색), 대부도 연장의 역 자리
