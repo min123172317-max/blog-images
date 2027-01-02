@@ -1,4 +1,4 @@
-# 공식 보도자료 (2027-01-02 06:48 기준, 최근 3일. 여기 제목은 공식 자료라 글감의 '원문'으로 바로 씁니다)
+# 공식 보도자료 (2027-01-02 09:00 기준, 최근 3일. 여기 제목은 공식 자료라 글감의 '원문'으로 바로 씁니다)
 
 ## 국토교통부 — 열림
 - 2026-12-31 | 새벽 4시부터 모두의카드 추가 환급, 내년부터 교통비 혜택 더 넓어진다 | https://www.molit.go.kr/USR/NEWS/m_71/dtl.jsp?lcmspage=1&id=95092828
@@ -31,12 +31,4 @@
 - 2026-12-30 | 검찰총장 후보자 지명 관련 김성완 대변인 브리핑 | https://www.president.go.kr/briefings/iq0GdjIg
 - 2026-12-30 | 이재명 대통령, 청와대 직원 격려 오찬 관련 전예현 부대변인 서면 브리핑 | https://www.president.go.kr/briefings/DbUxJ2gY
 
-## 재정경제부 — 열림
-- 2026-12-31 | '26.12월 소비자물가 동향 | https://mofe.go.kr/nw/nes/detailNesDtaView.do?searchBbsId1=MOSFBBS_000000000028&menuNo=4010100&searchNttId1=MOSF_000000000080427
-- 2026-12-31 | '26.11월 국세수입 동향 | https://mofe.go.kr/nw/nes/detailNesDtaView.do?searchBbsId1=MOSFBBS_000000000028&menuNo=4010100&searchNttId1=MOSF_000000000080407
-- 2026-12-31 | 물가관계차관회의 개최 | https://mofe.go.kr/nw/nes/detailNesDtaView.do?searchBbsId1=MOSFBBS_000000000028&menuNo=4010100&searchNttId1=MOSF_000000000080426
-- 2026-12-31 | 2027년 일상 속 내 생활을 바꿀 혜택, 새해 달라지는 정책 350건을 한눈에 | https://mofe.go.kr/nw/nes/detailNesDtaView.do?searchBbsId1=MOSFBBS_000000000028&menuNo=4010100&searchNttId1=MOSF_000000000080425
-- 2026-12-30 | 소상공인 등에 대한 국유재산·공유재산 임대료 부담 완화 기간 1년 연장 | https://mofe.go.kr/nw/nes/detailNesDtaView.do?searchBbsId1=MOSFBBS_000000000028&menuNo=4010100&searchNttId1=MOSF_000000000080423
-- 2026-12-30 | [보도참고] 금번 소득세 과세표준 구간 상향과 2년 주기 조정은 근로자·자영업자 등을 위한 소득세 체계의 합리적 개편입니다. | https://mofe.go.kr/nw/nes/detailNesDtaView.do?searchBbsId1=MOSFBBS_000000000028&menuNo=4010100&searchNttId1=MOSF_000000000080424
-- 2026-12-30 | 2027년 원/위안 직거래시장 시장조성자 선정 | https://mofe.go.kr/nw/nes/detailNesDtaView.do?searchBbsId1=MOSFBBS_000000000028&menuNo=4010100&searchNttId1=MOSF_000000000080410
-- 2026-12-30 | '26.11월 산업활동동향 및 평가 | https://mofe.go.kr/nw/nes/detailNesDtaView.do?searchBbsId1=MOSFBBS_000000000028&menuNo=4010100&searchNttId1=MOSF_000000000080406
+## 재정경제부 — 못 읽음(받은 글자 0)
